@@ -65,7 +65,45 @@ body{font-size:13px}header,footer{padding:10px 2%}footer{gap:8px}button,label,se
 <p id="kidState"></p>
 <p>床下上翻收纳，衣柜采用移门。虚线表示通行路线，房门开启方向待现场确认。</p>
 <button class="primary" id="kidToggle">拉出书椅</button> <button id="kidGo">进入儿童房</button>
-</dialog><header><div><h1>牧云台 · 天穹</h1><small>2 楼　·　Home.dwg 平面校准版</small></div><nav><button id="kidPlan">儿童房布局</button><button id="matPlan">装修材料</button><button onclick="document.getElementById('cadSheet').showModal()">尺寸核对</button><button class="primary" id="enter">室内漫游</button><button id="iso" class="on">轴测</button><button id="plan">俯视</button><button id="full">完整墙高</button><button id="minus">−</button><button id="plus">＋</button><button id="reset">复位</button></nav></header>
+</dialog><style>
+#layoutEdit{width:min(1200px,96vw);height:min(820px,94dvh);max-width:96vw;max-height:94dvh;border:none;border-radius:18px;background:#f7f7f2;color:#203d36;padding:0;overflow:hidden}
+#layoutEdit::backdrop{background:#10221ec9}
+#layoutEdit[open]{display:grid;grid-template-rows:auto 1fr}
+#layoutEdit button,#layoutEdit select,#layoutEdit input{font:inherit;min-width:0;max-width:100%;padding:8px;border:1px solid #d8ddd7;border-radius:8px}
+#layoutEdit button:disabled{opacity:.45;cursor:default}
+#layoutEdit header{padding:12px 16px;border-bottom:1px solid #dedfd9;gap:6px}
+#layoutEdit header b{font-size:18px;margin-right:auto}
+#layoutEdit .editBody{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 284px}
+#layoutEdit .sheet{position:relative;min-height:0;overflow:hidden;background:#eeeee7}
+#layoutEdit canvas{position:absolute;inset:0;touch-action:none;filter:none;cursor:grab}
+#layoutEdit .sheet small{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);background:#ffffffde;border-radius:8px;padding:4px 10px;pointer-events:none;white-space:nowrap;max-width:98%;overflow:hidden;text-overflow:ellipsis}
+#layoutEdit .tools{background:white;padding:16px;overflow:auto;overscroll-behavior:contain}
+#layoutEdit .tools select{width:100%}#layoutEdit .tools b{display:block;margin:8px 0}
+#layoutEdit .editRow{display:flex;align-items:center;gap:6px;margin:8px 0}
+#layoutEdit .editRow>*{flex:1}#layoutEdit input[type=color]{height:38px;flex:0 0 54px;padding:3px;cursor:pointer}
+#layoutEdit hr{border:none;border-top:1px solid #ddd;margin:15px 0}
+#layoutEdit #deletePiece{color:#ae412e}#layoutEdit .editRow button{white-space:nowrap}
+#layoutEdit #editStatus{font-size:12px;min-height:35px;line-height:1.5}
+#layoutEdit #swatches button{height:25px;border-radius:50%;max-width:25px}
+#tour #arrangeTour{background:#f4e6ce;color:#362919}
+@media(max-width:780px){#layoutEdit .editBody{grid-template-columns:1fr;grid-template-rows:54% 46%}#layoutEdit .tools{padding:6px 12px}#layoutEdit header{padding:7px}#layoutEdit header b{font-size:15px}#layoutEdit .tools b{margin:3px 0}#layoutEdit .tools hr{margin:7px 0}#layoutEdit header select{max-width:102px}#layoutEdit .sheet small{font-size:10px}}
+</style>
+<dialog id="layoutEdit" aria-label="家具布置">
+<header><b>家具布置</b><select id="zone" aria-label="查看房间"></select><button id="undoPiece">撤销</button><button id="redoPiece">重做</button><button class="primary" id="finishEdit">完成</button></header>
+<div class="editBody"><div class="sheet"><canvas id="floorEdit"></canvas><small id="editTip">拖动家具 · 碰墙自动停下 · 方向键微调</small></div>
+<div class="tools">
+<b>选中的家具</b><select id="pieceList" aria-label="选择家具"></select>
+<small id="pieceSize"></small>
+<div class="editRow"><button id="spinPiece">旋转 90°</button><button id="copyPiece">复制</button><button id="deletePiece">删除</button></div>
+<div class="editRow"><select id="finishPiece" aria-label="家具表面"><option>原有材质</option><option>实木</option><option>织物</option><option>皮革</option><option>磨砂金属</option><option>哑光烤漆</option></select><input type="color" id="tintPiece" aria-label="自定义家具颜色"><button id="clearPiece">原色</button></div>
+<div class="editRow" id="swatches"></div>
+<div class="editRow"><select id="stepPiece" aria-label="移动距离"><option value="10">1 cm</option><option value="50">5 cm</option><option value="100">10 cm</option></select><button id="moveLeft">←</button><button id="moveUp">↑</button><button id="moveDown">↓</button><button id="moveRight">→</button></div>
+<div id="editStatus" role="status"></div><hr>
+<b>添加到房间</b><div class="editRow"><select id="pieceType" aria-label="家具目录"></select><button id="addPiece" class="primary">＋ 添加</button></div>
+<small>在上方切换房间，或选择全屋。长距离拖动请沿空地绕开墙体。固定设备不可移动。</small>
+<div class="editRow"><button id="resetPieces">恢复初始布置</button></div>
+<small id="saveHint">布置保存在此浏览器。点击完成查看三维效果。</small>
+</div></div></dialog><header><div><h1>牧云台 · 天穹</h1><small>2 楼　·　Home.dwg 平面校准版</small></div><nav><button id="arrangePlan">家具布置</button><button id="kidPlan">儿童房布局</button><button id="matPlan">装修材料</button><button onclick="document.getElementById('cadSheet').showModal()">尺寸核对</button><button class="primary" id="enter">室内漫游</button><button id="iso" class="on">轴测</button><button id="plan">俯视</button><button id="full">完整墙高</button><button id="minus">−</button><button id="plus">＋</button><button id="reset">复位</button></nav></header>
 <div class="bar"><select id="stylepick"><option>01　日式原木</option><option>02　法式奶油</option><option>03　现代深色</option></select><select id="scene"><option value="0">自然日光</option><option value="1">傍晚会客</option><option value="2">夜间休闲</option></select><label>灯光 <input type="range" id="power" min="0" max="150" value="90"><span id="powerText"></span></label><label><input type="checkbox" id="fixtures" checked>显示灯具</label><small id="desc"></small></div><main><canvas id="cv"></canvas><aside><b id="read">户型总览</b><small>CAD 外包约 14.045 × 10.420 m</small></aside><small id="hint">拖动身高标签移动人物 · 滚轮缩放 · 俯视可平移</small></main>
 <div class="bar"><label><input id="persons" type="checkbox">人物</label><button id="p0">男 188 cm</button><button id="p1">女 165 cm</button><button id="p2">儿童 90 cm</button><button id="home">人物归位</button><small>选择人物后点地面放置，再点人物按钮取消选择</small></div><footer><div class="row"><label><input id="fur" type="checkbox" checked>家具柜体</label><label><input id="tag" type="checkbox">空间名</label><label><input id="door" type="checkbox">门扇</label></div><div class="row"><label>墙面 <input type="color" id="wc"></label><label>通铺 <input type="color" id="fc"></label><label>柜体 <input type="color" id="cc"></label></div><button class="primary" id="save">导出方案 DAE ↓</button><small>按 CAD 平面线重建 · 高度、门窗构造、家具为示意，施工前请复尺。灯光为近似效果，非照度计算。导出全高模型含门扇与可见分组，不含漫游软装细节与光效。</small></footer>
 <style>
@@ -102,7 +140,7 @@ body{font-size:13px}header,footer{padding:10px 2%}footer{gap:8px}button,label,se
 @media(min-width:900px) and (pointer:fine){#tour #pad{opacity:.4}#tour #pad:hover{opacity:1}}
 </style><section id="tour"  hidden>
 <canvas id="walkcanvas"></canvas><div id="aim"></div><div id="eyeLabel">女人 · 视高 155 cm</div>
-<div class="top"><button id="leave">← 退出漫游</button><select id="jump" aria-label="快速到达"></select><div id="roles" aria-label="第一人称角色"><button id="role0">男人 <span>188</span></button><button id="role1" class="chosen">女人 <span>165</span></button><button id="role2">小孩 <span>90</span></button></div><button id="gotoActor">到人物位置</button><button onclick="document.getElementById('cadSheet').showModal()">尺寸核对</button><button id="matWalk">装修材料</button><button id="more">设置</button></div>
+<div class="top"><button id="leave">← 退出漫游</button><select id="jump" aria-label="快速到达"></select><div id="roles" aria-label="第一人称角色"><button id="role0">男人 <span>188</span></button><button id="role1" class="chosen">女人 <span>165</span></button><button id="role2">小孩 <span>90</span></button></div><button id="gotoActor">到人物位置</button><button onclick="document.getElementById('cadSheet').showModal()">尺寸核对</button><button id="arrangeTour">家具布置</button><button id="matWalk">装修材料</button><button id="more">设置</button></div>
 <div id="pad" aria-label="移动摇杆"><b>↑</b><b>↓</b><b>←</b><b>→</b><i id="stick"></i></div>
 <div class="glass" id="mapbox"><canvas id="mini" width="400" height="300"></canvas><div id="loc"><strong id="room"></strong><small>点图定位 ↑北</small></div><button id="kidBtn" hidden>儿童房布局</button></div>
 <div class="glass" id="how">W A S D 或摇杆移动　·　拖动画面环视　·　Esc 退出<small>1 / 2 / 3 切换角色　 Shift 加速　 R 返回客厅</small></div>
@@ -220,9 +258,107 @@ function floorParts(b){
  return [piece(x,y,u,v)]
 }
 let chairOut=false
-function placeChair(){
- for(let b of M.B)if(b[0].startsWith('家具/儿童椅')){
-  let offset=chairOut?420:0; b[2]-=offset;b[5]-=offset
+// Furniture instances store a centre, quarter-turns and independent finish.
+const furnitureKey='tianqiong.layout.v1'
+let kit=new Map(),fixed=[],items=[],placed=[],basePalette=[],snapLamps=[],loaded=false
+function groupOf([name,x,y,z,u,v,t,m]){
+ const n=name.split('/')[1]
+ if(/主卧大床|东卧双人床/.test(n)&&u-x<=420&&(z===0||z===480))
+  return n[0]+'卧床头柜'+(y>3000?'北':'南')
+ if(n==='床头灯')return (x<3000?'主':'东')+'卧床头柜'+(y>3000?'北':'南')
+ if(n==='地毯织边')return '客厅地毯'
+ if(n==='电视柜'&&z>500)return null
+ if(/工作室悬架|资料夹|工作室桌面灯/.test(n))return null
+ if(/儿童椅/.test(n))return '儿童书椅'
+ if(/儿童床/.test(n))return '儿童床'
+ if(/儿童学习桌|学习桌|抽屉|桌垫|画册|文具|学习台灯/.test(n)&&x<3700)return '学习桌'
+ if(/床尾书格|书格|绘本|图册/.test(n))return '床尾书格'
+ if(/儿童房移门柜|换季储物|衣柜踢脚|移门饰板|移门拉手/.test(n))return '儿童移门柜'
+ if(name.startsWith('家具/')&&/电脑椅|脚轮|扶手/.test(n))return '电脑椅'
+ if(/工作室收纳柜|收纳柜分缝|打印机|出纸槽/.test(n))return '工作室收纳柜'
+ if(/工作室电脑桌|升降桌架|桌下理线槽|工作室桌垫|屏幕|显示器|显示面板|键盘|键帽|鼠标|电脑主机|主机/.test(n))return '电脑桌'
+ if(/^(家具|柜体)\//.test(name))return n
+ return null
+}
+function body(b){return !/灯具|饰面/.test(b[0])}
+function bounds(parts){
+ let a=[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity]
+ for(let b of parts)for(let j=0;j<3;j++){a[j]=Math.min(a[j],b[j+1]);a[j+3]=Math.max(a[j+3],b[j+4])}
+ return a
+}
+function initPieces(){
+ kit=new Map();fixed=[];basePalette=M.P.slice();snapLamps=lamps.slice()
+ const parts=new Map()
+ for(let b of M.B){
+  const type=groupOf(b)
+  if(!type){fixed.push(b);continue}
+  if(!parts.has(type))parts.set(type,[])
+  parts.get(type).push(b)
+ }
+ // Units without visible feet get a recessed base.
+ for(let type of ['主卧大床','东卧双人床']){
+  let [,x,y,z,u,v]=parts.get(type)[0]
+  parts.get(type).push(['家具/床底支撑',x+100,y+100,0,u-100,v-100,z,6])
+ }
+ for(let [type,list] of parts){
+  let [x,y,z,u,v,t]=bounds(list.filter(body))
+  kit.set(type,{type,list,x:(x+u)/2,y:(y+v)/2,z,w:u-x,h:v-y,top:t})
+ }
+ if(!loaded){
+  items=defaults()
+  try{let saved=JSON.parse(localStorage.getItem(furnitureKey))
+   if(Array.isArray(saved)&&saved.every(o=>kit.has(o.type)&&Number.isFinite(o.x)&&Number.isFinite(o.y)&&Number.isInteger(o.r)&&o.r>=0&&o.r<=3&&Number.isInteger(o.mat)&&o.mat>=0&&o.mat<=5&&(!o.tint||/^#[0-9a-f]{6}$/i.test(o.tint))))items=saved
+  }catch{}
+  loaded=true
+ }
+ applyPieces()
+}
+function defaults(){return Array.from(kit.values(),k=>({type:k.type,x:k.x,y:k.y,r:0,mat:0,tint:null}))}
+function turnVec(x,y,r){return r===1?[-y,x]:r===2?[-x,-y]:r===3?[y,-x]:[x,y]}
+function position(o,x,y){
+ let k=kit.get(o.type),[a,b]=turnVec(x-k.x,y-k.y,o.r)
+ return [a+o.x,b+o.y]
+}
+function foot(o){
+ let k=kit.get(o.type),w=(o.r%2?k.h:k.w)/2,h=(o.r%2?k.w:k.h)/2
+ return [o.x-w,o.y-h,o.x+w,o.y+h]
+}
+function overlap(a,b){return a[0]<b[2]-.01&&a[2]>b[0]+.01&&a[1]<b[3]-.01&&a[3]>b[1]+.01}
+function rug(o){return o.type==='客厅地毯'}
+function elevation(o){
+ if(rug(o)||pref.hideRug)return 0
+ return items.some(r=>rug(r)&&overlap(foot(r),foot(o)))?15:0
+}
+function partBox(o,b,dz=0){
+ let [n,x,y,z,u,v,t,m]=b,[a,c]=position(o,x,y),[d,e]=position(o,u,v)
+ return [n,Math.min(a,d),Math.min(c,e),z+dz,Math.max(a,d),Math.max(c,e),t+dz,m]
+}
+function painted(b){
+ let [n,x,y,z,u,v,t,m]=b
+ if(!body(b)||/屏幕|显示|主机|键盘|键帽|鼠标|桌垫|打印|出纸|画册|文具|拉手|绘本|图册|分缝|支架|脚轮|升降|理线|床底支撑/.test(n))return false
+ if(/主卧大床|东卧双人床/.test(n)&&z===480)return false
+ if(/茶几/.test(n)&&z>=410)return false
+ return true
+}
+function baseColor(o){let k=kit.get(o.type);return o.tint||basePalette[(k.list.find(painted)||k.list[0])[7]]}
+function applyPieces(){
+ M.P=basePalette.slice();M.B=fixed.slice();placed=[];lamps=snapLamps.filter(l=>l[2]!==675&&l[2]!==1070)
+ for(let o of items){
+  let k=kit.get(o.type),dz=elevation(o)-k.z
+  let custom=o.mat||o.tint,mid=M.P.length
+  if(custom)M.P.push(baseColor(o))
+  let boxes=k.list.map(b=>{
+   let a=partBox(o,b,dz)
+   if(custom&&painted(b))a[7]=mid
+   a.source=b;a.owner=o;a.dz=dz
+   M.B.push(a)
+   if(b[0].startsWith('灯具/')&&b[7]===16){
+    let x=(a[1]+a[4])/2,y=(a[2]+a[5])/2
+    lamps.push([x,y,a[3],920,.76,2,getRoom(x,y)])
+   }
+   return a
+  })
+  placed.push({o,boxes})
  }
 }
 function palette(i){
@@ -230,15 +366,15 @@ theme=i;M.P=(''+['f4efe6 e1dace d8b892 e4dace 494840 a7cacf 976845 fff9ed 929583
 M.P.push('#efe2cc','#b9bab6','#f3ede3','#b4aa9b')
 for(let [,id,opts] of finishes)M.P[id]=pref['color'+id]||opts[choice(id)]?.[1]||M.P[id]
 for(let [id,k] of [['wc',0],['fc',25],['cc',9]]){
- $(id).value=M.P[k];$(id).oninput=()=>{pref['color'+k]=M.P[k]=$(id).value;draw()}
+ $(id).value=M.P[k];$(id).oninput=()=>{pref['color'+k]=basePalette[k]=M.P[k]=$(id).value;draw()}
  $(id).onchange=()=>{saveMaterials();finishRows()}
 }
-M.B=original.flatMap(floorParts);placeChair();lamps=[]
+M.B=original.flatMap(floorParts);lamps=[]
 function add(n,x,y,z,u,v,t,m){if(/电视背景|悬浮木架|黑钢搁板|电视洗墙灯/.test(n)){x+=130;u+=130}M.B.push([n,x,y,z,u,v,t,m])}
 function panel(y,v,z,t,m,x=10605){add('饰面/电视背景',x,y,z,10690,v,t,m)}
 if(i===0){for(let y=1720;y<4240;y+=95)if(y<2060||y>=3690)panel(y,y+50,390,2520,9);for(let j=0;j<3;j++)add('饰面/悬浮木架',10380,3870,880+j*440,10600,4470,920+j*440,6)}
 if(i===1){for(let [y,v] of [[1700,1960],[2000,3770],[3810,4330]]){for(let j of [y,v-30])panel(j,j+30,500,2400,7);for(let j of [500,2370])panel(y,v,j,j+30,7)}
-for(let b of M.B.filter(b=>b[0].startsWith('柜体')&&b[3]===0&&b[4]-b[1]>600))for(let x=b[1]+200;x<b[4]-20;x+=420)add('饰面/黄铜拉手',x,b[2]-35,950,x+18,b[2],1240,24)}
+}
 if(i===2){panel(1692,4270,390,2670,4,10691-70);for(let b of M.B)if(b[0]==='家具/电视柜'&&b[3]===680){b[1]-=75;b[4]-=75}
 for(let y of [1770,4100])panel(y,y+25,390,2600,16,10590)
 for(let j=0;j<3;j++)add('饰面/黑钢搁板',10350,4290,700+j*480,10690,4760,730+j*480,10)}
@@ -254,13 +390,14 @@ if(i===1){for(let x of [7860,8690,9520])lamp('客厅黄铜吊灯',x,3320,2220,15
 if(i===2){for(let x of [7550,9670]){add('灯具/磁吸轨道',x-30,2010,2750,x+30,4550,2800,10);for(let y of [2310,3290,4270])lamp('轨道射灯',x,y,2670,1110,104,140,.83,1)}lamp('餐桌线性吊灯',8550,7520,1810,1490,85,1350,1.1)}
 for(let [x,y] of [[1800,2400],[5150,3100],[12300,3120],[2100,8150],[1380,5930],[4420,7460],[6400,7550],[3110,5750],[6110,5650],[9360,5650],[11760,5810],[5450,810],[9030,810],[8720,9770]]){let j=getRoom(x,y);lamp(rooms[j][0].slice(3)+'顶灯',x,y,2710,j===8||j===12?1430:1990,i===2?135:320,230,1,j===5||j===2?1:0)}
 for(let [x,y] of [[431,3430],[431,1140],[11273,3910],[11273,1910]])lamp('床头灯',x,y,675,920,176,176,.8,2)
-if($('fur').checked){
+{
  lamp('工作室桌面灯',4030,3080,1632,1120,36,1270,.7,1)
  add('灯具/学习台灯',2190,9500,725,2330,9630,750,4)
  add('灯具/学习台灯',2250,9560,750,2270,9580,1100,4)
  lamp('学习台灯',2320,9560,1070,730,176,110,.63,1)
 }
 lamp('厨房操作灯',6050,8500,1590,1050,1120,58,.91,1);lamp('电视洗墙灯',10400,2820,2450,990,50,1600,.62,2)
+initPieces();lightTheme=null
 $('desc').textContent=['白橡木格栅 · 纸灯与木框灯','奶油色线框 · 黄铜与三联吊灯','深色岩板 · 磁吸轨道与线性吊灯'][i]+'　'+lamps.length+' 个光源'
 lighting()
 }
@@ -274,7 +411,7 @@ lightBasis[at]=warm+cool;lightBasis[at+1]=warm*.804+cool*.95;lightBasis[at+2]=wa
 let amb=[.96,.52,.29][scene];for(let k=0;k<grid.length;k++)grid[k]=amb*(k%3===2&&scene!==0?1.11:1)+lightBasis[k]*power
 $('powerText').textContent=Math.round(power*100)+'%';draw()
 }
-function visible(b){return !(pref.hideRug&&b[0].includes('地毯'))&&($('fur').checked||!(/^(家具|柜体|饰面)/.test(b[0])))&&($('fixtures').checked||!b[0].startsWith('灯具'))}
+function visible(b){return ($('fur').checked||!b.owner)&&!(pref.hideRug&&b[0].includes('地毯'))&&($('fur').checked||!(/^(家具|柜体|饰面)/.test(b[0])))&&($('fixtures').checked||!b[0].startsWith('灯具'))}
 const humanCache=[]
 function human(i,emit){let q=people[i],cache=humanCache[i]
 if(!cache||cache.x!==q[2]||cache.y!==q[3]){cache=humanCache[i]={x:q[2],y:q[3],parts:[]};createHuman(i,(...args)=>cache.parts.push(args))}
@@ -481,7 +618,7 @@ void main(){
  vec3 c=base;
  float fine=1.-smoothstep(1600.,4300.,distance(world,eye));
  float grain=hash(gl_FragCoord.xy)-.5;
- if(m==2.||m==6.||m==9.){
+ if(m==2.||m==6.||m==9.||m==31.){
   vec2 q=abs(n.z)>.6?uv:uv.yx;
   float row=floor(q.y/178.),off=hash(vec2(row,7.))*1490.;
   vec2 cell=vec2(floor((q.x+off)/1490.),row);
@@ -505,7 +642,7 @@ void main(){
    c*=.995+.01*hash(floor(uvTile))-.21*(1.-smoothstep(.4,1.2+feather,edgeDist));
    if(m==26.)c*=1.+.044*grain;
   }
- }else if(m==8.||m==11.||m==13.||k==7.){
+ }else if(m==8.||m==11.||m==13.||m==32.||k==7.){
   c*=.96+.072*grainAt(uv*.043)+.1*grain*fine;
   if(m==13.&&z<25.)c*=.96+.04*cos((p.x+p.y)*.16);
  }else c*=1.+.018*grain;
@@ -528,6 +665,9 @@ void main(){
  rgb+=day*sunlit*max(0.,dot(n,normalize(vec3(-.38,-1,.65))))*vec3(.34,.275,.185)*c;
  float rim=pow(1.-clamp(dot(view,n),0.,1.),3.);
  if(k==1.||m==6.||m==9.)rgb+=day*rim*(m==26.?.016:m==25.?.058:.13)*(south+north);
+ if(m==33.)rgb=rgb*(.97+.05*grainAt(uv*.14))+.12*rim;
+ if(m==34.)rgb=rgb*.83+vec3((.10+.08*cos(n.x*3.+z*.006)+.17*rim)*day);
+ if(m==35.)rgb+=.04*rim;
  if(m==10.&&z>660.&&p.x>10500.&&p.y<3700.)rgb+=vec3(.08,.1,.12)*day*smoothstep(-.8,.7,view.y);
  rgb=rgb-.81*max(rgb-.935,vec3(0.));
  gl_FragColor=vec4(rgb,1.);
@@ -566,8 +706,10 @@ function walkBoxes(){return M.B}
 function build(){mapLayer=null;
 if(!attempt){attempt=true;try{gpu=makeGPU()}catch(e){console.warn(e)}}
 mesh=[];blocks=[];shades=new Float32Array(grid)
+let styles=[]
+for(let b of M.B)if(b.owner&&b[7]>=29)styles[b[7]]=b.owner.mat
 const colors=M.P.map(hex=>hex.slice(1).match(/../g).map(v=>parseInt(v,16)))
-function polygon(V,m,nx,ny,nz,kind=0){mesh.push([V,colors[m],nx,ny,nz,kind,m])}
+function polygon(V,m,nx,ny,nz,kind=0){mesh.push([V,colors[m],nx,ny,nz,kind,m>=29?30+(styles[m]||0):m])}
 function block([name,x,y,z,u,v,t,m],kind=0){
 let A=[x,y,z],B=[u,y,z],C=[u,v,z],D=[x,v,z],E=[x,y,t],F=[u,y,t],G=[u,v,t],I=[x,v,t]
 if(x===12742.49&&u>12853&&u<12861){
@@ -633,10 +775,26 @@ function detail(n,x,y,z,u,v,t,m){
   for(let j=1;j<count;j++){
    let a=x+(u-x)*j/count
    block(['',a-3,y-5,50,a+3,y+1,t,4])
-   if(theme!==1)block(['',a+17,y-26,850,a+28,y,1240,10])
+   block(['',a+17,y-26,850,a+28,y,1240,theme===1?24:10])
   }
  }
  return false
+}
+function localMesh(o,dz,emit){
+ let start=mesh.length,seen=new Set()
+ emit()
+ for(let i=start;i<mesh.length;i++){
+  let face=mesh[i]
+  ;[face[2],face[3]]=turnVec(face[2],face[3],o.r)
+  for(let pt of face[0])if(!seen.has(pt)){
+   seen.add(pt)
+   ;[pt[0],pt[1]]=position(o,pt[0],pt[1]);pt[2]+=dz
+   if(pt.normal)[pt.normal[0],pt.normal[1]]=turnVec(pt.normal[0],pt.normal[1],o.r)
+  }
+ }
+}
+function attached(type,emit){
+ for(let {o,boxes} of placed)if(o.type===type)localMesh(o,boxes[0].dz,emit)
 }
 if($('fur').checked){
  // Framed landscape, layered paper silhouettes
@@ -657,9 +815,9 @@ if($('fur').checked){
  art(1005,7480,1160,1190,620)
  art(6784,2730,1200,1580,790)
  for(let [x,y] of [[206,2270],[11058,2910]])art(x,y-560,1350,1120,560)
- shape(7125,2675,452,7320,3090,872,12,87,-.3)
+ attached("沙发",()=>{shape(7125,2675,452,7320,3090,872,12,87,-.3)
  shape(7125,3930,452,7310,4340,852,13,85,-.25)
- shape(7130,3080,460,7290,3430,775,7,73,-.28)
+ shape(7130,3080,460,7290,3430,775,7,73,-.28)})
  // Linen curtains in front of the sliding doors
  for(let x of [6790,9950,4420,5830]){
   for(let j=0;j<36;j++){
@@ -668,8 +826,8 @@ if($('fur').checked){
    polygon([[a,b,32],[a+10,d,32],[a+10,d,2740],[a,b,2740]],7,(b-d)/norm,10/norm,0,7)
   }
  }
- for(let y of [2380,2790,3200,3610])block(['',10410,y,45,10416,y+5,369,10])
- for(let j=0;j<3;j++)block(['',8130+j*8,3535,451+j*14,8430,3760,465+j*14,[7,4,13][j]])
+ attached("电视柜",()=>{for(let y of [2380,2790,3200,3610])block(['',10410,y,45,10416,y+5,369,10])})
+ attached("茶几",()=>{for(let j=0;j<3;j++)block(['',8130+j*8,3535,451+j*14,8430,3760,465+j*14,[7,4,13][j]])})
  function vase(x,y,z,h){
   shape(x-h*.36,y-h*.36,z,x+h*.36,y+h*.36,z+h,7)
   for(let j=0;j<9;j++){
@@ -679,8 +837,8 @@ if($('fur').checked){
    shape(B[0]-h*.19,B[1]-h*.11,B[2]-h*.5,B[0]+h*.19,B[1]+h*.11,B[2]+h*.5,j%2?8:4,0,Math.sin(a))
   }
  }
- vase(8320,3130,410,143);vase(8550,7520,770,175);vase(9720,1170,0,440)
- for(let y of [7115,7890])for(let x of [8300,8800])shape(x-135,y-135,770,x+135,y+135,792,7)
+ attached("茶几",()=>vase(8320,3130,410,143));vase(9720,1170,0,440);attached("餐桌",()=>{vase(8550,7520,770,175)
+ for(let y of [7115,7890])for(let x of [8300,8800])shape(x-135,y-135,770,x+135,y+135,792,7)})
  if(theme===0){
   for(let i=0;i<6;i++)block(['',10555,3910+i*43,920,10700,3950+i*43,1120+40*(i%3),[4,13,7][i%3]])
   shape(10530,4000,1360,10720,4230,1640,12)
@@ -688,11 +846,15 @@ if($('fur').checked){
 }
 for(let b of walkBoxes()){
 let [n,x,y,z,u,v,t,m]=b
-if(n.includes('移门')&&z===0&&t>1000&&u-x===36&&![4417,6163,6784,10280.36].includes(x))continue
+if(!b.owner&&n.includes('移门')&&z===0&&t>1000&&u-x===36&&![4417,6163,6784,10280.36].includes(x))continue
 if(!visible(b)||n.startsWith('房门/')&&!n.endsWith('入户')||n.includes('移门')&&m===5)continue
 if(t>55&&z<1990&&!n.startsWith('灯具/')&&m!==5)blocks.push([x,y,u,v])
 if(z===-120){block(['顶',x,y,2800,u,v,2870,7],2)}
-if(!detail(...b))block(b,n.startsWith('地面/')?1:n.startsWith('墙体/')?3:0)
+if(b.owner){
+ let src=b.source.slice();src[7]=m
+ if(m>=29&&!b.owner.mat)styles[m]=[6,9,2].includes(b.source[7])?1:[8,11,13].includes(b.source[7])?2:0
+ localMesh(b.owner,b.dz,()=>{if(!detail(...src))block(src)})
+}else if(!detail(...b))block(b,n.startsWith('地面/')?1:n.startsWith('墙体/')?3:0)
 if(t>200&&z<360){
 for(let j=Math.max(0,Math.floor(y/50)+2);j<Math.min(230,v/50+18);j++)for(let i=Math.max(0,Math.floor(x/50)+2);i<Math.min(300,u/50+18);i++){
 let a=i*50-500,b=j*50-500,dist=Math.hypot(Math.max(0,x-a,a-u),Math.max(0,y-b,b-v)),k=3*(j*300+i)
@@ -771,6 +933,13 @@ else if(m===25||m===26){
 }}
 if(kind===3&&nz===0){light*=1.14*.83+.17*Math.min(1,z/450,(2800-z)/280);if(z<88)light*=.72}
 if(!moving&&(m===6||m===9))light*=.965+.035*Math.sin(.16*(nz?wy:wx+wy)+.7*Math.sin(z*.04+wx*.002))
+if(!moving&&m>=31){
+ let u=nz?wy:wx+wy+z*.17
+ if(m===31)light*=.97+.045*Math.sin(u*.12+Math.sin((wx+z)*.017))
+ if(m===32)light*=.95+.08*((i*13+j*7)%11)/10
+ if(m===33)light*=.95+.05*Math.cos(z*.04)
+ if(m===34)light*=.93+.15*Math.cos(z*.006)
+}
 if(!moving&&kind===0&&z>500)light*=1.07
 if(moving&&preset!==2){let ix=((wy+525)/50|0)*900+((wx+525)/50|0)*3,blend=kind===2?.35:kind===1?.96:.73,base=(1-blend)*ambient;if(kind===2)light*=1.17;for(let l=0;l<3;l++){let bright=base+blend*shades[ix+l];pix[off+l]=color[l]*light*(bright>1?1+.23*(bright-1):bright)}continue}
 let sx=(wx+500)*.02,sy2=(wy+500)*.02,ix=sx|0,iy=sy2|0,tx=sx-ix,ty=sy2-iy,idx=(iy*300+ix)*3,blend=kind===2?.35:kind===1?.96:.73,base=(1-blend)*ambient
@@ -837,7 +1006,7 @@ window.addEventListener('keydown',e=>{if(!$('finishes').hidden){
  if(e.code==='Escape'){$('finishes').hidden=true;return}
  if(['SELECT','INPUT'].includes(e.target.tagName))return
 }
-if($("kidLayout").open||document.getElementById("cadSheet").open||!active||e.altKey||e.ctrlKey||e.metaKey)return;if(e.code==='Escape'){leave();return}
+if($("layoutEdit").open||$("kidLayout").open||document.getElementById("cadSheet").open||!active||e.altKey||e.ctrlKey||e.metaKey)return;if(e.code==='Escape'){leave();return}
 if(e.code.startsWith('Arrow')&&['INPUT','SELECT'].includes(e.target.tagName))return
 if(/^Digit[123]$/.test(e.code)){choose(+e.code.slice(-1)-1);return}if(e.code==='KeyR')go(0)
 if(/^(Key[WASDQE]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)){keys.add(e.code);e.preventDefault()}})
@@ -854,7 +1023,7 @@ $('matWalk').onclick=$('matPlan').onclick=()=>{
 }
 $('matClose').onclick=$('matDone').onclick=()=>{$('finishes').hidden=true}
 $('matReset').onclick=()=>{pref={};updateMaterials()}
-$('showRug').onchange=e=>{pref.hideRug=!e.target.checked;saveMaterials();if(active)build();else draw()}
+$('showRug').onchange=e=>{pref.hideRug=!e.target.checked;saveMaterials();applyPieces();if(active)build();else draw()}
 for(let key of ['wetW','wetH','wetP'])$(key).onchange=e=>{
  let el=e.target
  if(el.value!=='')pref[key]=clamp(Math.round(+el.value),+el.min,+el.max)
@@ -871,7 +1040,21 @@ $('matCSV').onclick=()=>{
  link.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}))
  link.download='天穹-2楼装修材料清单.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
+function kidChanged(){
+ let kids=['儿童床','儿童移门柜','学习桌','床尾书格','儿童书椅']
+ return kids.some(type=>{
+  let a=items.filter(q=>q.type===type),k=kit.get(type)
+  return a.length!==1||a[0].x!==k.x||a[0].r!==0||a[0].y!==k.y-(type==='儿童书椅'&&chairOut?420:0)
+ })||items.some(o=>roomOf(o)===2&&!kids.includes(o.type))
+}
 function showChair(){
+ let chair=items.find(o=>o.type==='儿童书椅')
+ chairOut=!!chair&&chair.y===kit.get('儿童书椅').y-420
+ if(kidChanged()){
+  $('kidState').textContent='此图为初始方案。当前摆放已更改，请在家具布置中查看和调整。'
+  $('kidToggle').textContent='查看当前布置'
+  return
+ }
  $('kidSeat').style.transform=chairOut?'translateY(420px)':'none'
  $('kidToggle').textContent=chairOut?'收回书椅':'拉出书椅'
  $('kidState').textContent=chairOut?'书椅拉出 420 mm，床和椅子之间剩约 615 mm，衣柜前仍可站立取衣。':'书椅收进桌下，床侧和衣柜之间约 1015 mm，桌前留出活动空间。'
@@ -879,10 +1062,12 @@ function showChair(){
 $('kidPlan').onclick=$('kidBtn').onclick=()=>{release();showChair();$('kidLayout').showModal()}
 $('kidClose').onclick=()=>$('kidLayout').close()
 $('kidToggle').onclick=()=>{
- chairOut=!chairOut;showChair()
- for(let b of M.B)if(b[0].startsWith('家具/儿童椅')){
-  let delta=chairOut?-420:420;b[2]+=delta;b[5]+=delta
- }
+ if(kidChanged()){$('kidLayout').close();openLayout();pickZone(2);return}
+ let seat=items.find(q=>q.type==='儿童书椅'),before=copyState(),target=seat.y+(chairOut?420:-420)
+ let obs=obstacleList(seat),previous=seat.y
+ slide(seat,'y',target-seat.y,obs)
+ if(Math.abs(seat.y-target)>.01){seat.y=previous;$('kidState').textContent='书椅移动受阻，请先清空椅子前后。';return}
+ checkpoint(before);savePlan();applyPieces();showChair()
  if(active){build();if(!free(X,Y))go(4)}else draw()
 }
 $('kidGo').onclick=()=>{
@@ -890,6 +1075,239 @@ $('kidGo').onclick=()=>{
  if(!$('fur').checked){$('fur').checked=$('wf').checked=true;if(active)build()}
  if(!active)$('enter').onclick()
  go(4)
+}
+// Floor-constrained editor. Sweep each solid along each axis before accepting a move.
+const editor=$('layoutEdit'),board=$('floorEdit'),pen=board.getContext('2d')
+let focusPiece,undo=[],redo=[],gesture=null,projection,editRoom=-1,hoverMsg='',editing=false
+const copyState=()=>JSON.stringify(items)
+function checkpoint(state=copyState()){
+ undo.push(state);if(undo.length>50)undo.shift();redo=[]
+}
+function savePlan(){
+ try{localStorage.setItem(furnitureKey,copyState())}catch{$('saveHint').textContent='当前浏览器无法保存。请在关闭前导出 DAE。'}
+}
+function roomOf(o){return getRoom(o.x,o.y)}
+function pieceName(o){return o.type+' · '+(rooms[roomOf(o)]?.[0].slice(3)||'室内')+' #'+(items.indexOf(o)+1)}
+function obstacleList(o){
+ let list=fixed.filter(b=>b[3]>=0&&b[6]>0&&!b[0].startsWith('房门/')&&!b[0].startsWith('灯具/')&&!b[0].includes('移门')&&!b[0].includes('地毯'))
+ for(let {o:q,boxes} of placed)if(o!==q&&rug(q)===rug(o))list.push(...boxes)
+ if($('persons').checked)for(let [,h,x,y] of people)list.push(['人物',x-205,y-150,0,x+205,y+150,h,0])
+ return list
+}
+function supported(o){
+ let [x,y,u,v]=foot(o),area=0
+ for(let [,a,b,,d,e] of rooms)area+=Math.max(0,Math.min(u,d)-Math.max(x,a))*Math.max(0,Math.min(v,e)-Math.max(y,b))
+ return area>=(u-x)*(v-y)-.1
+}
+function solids(o){
+ let k=kit.get(o.type),dz=elevation(o)-k.z
+ return k.list.map(b=>partBox(o,b,dz))
+}
+function collides(a,b){
+ return a[3]<b[6]-.001&&a[6]>b[3]+.001&&a[1]<b[4]-.001&&a[4]>b[1]+.001&&a[2]<b[5]-.001&&a[5]>b[2]+.001
+}
+function allowed(o,obs){
+ if(!supported(o))return false
+ let parts=solids(o)
+ return !obs.some(b=>parts.some(a=>collides(a,b)))
+}
+function slide(o,axis,d,obs){
+ if(!d)return
+ let i=axis==='x'?1:2,j=3-i,limit=d
+ for(let a of solids(o))for(let b of obs){
+  if(a[j]>=b[j+3]||b[j]>=a[j+3]||a[3]>=b[6]||b[3]>=a[6])continue
+  if(d>0&&b[i]>=a[i+3]-.001)limit=Math.min(limit,b[i]-a[i+3])
+  if(d<0&&a[i]>=b[i+3]-.001)limit=Math.max(limit,b[i+3]-a[i])
+ }
+ let start=o[axis]
+ for(let s=1,count=Math.max(1,Math.ceil(Math.abs(limit)/30));s<=count;s++){
+  let prev=o[axis];o[axis]=start+limit*s/count
+  if(!supported(o)){o[axis]=prev;break}
+ }
+ if(!allowed(o,obs))o[axis]=start
+ if(Math.abs(o[axis]-start-d)>.1)hoverMsg='已停在障碍物或地面边界，可沿边拖动'
+}
+function moveTo(o,x,y,obs){
+ hoverMsg=''
+ slide(o,'x',x-o.x,obs);slide(o,'y',y-o.y,obs)
+ applyPieces();paintBoard();info()
+}
+function frame(){
+ let r=rooms[editRoom]
+ let box=r?[r[1]-320,r[2]-320,r[4]+320,r[5]+320]:[-80,-80,14130,10500]
+ let w=board.clientWidth,h=board.clientHeight
+ let scale=Math.min((w-18)/(box[2]-box[0]),(h-42)/(box[3]-box[1]))
+ return {scale,x:w/2-(box[0]+box[2])/2*scale,y:h/2-10+(box[1]+box[3])/2*scale}
+}
+function paintBoard(){
+ if(!editing||!board.clientWidth||!board.clientHeight)return
+ let d=Math.min(devicePixelRatio,2),w=Math.round(board.clientWidth*d),h=Math.round(board.clientHeight*d)
+ if(board.width!==w||board.height!==h){board.width=w;board.height=h}
+ let {scale:s,x,y}=projection=frame()
+ pen.setTransform(d,0,0,d,0,0);pen.clearRect(0,0,w,h)
+ function rect(a,b,u,v,color,line,lw=1){
+  let left=x+a*s,top=y-v*s,W=(u-a)*s,H=(v-b)*s
+  if(color){pen.fillStyle=color;pen.fillRect(left,top,W,H)}
+  if(line){pen.strokeStyle=line;pen.lineWidth=lw;pen.strokeRect(left,top,W,H)}
+ }
+ for(let [n,a,b,z,u,v,t,m] of fixed){
+  if(z<0)rect(a,b,u,v,M.P[m])
+ }
+ for(let [n,a,b,z,u,v,t,m] of fixed){
+  if(z<0||z>=2000||n.startsWith('灯具/')||n.startsWith('房门/'))continue
+  if(n.startsWith('墙体/'))rect(a,b,u,v,'#405650')
+  else if(n.startsWith('玻璃/'))rect(a,b,u,v,'#81b6bf','#81b6bf')
+  else if(!n.includes('移门'))rect(a,b,u,v,'#a1ada5','#87968e')
+ }
+ for(let {o,boxes} of [...placed].sort((a,b)=>+rug(b.o)-+rug(a.o))){
+  let [a,b,u,v]=foot(o)
+  rect(a,b,u,v,baseColor(o),'#827663')
+  for(let [,l,p,z,r,t,,m] of boxes)rect(l,p,r,t,M.P[m],'#36251128',.6)
+  if(o===focusPiece)rect(a,b,u,v,'#1cb39930','#007b68',2.5)
+  let label=o.type.replace('家具/',''),len=Math.min(12,(u-a)*s/label.length)
+  if(len>=8&&(v-b)*s>14){
+   pen.font='600 '+len+'px system-ui';pen.textAlign='center';pen.textBaseline='middle'
+   pen.fillStyle=o===focusPiece?'#075f50':'#ffffffda'
+   let px=x+o.x*s,py=y-o.y*s
+   pen.fillRect(px-len*label.length/2-2,py-8,len*label.length+4,16)
+   pen.fillStyle=o===focusPiece?'white':'#283c36';pen.fillText(label,px,py)
+  }
+ }
+ if(focusPiece){
+  let [a,b,u,v]=foot(focusPiece)
+  rect(a,b,u,v,null,'#057665',2.5)
+ }
+ pen.fillStyle='#36544e';pen.font='12px system-ui';pen.textAlign='left';pen.fillText('↑ 北',12,17)
+}
+function info(){
+ let o=focusPiece
+ if(o){
+  let [a,b,u,v]=foot(o)
+  $('pieceSize').textContent=Math.round(u-a)+' × '+Math.round(v-b)+' mm　'+o.r*90+'°'
+ }
+ $('editStatus').textContent=hoverMsg||(o?'中心坐标 '+Math.round(o.x)+' / '+Math.round(o.y)+' mm · '+(elevation(o)?'地毯上':'落地'):'从下方目录添加家具')
+}
+function refresh(msg=''){
+ hoverMsg=msg
+ applyPieces()
+ let o=focusPiece
+ $('pieceList').innerHTML=items.map((q,i)=>'<option value="'+i+'">'+pieceName(q)+'</option>').join('')
+ $('pieceList').value=String(items.indexOf(o))
+ for(let id of ['spinPiece','copyPiece','deletePiece','clearPiece','finishPiece','tintPiece','moveLeft','moveRight','moveUp','moveDown'])$(id).disabled=!o
+ $('undoPiece').disabled=!undo.length;$('redoPiece').disabled=!redo.length
+ $('pieceSize').textContent=o?'':'在图上点击家具，或从列表选择'
+ if(o){$('tintPiece').value=baseColor(o);$('finishPiece').selectedIndex=o.mat}
+ info();paintBoard()
+}
+function restore(from,to){
+ if(!from.length||gesture)return
+ to.push(copyState());items=JSON.parse(from.pop());focusPiece=items.find(o=>roomOf(o)===editRoom)||items[0]
+ refresh();savePlan()
+}
+function edit(fn){
+ if(!focusPiece||gesture)return
+ let before=copyState();hoverMsg="";fn(focusPiece)
+ if(before!==copyState()){checkpoint(before);savePlan();refresh(hoverMsg)}
+}
+function pickZone(j){
+ editRoom=j;$('zone').value=String(j)
+ focusPiece=items.find(o=>roomOf(o)===j&&!rug(o))||(j===-1?items.find(o=>!rug(o)):null)
+ refresh()
+}
+function addPiece(type,src){
+ let o={type,x:0,y:0,r:src?.r||0,mat:src?.mat||0,tint:src?.tint||null}
+ let obs=obstacleList(o),found=false
+ let order=editRoom<0?[...new Set([src?roomOf(src):10,10,9,7,11,0,2,8,12,5,4,1,3,6,13,14])]:[editRoom]
+ outer:for(let j of order){
+  let [,x,y,,u,v]=rooms[j]
+  let cx=src&&roomOf(src)===j?src.x:(x+u)/2,cy=src&&roomOf(src)===j?src.y:(y+v)/2
+  let pts=[]
+  for(let a=x+50;a<=u;a+=80)for(let b=y+50;b<=v;b+=80)pts.push([a,b,(a-cx)**2+(b-cy)**2])
+  pts.sort((a,b)=>a[2]-b[2])
+  for(let r of [o.r,(o.r+1)%4]){
+   o.r=r
+   for(let [a,b] of pts){
+    o.x=a;o.y=b
+    if(allowed(o,obs)&&!fixed.some(b=>b[0].startsWith('房门/')&&overlap(foot(o),[b[1],b[2]-160,b[4],b[5]+160]))){found=true;break outer}
+   }
+  }
+ }
+ if(!found)return refresh('该区域空间不足，请换房间或移开其他家具')
+ checkpoint();items.push(o);focusPiece=o
+ if(rug(o)){pref.hideRug=false;saveMaterials()}
+ refresh('已添加 '+type);savePlan()
+}
+function pointer(e){
+ let b=board.getBoundingClientRect(),p=projection
+ return [(e.clientX-b.left-p.x)/p.scale,(p.y-e.clientY+b.top)/p.scale]
+}
+board.onpointerdown=e=>{
+ if(gesture||!projection||e.button>0)return
+ let [x,y]=pointer(e)
+ let o=items.filter(q=>{let [a,b,u,v]=foot(q);return a<=x&&x<=u&&b<=y&&y<=v}).reverse().sort((a,b)=>+rug(a)-+rug(b))[0]
+ if(!o)return
+ board.setPointerCapture(e.pointerId)
+ focusPiece=o;gesture={id:e.pointerId,x:x-o.x,y:y-o.y,state:copyState(),obs:obstacleList(o)}
+ refresh()
+}
+board.onpointermove=e=>{
+ if(!gesture||gesture.id!==e.pointerId)return
+ let [x,y]=pointer(e)
+ moveTo(focusPiece,Math.round((x-gesture.x)/5)*5,Math.round((y-gesture.y)/5)*5,gesture.obs)
+}
+board.onpointerup=board.onpointercancel=board.onlostpointercapture=e=>{
+ if(!gesture||gesture.id!==e.pointerId)return
+ if(copyState()!==gesture.state){checkpoint(gesture.state);savePlan()}
+ gesture=null;refresh(hoverMsg)
+}
+$('zone').onchange=e=>pickZone(+e.target.value)
+$('pieceList').onchange=e=>{
+ focusPiece=items[+e.target.value]
+ if(editRoom>=0){editRoom=roomOf(focusPiece);$('zone').value=String(editRoom)}
+ refresh()
+}
+$('addPiece').onclick=()=>addPiece($('pieceType').value)
+$('copyPiece').onclick=()=>addPiece(focusPiece.type,focusPiece)
+$('deletePiece').onclick=()=>edit(o=>{items.splice(items.indexOf(o),1);focusPiece=items.find(q=>roomOf(q)===roomOf(o))||null})
+$('undoPiece').onclick=()=>restore(undo,redo)
+$('redoPiece').onclick=()=>restore(redo,undo)
+$('resetPieces').onclick=()=>{checkpoint();items=defaults();chairOut=false;pickZone(editRoom);savePlan()}
+$('spinPiece').onclick=()=>edit(o=>{
+ let prev=o.r;o.r=(prev+1)%4
+ if(!allowed(o,obstacleList(o))){o.r=prev;refresh('旋转后会碰撞，请先移到空地')}
+})
+$('finishPiece').onchange=e=>edit(o=>o.mat=e.target.selectedIndex)
+$('tintPiece').oninput=e=>edit(o=>o.tint=e.target.value)
+$('clearPiece').onclick=()=>edit(o=>{o.mat=0;o.tint=null})
+const tones=['#ede5d4','#c69e70','#804b33','#617d6a','#526a82','#c78266','#424544','#202328']
+$('swatches').innerHTML=tones.map(c=>'<button style="background:'+c+'" title="'+c+'" aria-label="'+c+'"></button>').join('')
+$('swatches').onclick=e=>{if(tones.includes(e.target.title))edit(o=>o.tint=e.target.title)}
+for(let [key,dx,dy] of [['Left',-1,0],['Right',1,0],['Up',0,1],['Down',0,-1]]){
+ $('move'+key).onclick=()=>edit(o=>{let step=+$('stepPiece').value;moveTo(o,o.x+dx*step,o.y+dy*step,obstacleList(o))})
+}
+editor.onkeydown=e=>{
+ if(['SELECT','INPUT'].includes(e.target.tagName))return
+ if(e.key.startsWith('Arrow')){e.preventDefault();$('move'+e.key.slice(5)).click()}
+ if(e.key==='Delete')$('deletePiece').click()
+ if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();$('undoPiece').click()}
+}
+window.addEventListener('resize',paintBoard)
+function openLayout(){
+ release();$('opts').hidden=$('finishes').hidden=true
+ $('zone').innerHTML='<option value="-1">全屋</option>'+rooms.map(([n],j)=>'<option value="'+j+'">'+n.slice(3)+'</option>').join('')
+ $('pieceType').innerHTML=[...kit.keys()].map(t=>'<option>'+t+'</option>').join('')
+ $('pieceType').value='餐椅1'
+ editing=true;editor.showModal();pickZone(active?getRoom(X,Y):-1)
+ requestAnimationFrame(paintBoard)
+}
+$('arrangePlan').onclick=$('arrangeTour').onclick=openLayout
+$('finishEdit').onclick=()=>editor.close()
+editor.onclose=()=>{
+ editing=false;gesture=null;savePlan()
+ $('fur').checked=$('wf').checked=true
+ palette(theme)
+ if(active){build();if(!free(X,Y)&&!warp(X,Y)){for(let j=0;j<spots.length;j++){go(j);if(free(X,Y))break}}}
+ else draw()
 }
 $('enter').click()
 })();
