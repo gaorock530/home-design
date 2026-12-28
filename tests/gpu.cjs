@@ -1,9 +1,11 @@
 // NODE_PATH=... node tests/gpu.cjs path/to/P3.html [--images]
 // Use --p5 instead of the P3 path to measure the bundled P4 baseline against P5.
+// Use --p6 for a paired P5/P6 run including both fully furnished routes.
 // Replay the same orbit on hardware. No readPixels or screenshot in the timed loop.
 const {chromium}=require('playwright')
 const fs=require('node:fs'),assert=require('node:assert/strict')
-const p5=process.argv.includes('--p5'),dir=p5?'docs/p5/':'docs/gpu/',large=process.argv.includes('--large')
+const p6=process.argv.includes('--p6'),p5=process.argv.includes('--p5')
+const dir=p6?'docs/p6/':p5?'docs/p5/':'docs/gpu/',large=process.argv.includes('--large')
 const hook=`
 window.bench=async (mode,count)=>{
  await texturesReady
@@ -56,6 +58,43 @@ window.bench=async (mode,count)=>{
  if(${large})frameBudget=1250000
  const camera=[X,Y,Z,yaw,pitch,role,$('fov').value,theme,scene,frameBudget]
  const images=[]
+ if(mode==='showcase'){
+  // Runs after timing with the same full model set on both pages.
+  const chair=items.find(o=>o.type===gaming),originalX=chair.x
+  const save=()=>{paint(false);images.push(gpu.canvas.toDataURL().split(',')[1])}
+  X=5270;Y=2200;Z=1230;yaw=-2*PI/180;pitch=-.36
+  save()
+  const at=(i,j)=>4*(j*150+i)
+  const sample=()=>typeof transfer==='undefined'?null:Array.from(transfer.slice(at(54,39),at(54,39)+4))
+  const change=(x,tint)=>{
+   chair.x=x;chair.tint=tint;applyPieces()
+   if(!allowed(chair,obstacleList(chair)))throw Error('Chair overlap')
+   build()
+   return sample()
+  }
+  const neutral=sample(),baseAO=occlusion.slice()
+  const red=change(originalX,'#bd412c')
+  save()
+  const blue=change(originalX,'#207caa')
+  const moved=change(originalX-650,'#207caa')
+  save()
+  const changedAO=occlusion.some((v,i)=>Math.abs(v-baseAO[i])>.02)
+  const reset=change(originalX,null)
+  if(!changedAO||occlusion.some((v,i)=>v!==baseAO[i]))throw Error('Stale contact shadows')
+  if(red&&(!(red[0]>blue[0]&&blue[2]>red[2])||blue[3]===moved[3]||String(neutral)!==String(reset)))
+   throw Error('Unexpected transfer '+JSON.stringify({neutral,red,blue,moved,reset}))
+  X=10040;Y=4370;Z=1550;yaw=255*PI/180;pitch=-.34;save()
+  X=9630;Y=5530;yaw=331*PI/180;pitch=-.22
+  $('scene').selectedIndex=2;lighting();build();save()
+  if(red){
+   $('scene').selectedIndex=0
+   X=10040;Y=4370;Z=1550;yaw=215*PI/180;pitch=-.49
+   for(const hour of [7,9,12,15,17,18]){
+    pref.sunHour=hour;relight();save()
+   }
+  }
+  return {images,checks:{neutral,red,blue,moved,reset,changedAO}}
+ }
  if(!count){
   const views=${p5}?
    [[10040,4370,255,-.34],[9630,5530,331,-.22],[3330,3410,242,-.38],[9630,6180,103,-.15],[9600,5600,330,-.20,2]]:
@@ -105,8 +144,8 @@ async function main(){
  const browser=await chromium.launch({channel:'chrome',args:['--enable-gpu','--use-angle=metal']})
  const errors=[],pages=[],results=[],n=Number(process.env.FRAMES||120),runs=Number(process.env.RUNS||4)
  try{
-  const previous=require('node:zlib').gunzipSync(fs.readFileSync('tests/fixtures/p4.html.gz')).toString()
-  const pair=p5?[previous,fs.readFileSync('index.html','utf8')]:[fs.readFileSync(process.argv[2],'utf8'),previous]
+  const frozen=id=>require('node:zlib').gunzipSync(fs.readFileSync('tests/fixtures/p'+id+'.html.gz')).toString()
+  const pair=p6?[frozen(5),fs.readFileSync('index.html','utf8')]:p5?[frozen(4),frozen(5)]:[fs.readFileSync(process.argv[2],'utf8'),frozen(4)]
   for(const [i,file] of pair.entries()){
    const page=await browser.newPage({viewport:large?{width:1600,height:1000}:{width:1100,height:780},deviceScaleFactor:1})
    const html=file.replace(/\$\('enter'\).click\(\)\s*\}\)\(\);/,()=>hook+"\n$('enter').click()\n})();")
@@ -126,10 +165,10 @@ async function main(){
    await page.goto('http://house.test/')
    await page.waitForFunction(()=>window.bench&&document.querySelector('#textureStatus').textContent)
    pages.push(page)
-   assert.equal(maps.length,p5?8+i:i===0?16:8)
-   if(p5&&i)assert.ok(await page.evaluate(()=>document.getElementById('giInfo').textContent.includes('Cycles')))
+   assert.equal(maps.length,p6?9:p5?8+i:i===0?16:8)
+   if(p6||p5&&i)assert.ok(await page.evaluate(()=>document.getElementById('giInfo').textContent.includes('Cycles')))
    if(i)assert.ok(maps.slice(0,4).every(f=>!f.includes('-nr.')))
-   results.push({name:'P'+((p5?4:3)+i),bytes,maps,rounds:[]})
+   results.push({name:'P'+((p6?5:p5?4:3)+i),bytes,maps,rounds:[]})
   }
   const run=async(i,mode,count)=>{
    await pages[i].bringToFront()
@@ -150,7 +189,23 @@ async function main(){
    await pages[1].evaluate(()=>{document.getElementById('roomMode').selectedIndex=0
     document.getElementById('roomMode').dispatchEvent(new Event('change'))})
   }
-  if(!large&&process.argv.includes('--images')){
+  if(p6){
+   for(const [mode,name] of [['full','全模型'],['studio','工作室近景']]){
+    const start=results.length
+    for(let i=0;i<2;i++){
+     const data=await run(i,mode,n)
+     const bytes=results[i].bytes+['Residence','Products','Furniture','Sofa-2800'].reduce((n,id)=>n+fs.statSync('assets/'+id+'-detail.glb').size,0)
+     results.push({name:results[i].name+' · '+name,bytes,rounds:[data]})
+     for(const k of ['renderer','camera','size'])assert.deepEqual(data[k],results[start].rounds[0][k])
+    }
+   }
+   if(!large&&process.argv.includes('--images'))for(let i=0;i<2;i++){
+    const {images,checks}=await run(i,'showcase',0)
+    assert.equal(new Set(images).size,i?11:5)
+    results[i].checks=checks
+    images.forEach((img,j)=>fs.writeFileSync(dir+'p'+(5+i)+'-'+j+'.png',Buffer.from(img,'base64')))
+   }
+  }else if(!large&&process.argv.includes('--images')){
    const checks=[]
    let reference
    for(const [i,mode] of [[0,'base'],[1,'base'],[1,p5?'room':'detail']]){

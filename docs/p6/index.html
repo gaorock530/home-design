@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>牧云台 · P6 光影对照</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f6f1;color:#193e36;font:15px/1.6 system-ui,sans-serif}
+main{width:min(1170px,94%);margin:auto;padding:24px 0 56px}
+header,nav,.line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,.line{justify-content:space-between}
+header{border-bottom:1px solid #c8d4c9;padding-bottom:20px}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(20px,3vw,29px)}
+h2{font-size:19px}
+a{color:#1a5244;text-underline-offset:4px}
+nav{margin:16px 0}
+button,select{border:1px solid #bccbc1;background:#fffefa;color:inherit;font:inherit;padding:7px 12px;border-radius:9px;cursor:pointer}
+button:hover{border-color:#286857}
+button[aria-pressed=true],header a{background:#184e42;color:white}
+header a{text-decoration:none;padding:7px 14px;border-radius:9px}
+:focus-visible{outline:3px solid #b86719;outline-offset:3px}
+.grid{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(336px,1fr);gap:22px;margin-bottom:24px}
+figure{position:relative;overflow:hidden;border-radius:14px;background:#e4e4dd;aspect-ratio:1100/780;touch-action:pan-y;cursor:ew-resize;--split:50%}
+img{width:100%;display:block;border-radius:14px}
+figure img{position:absolute;inset:0}
+#after{clip-path:inset(0 0 0 var(--split))}
+figure::after{content:"";position:absolute;inset:0 auto 0 var(--split);width:2px;background:white;box-shadow:0 0 6px #0008}
+b{position:absolute;top:12px;padding:4px 11px;color:white;background:#13362ee6;border-radius:8px;font-size:13px}
+b:first-of-type{left:12px}b:last-of-type{right:12px}
+#split{display:block;width:100%;margin:10px 0;accent-color:#184e42;cursor:ew-resize;height:24px}
+p,.line a,section nav{font-size:13px;color:#496153}
+section{background:#fffefa;border:1px solid #dae2d8;border-radius:15px;padding:18px}
+table{width:100%;font-variant-numeric:tabular-nums;font-size:13px;border-collapse:collapse;margin-bottom:14px}
+td,th{padding:8px 2px;text-align:right;border-bottom:1px solid #d8e1da}
+td:first-child,th:first-child{text-align:left}
+tbody tr:nth-child(even){background:#e7f0e7;font-weight:600}
+#hours{display:grid;grid-template-columns:repeat(6,1fr)}
+#hours button{padding:5px}
+#day{width:min(100%,920px);margin:auto}
+@media(max-width:930px){.grid{grid-template-columns:1fr}}
+@media(max-width:570px){body{font-size:13px}button,header a{padding:7px 9px}nav{gap:5px}header{padding-bottom:12px}section{padding:12px}td,th{font-size:12px}#hours{grid-template-columns:repeat(3,1fr)}}
+</style>
+<main>
+<header><h1>天穹 2 楼 · 光影对照</h1><a href="../../">进入漫游 ↗</a></header>
+<nav id="views" aria-label="对照场景">
+<button>黑金原色</button><button>暖红换色</button><button>蓝色移位</button><button>日光客厅</button><button>夜间餐厅</button>
+</nav>
+<div class="grid">
+<div>
+<figure>
+<img id="before" src="p5-1.png" alt="P5 暖红换色">
+<img id="after" src="p6-1.png" alt="P6 暖红换色">
+<b>P5</b><b>P6</b>
+</figure>
+<input id="split" type="range" aria-label="左右画面对比分界" value="50" min="0" max="100">
+<div class="line"><p>拖动分界线或聚焦滑块后按方向键。</p><a id="open" href="p6-1.png">打开 P6 原图 ↗</a></div>
+<p id="caption" aria-live="polite"></p>
+</div>
+<section>
+<h2>漫游实测</h2>
+<p id="device"></p>
+<nav id="sizes" aria-label="移动绘制分辨率"><button>935 × 663</button><button>1414 × 884</button></nav>
+<table><thead><tr><th>场景</th><th>GPU 中位</th><th>P95</th><th>FPS</th></tr></thead><tbody></tbody></table>
+<p>GPU 耗时单位为 ms。两版采用相同布局和路径，默认场景各测 4 轮，全模型客厅和工作室各测 1 轮。每轮预热 20 帧再采集 120 帧，未计首次加载。</p>
+<div class="line"><a id="raw" href="benchmark.json">逐帧数据 ↗</a><a href="#sun">查看分时采光 ↓</a></div>
+</section>
+</div>
+<section id="sun">
+<div class="line"><h2>南窗采光 · 客厅</h2><p>按户型图估算太阳路径，未按城市和日期校准。</p></div>
+<nav id="hours" aria-label="日照时刻"><button>07:00</button><button>09:00</button><button>12:00</button><button>15:00</button><button>17:00</button><button>18:00</button></nav>
+<img id="day" src="p6-7.png" alt="正午客厅" loading="lazy">
+</section>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+function picker(id,initial,update){
+ const buttons=[...el(id).children]
+ buttons.forEach((button,i)=>button.onclick=()=>{
+  buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
+  update(i,button.textContent)
+ })
+ buttons[initial].click()
+}
+const captions=['观察琴漆、地面倒影及脚轮下的接触阴影。','电竞椅换为暖红色，观察右侧墙脚和地砖的反射色。','椅子向左移动 650 mm 并改为蓝色，检查原位置的阴影和颜色。','观察窗侧光斑、皮革边缘与木饰面。','观察纸灯下餐椅的倒影和桌脚附近的阴影。']
+picker('views',1,(i,name)=>{
+ for(const [id,version] of [['before','P5'],['after','P6']]){
+  el(id).src=version.toLowerCase()+'-'+i+'.png'
+  el(id).alt=version+' '+name
+ }
+ el('caption').textContent=captions[i]
+ el('open').href=el('after').src
+})
+picker('hours',2,(i,name)=>{
+ el('day').src='p6-'+(5+i)+'.png'
+ el('day').alt=name+' 客厅日照'
+})
+const frame=document.querySelector('figure'),split=el('split')
+split.oninput=()=>frame.style.setProperty('--split',split.value+'%')
+frame.ondragstart=()=>false
+frame.onpointerdown=e=>{frame.setPointerCapture(e.pointerId);frame.onpointermove(e)}
+frame.onpointermove=e=>{
+ if(!frame.hasPointerCapture(e.pointerId))return
+ const box=frame.getBoundingClientRect()
+ split.value=(e.clientX-box.left)/box.width*100
+ split.oninput()
+}
+Promise.all(['benchmark.json','large.json'].map(file=>fetch(file).then(r=>r.json()))).then(data=>{
+ picker('sizes',0,i=>{
+  const {results,chrome}=data[i],body=document.querySelector('tbody')
+  body.replaceChildren()
+  el('device').textContent='Chrome '+chrome.split('.')[0]+' · '+results[0].rounds[0].renderer.split('Renderer: ').pop().split(',')[0]
+  el('raw').href=i?'large.json':'benchmark.json'
+  for(const {name,summary:s} of results){
+   const row=body.insertRow()
+   for(const value of [name,s.gpu50.toFixed(2),s.gpu95.toFixed(2),s.fps])row.insertCell().textContent=value
+  }
+ })
+}).catch(()=>el('device').textContent='请从本机站点打开以读取测试数据。')
+</script>
+</html>

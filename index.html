@@ -337,6 +337,11 @@ body :is(#property,#draft,#schedule,#finishes,#layoutEdit){background:var(--pape
 #tour #opts :is(button,select),#schedule :is(button,select,input),body .measures button{font:13px system-ui;background:white;border:1px solid #c5d4cc;color:var(--ink);border-radius:8px;padding:7px 9px}
 #tour #opts option{background:white;color:var(--ink)}
 #tour #opts #draftWalk{background:var(--accent);color:white;width:100%;max-width:none;padding:10px}
+#sunPanel{margin:8px 0 12px;padding:10px 12px 6px;background:#eef3eb;border-radius:10px}
+#tour #sunPanel label,#sunPanel>div{display:flex;justify-content:space-between;color:var(--ink);font-size:13px;padding:0}
+#sunPanel output{font-weight:650;font-variant-numeric:tabular-nums}
+#tour #sunPanel input{width:100%;margin:3px 0;height:24px;accent-color:var(--accent);cursor:pointer}
+#sunPanel>div{font-size:11px;color:#476353}
 #tour #opts .settings{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
 #tour #opts .settings label{color:inherit;display:flex;flex-wrap:wrap;font-size:13px;padding:0;gap:5px}
 #tour #opts .settings select,#tour #fov{width:100%;min-width:0;height:34px}
@@ -385,7 +390,12 @@ footer .measures{display:flex;flex-wrap:wrap;align-items:center;border:0;padding
 <div id="pad" aria-label="移动摇杆"><b>↑</b><b>↓</b><b>←</b><b>→</b><i id="stick"></i></div>
 <div class="glass" id="mapbox"><canvas id="mini" width="400" height="300"></canvas><div id="loc"><strong id="room"></strong><small>点图定位 ↑北</small></div><button id="kidBtn" hidden>儿童房布局</button></div>
 <div class="glass" id="how">W A S D 或摇杆移动　·　拖动环视 · 点墙面、地面或家具编辑<small>1 / 2 / 3 切换角色　 Shift 加速　 R 返回客厅</small></div>
-<div id="opts" class="glass" hidden><div class="row"><strong>漫游设置</strong><button id="closeOpts" aria-label="关闭漫游设置">关闭 ×</button></div><div class="settings"><label>装修<select id="ws"><option>日式原木</option><option>法式奶油</option><option>现代深色</option></select></label><label>光线<select id="wl"><option>自然日光</option><option>傍晚会客</option><option>夜间休闲</option></select></label><label>画质<select id="speed"><option>自动</option><option>流畅</option><option>清晰</option></select></label><label>开阔度<input type="range" id="fov" min="48" max="92" value="64"></label><label>人物<input type="checkbox" id="wp"></label><label>家具<input type="checkbox" id="wf"></label></div><div class="measures" data-view="Walk"></div><small id="engine"></small><button id="draftWalk">本地方案</button><small data-storage></small><button id="gotoActor">到人物位置</button><button id="level">视线回正</button> <button id="backhome">返回客厅</button><small>内门敞开 · 视高为估计值<br>餐厅与阳台直通 · 主卧及东次卧窗前地面齐平</small></div>
+<div id="opts" class="glass" hidden><div class="row"><strong>漫游设置</strong><button id="closeOpts" aria-label="关闭漫游设置">关闭 ×</button></div><div class="settings"><label>装修<select id="ws"><option>日式原木</option><option>法式奶油</option><option>现代深色</option></select></label><label>光线<select id="wl"><option>自然日光</option><option>傍晚会客</option><option>夜间休闲</option></select></label><label>画质<select id="speed"><option>自动</option><option>流畅</option><option>清晰</option></select></label><label>开阔度<input type="range" id="fov" min="48" max="92" value="64"></label><label>人物<input type="checkbox" id="wp"></label><label>家具<input type="checkbox" id="wf"></label></div><div id="sunPanel">
+<label for="sunHour">日照时刻 <output id="sunTime" for="sunHour"></output></label>
+<input id="sunHour" type="range" min="7" max="18" step="1" value="13" aria-describedby="sunHint">
+<div><span>07:00</span><span>12:00</span><span>18:00</span></div>
+<small id="sunHint">按户型南窗估算。松开滑块查看光影。</small>
+</div><div class="measures" data-view="Walk"></div><small id="engine"></small><button id="draftWalk">本地方案</button><small data-storage></small><button id="gotoActor">到人物位置</button><button id="level">视线回正</button> <button id="backhome">返回客厅</button><small>内门敞开 · 视高为估计值<br>餐厅与阳台直通 · 主卧及东次卧窗前地面齐平</small></div>
 </section><script id="three-runtime">/*! The MIT License
 
 Copyright © 2010-2023 three.js authors
@@ -585,7 +595,8 @@ const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max
 const colorCode=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)
 function validMaterials(p){
  if(!p||typeof p!=='object'||Array.isArray(p))return false
- const keys=new Set(['wetW','wetH','wetP','hideRug'])
+ const keys=new Set(['wetW','wetH','wetP','hideRug','sunHour'])
+ if('sunHour' in p&&!integer(p.sunHour,7,18))return false
  for(const [key,[min,max]] of Object.entries(materialRanges)){
   keys.add(key)
   if(key in p&&!integer(p[key],min,max))return false
@@ -939,10 +950,26 @@ $('desc').textContent=['白橡木格栅 · 纸灯与木框灯','奶油色线框 
 lighting()
 }
 // The light field depends on lamp positions, not on finishes or geometry colours.
-let lightKey,lightBasis
+// South glazing is at low Y. The hour controls an illustrative path, not a dated ephemeris.
+function sunPath(hour){
+ const t=(hour-12.5)/5.5,edge=t*t
+ return {x:1.82*t,z:.83-.52*edge,warm:edge,level:1-.39*edge}
+}
+function showHour(hour){
+ const label=String(hour).padStart(2,'0')+':00'
+ $('sunTime').value=label+' · '+(hour<10?'晨光':hour<14?'午间':hour<17?'午后':'落日')
+ $('sunHour').setAttribute('aria-valuetext',label)
+}
+let lightKey,lightBasis,sun
+
 const roomGrid=Int16Array.from({length:300*230},(_,k)=>getRoom((k%300)*50-500,Math.floor(k/300)*50-500))
 function lighting(){
- scene=+$('scene').value;let power=+$('power').value/100
+ scene=+$('scene').value
+ const hour=pref.sunHour??13
+ sun=sunPath(scene===0?hour:18)
+ $('sunPanel').hidden=scene!==0
+ $('sunHour').value=hour;showHour(hour)
+ let power=+$('power').value/100
  grid??=new Float32Array(300*230*3)
  let key=JSON.stringify(lamps)
  if(key!==lightKey){lightKey=key;lightBasis=[]}
@@ -960,7 +987,7 @@ function lighting(){
    }
   }
  }
- let amb=[.96,.52,.29][scene];for(let k=0;k<grid.length;k++)grid[k]=amb*(k%3===2&&scene!==0?1.11:1)+lightBasis[scene][k]*power
+ let amb=[.96*sun.level,.52,.29][scene];for(let k=0;k<grid.length;k++)grid[k]=amb*(k%3===2&&scene!==0?1.11:1)+lightBasis[scene][k]*power
 $('powerText').textContent=Math.round(power*100)+'%';draw()
 }
 function visible(b){return ($('fur').checked||!b.owner)&&!(pref.hideRug&&b[0].includes('地毯'))&&($('fur').checked||!(/^(家具|柜体|饰面)/.test(b[0])))&&($('fixtures').checked||!b[0].startsWith('灯具'))}
@@ -1231,35 +1258,35 @@ let role=1,softBudget=100000,roleEye=[1760,1550,800],roleNames=["男人","女人
 const jump=$('jump')
 jump.innerHTML='<option value="">前往房间</option>'+spots.map(([n],i)=>'<option value="'+i+'">'+n+'</option>').join('')
 let occlusion,colors
-// Fixed daytime direction, projected from the CAD glazing onto a 50 mm floor grid.
-const sunFloor=new Float32Array(grid.length/3),windowLight=new Float32Array(sunFloor.length)
-for(const [name,x,y,z,u,v,t] of original){
- if(!name.startsWith('玻璃/')||y>1100)continue
- for(let j=10;j<110;j++){
-  const distance=j*50-500-(y+v)/2
-  if(distance*.62<z||distance*.62>t)continue
-  for(let i=10;i<300;i++){
-   const hit=i*50-500-.38*distance
-   if(hit>x&&hit<u)windowLight[j*300+i]=1
+// Project each south-facing pane separately so the frames and sill interrupt the beam.
+const sunFloor=new Float32Array(grid.length/3),sunSeat=new Float32Array(sunFloor.length)
+const tableContact=new Float32Array(sunFloor.length)
+function projectWindows(target){
+ target.fill(0)
+ for(const [name,x,y,z,u,v,t] of original){
+  if(!name.startsWith('玻璃/')||y>1100)continue
+  for(let j=10;j<230;j++){
+   const distance=j*50-500-(y+v)/2
+   if(distance*sun.z<z||distance*sun.z>t)continue
+   const shift=sun.x*distance+500
+   target.fill(1,j*300+clamp(Math.ceil((x+shift)/50),0,300),j*300+clamp(Math.ceil((u+shift)/50),0,300))
   }
  }
 }
-const sunSeat=new Float32Array(sunFloor.length),tableContact=new Float32Array(sunFloor.length)
 function castShadow(target,x,y,z,u,v,t){
- // For a floor point, intersect its ray toward the sun with this solid box.
- const near=Math.max(0,z)/.62,far=t/.62
- const endX=Math.min(300,(u+.38*far+500)/50),endY=Math.min(110,(v+far+500)/50)
+ const near=Math.max(0,z)/sun.z,far=t/sun.z
+ const endY=Math.min(230,(v+far+500)/50)
  for(let j=Math.max(10,Math.ceil((y+near+500)/50));j<endY;j++){
-  const a=Math.max(near,j*50-500-v),b=Math.min(far,j*50-500-y)
-  for(let i=Math.max(10,Math.ceil((x+.38*a+500)/50));i<endX;i++){
-   if(i*50-500<u+.38*b)target[j*300+i]=0
-  }
+  const a=Math.max(near,j*50-500-v)*sun.x,b=Math.min(far,j*50-500-y)*sun.x
+  const left=clamp(Math.ceil((x+Math.min(a,b)+500)/50),0,300)
+  const right=clamp(Math.ceil((u+Math.max(a,b)+500)/50),0,300)
+  target.fill(0,j*300+left,j*300+right)
  }
 }
 function softenSun(mask){
  for(let shift of [1,300]){
-  for(let k=300;k<33000;k++)mask[k]=.74*mask[k]+.26*mask[k-shift]
-  for(let k=32999;k>=300;k--)mask[k]=.74*mask[k]+.26*mask[k+shift]
+  for(let k=300;k<mask.length-300;k++)mask[k]=.74*mask[k]+.26*mask[k-shift]
+  for(let k=mask.length-301;k>=300;k--)mask[k]=.74*mask[k]+.26*mask[k+shift]
  }
 }
 let settle=0,softBuffers=[],gpu=null,attempt=false,mapLayer=null,frameBudget=620000,stats=0,frames=0
@@ -1454,6 +1481,41 @@ refreshTextures=()=>{
   invalidate()
  }else draw()
 }
+// Low-frequency diffuse transfer on a 100 mm grid. Scatter only within the
+// source room. RGB carries bounced light, alpha carries the broad penumbra.
+const transfer=new Uint8Array(150*115*4)
+function scatterFurniture(){
+ transfer.fill(0)
+ if(!$('fur').checked)return
+ for(const {o} of placed){
+  if(rug(o)&&pref.hideRug)continue
+  const [x,y,u,v]=foot(o),room=getRoom(o.x,o.y)
+  const height=dimensions(o)[2],reach=clamp(height*1.6,540,1550)
+  const color=rgb(baseColor(o)),albedo=color.map(c=>Math.pow(c/255,1.55))
+  const weight=Math.min(1,Math.sqrt((u-x)*(v-y))/880)*(o.mat===4 ? .35 : 1)
+  const softness=o.type==='茶几' ? .5 : 1
+  const daylight=[sun.level,.33,0][scene]
+  const endY=Math.min(115,(v+reach+500)/100),endX=Math.min(150,(u+reach+500)/100)
+  for(let j=Math.max(0,Math.ceil((y-reach+500)/100));j<endY;j++){
+   const b=j*100-500,sy=clamp(b,y,v)
+   for(let i=Math.max(0,Math.ceil((x-reach+500)/100));i<endX;i++){
+    const a=i*100-500,sx=clamp(a,x,u),cell=2*i+600*j
+    if(roomGrid[cell]!==room)continue
+    const d=Math.sqrt((a-sx)**2+(b-sy)**2)
+    if(d>=reach)continue
+    const at=(j*150+i)*4
+    const source=Math.round((sx+500)/50)+300*Math.round((sy+500)/50)
+    const incident=sunSeat[source]*daylight
+    const falloff=weight*(1-d/reach)**2
+    for(let k=0;k<3;k++){
+     const energy=albedo[k]*(grid[source*3+k]+.6*incident)
+     transfer[at+k]=Math.min(255,transfer[at+k]+Math.round(190*falloff*energy))
+    }
+    if(height>150)transfer[at+3]=Math.max(transfer[at+3],135*softness*weight*Math.max(0,1-d/470)**2)
+   }
+  }
+ }
+}
 function makeGPU(){
 const T=window.THREE
 if(!T)return null
@@ -1466,13 +1528,19 @@ const world=new T.Scene(),cam=new T.PerspectiveCamera(70,1,24,30000)
 cam.up.set(0,0,1)
 const texels=new Uint8Array(300*230*8),lightTex=new T.DataTexture(texels,300,460,T.RGBAFormat,T.UnsignedByteType)
 lightTex.magFilter=lightTex.minFilter=T.LinearFilter;lightTex.generateMipmaps=false
-const U={giMap:{value:null},gi:{value:new T.Vector3()},effects:{value:new T.Vector3()},grainMap:{value:null},clothMap:{value:null},tilePitch:{value:new T.Vector4()},eye:{value:cam.position},lightMap:{value:lightTex},amb:{value:1},power:{value:1},role:{value:1}}
+const diffuseTex=new T.DataTexture(transfer,150,115,T.RGBAFormat,T.UnsignedByteType)
+diffuseTex.magFilter=diffuseTex.minFilter=T.LinearFilter
+const floorMirror=new T.WebGLRenderTarget(1,1),caseMirror=new T.WebGLRenderTarget(1,1)
+const U={floorMirror:{value:floorMirror.texture},caseMirror:{value:caseMirror.texture},
+ plane:{value:new T.Vector4()},screenSize:{value:new T.Vector2()},pianoPlane:{value:new T.Vector4()},
+ mirrorOn:{value:0},transferMap:{value:diffuseTex},sunlight:{value:new T.Vector4()},giMap:{value:null},gi:{value:new T.Vector3()},effects:{value:new T.Vector3()},grainMap:{value:null},clothMap:{value:null},tilePitch:{value:new T.Vector4()},eye:{value:cam.position},lightMap:{value:lightTex},amb:{value:1},power:{value:1},role:{value:1}}
 const channels=['stone','timber','paint','weave']
 for(let name of channels){
  U[name+'Color']={value:null};U[name+'NR']={value:null}
  U[name+'Scale']={value:new T.Vector3()}
 }
 function bindTextures(){
+ U.sunlight.value.set(sun.x,sun.z,sun.warm,[sun.level,.33,0][scene])
  U.tilePitch.value.set(tileSize(25),tileSize(25,'Y'),tileSize(26),tileSize(26,'Y'))
  U.effects.value.set((pref.daylight??100)/100,(pref.contact??100)/100,(pref.reflection??100)/100)
  U.giMap.value=indirectMap||null
@@ -1487,16 +1555,22 @@ const material=new T.RawShaderMaterial({uniforms:U,vertexShader:`
 precision highp float;
 attribute vec3 position,col,norm;
 attribute vec2 info,texcoord;
+uniform vec4 plane;
 uniform float role;uniform mat4 modelViewMatrix,projectionMatrix;
 varying vec3 world,base,N;
 varying vec2 tag,st;
 void main(){
- if(abs(info.x-4.0-role)<0.25){gl_Position=vec4(2.,2.,2.,1.);return;} gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
+ if(abs(info.x-4.0-role)<0.25){gl_Position=vec4(2.,2.,2.,1.);return;}
+ vec3 vertex=position;
+ #ifdef MIRROR
+ vertex-=2.*dot(vec4(vertex,1.),plane)*plane.xyz;
+ #endif
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(vertex,1.);
  world=position;N=norm;base=col;tag=info;st=texcoord;
 }`,fragmentShader:`precision highp float;
 varying vec3 world,base,N;
 varying vec2 tag,st;
-uniform sampler2D lightMap,grainMap,clothMap,giMap;
+uniform sampler2D lightMap,transferMap,grainMap,clothMap,giMap;
 uniform vec3 gi;
 // Four square-root encoded pairs. Each pair holds the floor below the ceiling.
 vec3 bounceAt(vec2 uv,float h){
@@ -1511,9 +1585,21 @@ const bool inMotion=true;
 const bool inMotion=false;
 #endif
 uniform vec3 stoneScale,timberScale,paintScale,weaveScale,effects;
-uniform vec4 tilePitch;
+uniform vec4 tilePitch,sunlight;
 uniform float amb,power;
 uniform vec3 eye;
+uniform sampler2D floorMirror,caseMirror;
+uniform vec2 screenSize;
+uniform vec4 pianoPlane;
+uniform float mirrorOn;
+vec3 blurred(sampler2D image,vec2 uv,float size){
+ if(inMotion)return texture2D(image,uv).rgb;
+ vec2 d=vec2(size)/screenSize;
+ vec3 sum=texture2D(image,uv).rgb*2.;
+ sum+=texture2D(image,uv+d).rgb+texture2D(image,uv-d).rgb;
+ sum+=texture2D(image,uv+vec2(d.x,-d.y)).rgb+texture2D(image,uv+vec2(-d.x,d.y)).rgb;
+ return sum/6.;
+}
 float hash(vec2 p){
  vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
  q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
@@ -1540,7 +1626,7 @@ float band(float x,float a,float b,float w){return smoothstep(a-w,a+w,x)*(1.-smo
 void main(){
  float m=floor(tag.y+.5), k=floor(tag.x+.5), z=world.z;
  vec3 n=normalize(N),view=normalize(eye-world);
- float day=smoothstep(.45,1.,amb),dusk=band(amb,.66,.88,.09);
+ float day=sunlight.w,dusk=sunlight.z*step(.01,day);
  vec2 p=world.xy;
  if(m==5.){
   vec2 ray=vec2(abs(n.y)>.5?view.x:view.y,view.z)/max(.22,dot(view,n));
@@ -1617,10 +1703,12 @@ void main(){
   float shade=texture2D(lightMap,fieldUV+vec2(0.,.5)).r;
   exposure*=1.-effects.y*shade*(1.-smoothstep(15.,300.,z));
  }
+ vec4 spill=texture2D(transferMap,(p+550.)/vec2(15000.,11500.));
+ exposure*=1.-effects.y*.32*spill.a*(1.-smoothstep(0.,235.,z));
  float south=1.-smoothstep(500.,5300.,p.y);
  float north=smoothstep(5300.,9800.,p.y);
  float sky=effects.x*day;
- vec3 sun=normalize(vec3(-.38,-1.,.62));
+ vec3 sun=normalize(vec3(-sunlight.x,-1.,sunlight.y));
  float side=dot(n,sun);
  float light=.74+.095*n.z+.055*n.x+.074*side+.055*day;
  light+=sky*(.045+south*(.10-.175*n.y)+north*(.08+.15*n.y));
@@ -1628,7 +1716,7 @@ void main(){
  float tableShade=0.;
  float sunlit=field.a;
  if(z>55.&&z<960.){
-  vec2 shift=vec2(.38,1.)*z/.62;
+  vec2 shift=vec2(sunlight.x,1.)*z/sunlight.y;
   float upper=texture2D(lightMap,fieldUV+vec2(0.,.5)+shift/vec2(15000.,23000.)).g;
   sunlit=mix(sunlit,upper,smoothstep(55.,355.,z));
   if(n.z>.65&&z>315.&&z<495.)tableShade=texture2D(lightMap,fieldUV+vec2(0.,.5)).b;
@@ -1643,13 +1731,28 @@ void main(){
   vec3 daylight=bounceAt(q,height);
   vec3 fixtures=bounceAt(q+vec2(0.,gi.y),height);
   vec3 diffuse=sky*(daylight-.24)*.90+gi.z*(fixtures-.042)*1.65;
+  float receiver=(1.-smoothstep(350.,1750.,z))*(k==1.||k==3.?1.:.54);
+  diffuse+=receiver*(.39*spill.rgb-.074*vec3(dot(spill.rgb,vec3(.33))));
   exposure*=clamp(1.+gi.x*diffuse,.58,1.46);
  }
  vec3 rgb=c*light*(exposure-.79*max(exposure-1.,vec3(0.)));
 
- rgb+=sky*sunlit*max(0.,side)*vec3(.53,.405,.245)*c;
+ vec3 tone=mix(vec3(1.,.97,.91),vec3(1.,.64,.35),dusk);
+ rgb*=mix(vec3(1.),tone,.24*dusk);
+ rgb+=sky*sunlit*max(0.,side)*(.54+.72*dusk)*tone*c;
  float rim=pow(1.-clamp(dot(view,n),0.,1.),3.);
  if(m==40.)rough=.11;
+ if(mirrorOn>.5&&effects.z>0.){
+  vec2 screen=gl_FragCoord.xy/screenSize;
+  if(k==1.&&N.z>.9){
+   vec2 offset=(n.xy-N.xy)*(.012+.016*rim);
+   vec3 reflected=blurred(floorMirror,screen+offset,1.5+rough*9.);
+   float amount=effects.z*(.081+.39*rim)*(1.-smoothstep(.31,.84,rough));
+   rgb=mix(rgb,reflected,amount);
+  }else if(m==40.&&dot(N,pianoPlane.xyz)>.96&&abs(dot(vec4(world,1.),pianoPlane))<260.){
+   rgb=mix(rgb,blurred(caseMirror,screen,1.5),effects.z*(.125+.38*rim));
+  }
+ }
  if(!inMotion&&(k==1.||m==6.||m==9.||m==31.||m==27.||m==40.)){
   vec3 r=reflect(-view,n);
   float gloss=(1.-rough)*(1.-rough);
@@ -1688,13 +1791,66 @@ void main(){
   rgb+=effects.z*(.046*rim+(m==39.?.53:.115)*shine)*exposure;
  }
  if(m==34.)rgb=rgb*.83+effects.z*vec3((.10+.08*cos(n.x*3.+z*.006)+.17*rim)*day);
+ if(m==32.||m==36.||m==38.){
+  float sheen=pow(1.-max(0.,min(1.,dot(view,n))),2.);
+  rgb+=effects.z*sheen*(.045+.12*max(0.,side)*sky)*(.48+c)*lux;
+ }
+ if(m==31.||m==39.||m==34.){
+  float shine=max(0.,dot(n,normalize(view+sun)));
+  rgb+=effects.z*sky*tone*(m==31.?.095:.32)*pow(shine,m==31.?24.:64.);
+ }
  if(m==35.)rgb+=effects.z*.04*rim;
  if(m==10.&&z>660.&&p.x>10500.&&p.y<3700.)rgb+=effects.z*vec3(.08,.1,.12)*day*smoothstep(-.8,.7,view.y);
- vec3 high=max(rgb-.84,vec3(0.));
- rgb=min(rgb,vec3(.84))+high/(1.+6.*high);
+ vec3 high=max(rgb-.78,vec3(0.));
+ rgb=min(rgb,vec3(.78))+high/(1.+4.6*high);
  rgb*=1.-effects.y*tableShade;
  gl_FragColor=vec4(rgb,1.);
 }`})
+// One non-recursive reflected draw per plane. Clip geometry behind the receiver.
+const mirror=new T.RawShaderMaterial({uniforms:U,side:T.BackSide,defines:{MIRROR:1},
+ vertexShader:material.vertexShader,fragmentShader:`
+precision highp float;
+varying vec3 world,base,N;
+varying vec2 tag;
+uniform sampler2D lightMap;
+uniform vec4 plane,sunlight;
+uniform float amb,power;
+void main(){
+ if(dot(vec4(world,1.),plane)<(plane.z>.5?1.5:260.))discard;
+ vec3 field=texture2D(lightMap,(world.xy+525.)/vec2(15000.,23000.)).rgb*3.;
+ vec3 color=base*mix(field,vec3(amb),.32)*(.78+.14*N.z);
+ if(tag.y==16.&&power>0.)color=vec3(1.,.9,.71);
+ if(tag.y==5.)color=vec3(.81,.91,1.)*(.22+.78*sunlight.w);
+ gl_FragColor=vec4(color,1.);
+}`})
+function reflectScene(target,plane,w,h){
+ U.plane.value.copy(plane)
+ target.setSize(w,h)
+ renderer.setRenderTarget(target)
+ combined.material=mirror
+ renderer.render(world,cam)
+}
+const groundPlane=new T.Vector4(0,0,1,0)
+function mirrors(w,h,moving){
+ U.mirrorOn.value=0
+ if(U.effects.value.z===0||moving&&($('speed').selectedIndex===1||frameBudget<430000))return
+ const scale=moving ? .21 : .48
+ U.screenSize.value.set(w,h)
+ const width=Math.max(1,Math.round(w*scale)),height=Math.max(1,Math.round(h*scale))
+ reflectScene(floorMirror,groundPlane,width,height)
+ const plane=U.pianoPlane.value.set(0,0,0,0)
+ let nearest=4600
+ if($('fur').checked&&bundles.products.asset)for(const o of items){
+  if(o.type!==piano||o.mat)continue
+  const [nx,ny]=turnVec(0,-1,o.r),dx=X-o.x,dy=Y-o.y,d=Math.hypot(dx,dy)
+  if(d>=nearest||dx*nx+dy*ny<250)continue
+  nearest=d
+  plane.set(nx,ny,0,-nx*o.x-ny*o.y)
+ }
+ if(nearest<4600)reflectScene(caseMirror,plane,width,height)
+ renderer.setRenderTarget(null)
+ U.mirrorOn.value=1
+}
 // Run visibility first so hidden rooms skip the expensive finish shader.
 const depthOnly=new T.RawShaderMaterial({uniforms:U,vertexShader:material.vertexShader,
  fragmentShader:'precision highp float; void main(){gl_FragColor=vec4(0.);}',colorWrite:false})
@@ -1704,7 +1860,7 @@ const motion=new T.RawShaderMaterial({uniforms:U,vertexShader:material.vertexSha
 let combined=null,retired=false
 el.style.cssText='position:absolute;inset:0;pointer-events:none;filter:none'
 cv.after(el)
-function discard(){if(retired)return;retired=true;el.remove();if(combined)combined.geometry.dispose();lightTex.dispose();material.dispose();motion.dispose();depthOnly.dispose();renderer.dispose()}
+function discard(){if(retired)return;retired=true;el.remove();if(combined)combined.geometry.dispose();lightTex.dispose();diffuseTex.dispose();mirror.dispose();floorMirror.dispose();caseMirror.dispose();material.dispose();motion.dispose();depthOnly.dispose();renderer.dispose()}
 el.addEventListener('webglcontextlost',()=>{gpu=null;el.remove();$('engine').textContent='兼容渲染';invalidate()})
 renderer.debug.onShaderError=()=>{throw Error('Three shader compilation failed')}
 return {canvas:el,bind:bindTextures,upload(){
@@ -1742,6 +1898,7 @@ this.light()
   offset=end
  }
  packed.needsUpdate=true
+ scatterFurniture();diffuseTex.needsUpdate=true
  bindTextures()
 },light(){
 for(let i=0,j=0;i<grid.length;i+=3,j+=4){
@@ -1764,8 +1921,9 @@ for(const [x,y,z,r,p] of lamps){
   }
  }
 }
+scatterFurniture();diffuseTex.needsUpdate=true
 bindTextures();lightTex.needsUpdate=true
-let amb=[1,.79,.44][scene];U.amb.value=amb;U.power.value=+$('power').value
+let amb=[sun.level,.79,.44][scene];U.amb.value=amb;U.power.value=+$('power').value
 renderer.setClearColor(new T.Color(.68*amb,.81*amb,.9*amb))
 },render(w,h,moving){
 if(el.width!==w||el.height!==h)renderer.setSize(w,h,false)
@@ -1774,6 +1932,7 @@ if(cam.fov!==fov||cam.aspect!==w/h){cam.fov=fov;cam.aspect=w/h;cam.updateProject
 cam.position.set(X,Y,Z)
 cam.lookAt(X+Math.sin(yaw)*Math.cos(pitch)*1000,Y+Math.cos(yaw)*Math.cos(pitch)*1000,Z+Math.sin(pitch)*1000)
 U.role.value=role
+mirrors(w,h,moving)
 if(moving){
  combined.material=depthOnly;renderer.render(world,cam)
  renderer.autoClear=false;combined.material=motion
@@ -1822,44 +1981,61 @@ function walkVisible(b){
  if(!visible(b)||n.startsWith('房门/')&&!n.endsWith('入户')||n.includes('移门')&&m===5)return false
  return true
 }
-function bakeShadow(box,floor,seat,ao){
+function collectShadow(box,casters,ao){
  const [n,x,y,z,u,v,t,m]=box
  if(box.owner?.type===gaming&&box.source[3]===0){
   // Keep the square clearance envelope, shade just the five caster contacts.
   for(let i=0;i<5;i++){
    const a=i*PI*2/5,[cx,cy]=position(box.owner,303*Math.cos(a),303*Math.sin(a))
-   bakeShadow([n,cx-22,cy-22,z,cx+22,cy+22,t,m],floor,seat,ao)
+   collectShadow([n,cx-22,cy-22,z,cx+22,cy+22,t,m],casters,ao)
   }
   return
  }
- if(t>40&&m!==5&&y<4900&&z<2500&&!n.startsWith('灯具/')){
-  castShadow(floor,x,y,z,u,v,t)
-  if(t>465)castShadow(seat,x,y,Math.max(465,z),u,v,t)
+ if(t>40&&m!==5&&z<2500&&!n.startsWith('灯具/')){
+  casters.push([x,y,z,u,v,t])
  }
  if(t<=40||z>=360||m===5)return
- const strength=z>150?.13:.43
+ const radius=box.owner?.type==='茶几'?Math.min(u-x,v-y)*.36:0
+ const strength=(box.owner ? .54 : n==='家具/'+gaming ? .68 : .43)*Math.exp(-Math.max(0,z-24)/162)
  for(let j=Math.max(0,Math.floor(y/50)+2);j<Math.min(230,v/50+18);j++){
   for(let i=Math.max(0,Math.floor(x/50)+2);i<Math.min(300,u/50+18);i++){
-   const a=i*50-500,b=j*50-500,dist=Math.hypot(Math.max(0,x-a,a-u),Math.max(0,y-b,b-v))
+   const a=i*50-500,b=j*50-500
+   const dist=Math.max(0,Math.hypot(Math.max(0,x+radius-a,a-u+radius),Math.max(0,y+radius-b,b-v+radius))-radius)
    if(dist>=350)continue
    const shade=strength*(.52*(1-dist/350)**2+.48*Math.max(0,1-dist/108)**2+.16*Math.max(0,1-dist/62))
    ao[j*300+i]=Math.min(ao[j*300+i],1-shade)
   }
  }
 }
-// Bake the immutable shell once. Movable pieces start from a copy, before softening.
+// Reuse the projected shell until the incidence angle changes.
 const isShell=b=>/^(墙体|窗框|栏杆|房门)\//.test(b[0])
-const shellFloor=windowLight.slice(),shellSeat=windowLight.slice(),shellAO=new Float32Array(windowLight.length).fill(1)
-for(const box of original)if(isShell(box)&&walkVisible(box))bakeShadow(box,shellFloor,shellSeat,shellAO)
-let bakedLayout
+const shellFloor=sunFloor.slice(),shellSeat=sunFloor.slice(),shellAO=sunFloor.slice().fill(1)
+const shellCasters=[],movableCasters=[]
+for(const box of original)if(isShell(box)&&walkVisible(box))collectShadow(box,shellCasters,shellAO)
+let bakedLayout,bakedSun
+function projectCasters(casters,floor,seat){
+ for(const [x,y,z,u,v,t] of casters){
+  castShadow(floor,x,y,z,u,v,t)
+  if(t>465)castShadow(seat,x,y,Math.max(465,z),u,v,t)
+ }
+}
+function projectSun(){
+ if(bakedSun!==sun.x){
+  projectWindows(shellFloor);shellSeat.set(shellFloor)
+  projectCasters(shellCasters,shellFloor,shellSeat)
+  bakedSun=sun.x
+ }
+ sunFloor.set(shellFloor);sunSeat.set(shellSeat)
+ projectCasters(movableCasters,sunFloor,sunSeat)
+ softenSun(sunFloor);softenSun(sunSeat)
+}
 function build(){
 mapLayer=null
-// Only the position and silhouette of casters change the two shadow planes.
 const key=JSON.stringify([theme,$('fur').checked,$('fixtures').checked,pref.hideRug,
  items.map(o=>[o.type,o.x,o.y,o.size,o.r])])
 const bake=key!==bakedLayout
 if(bake){
- sunFloor.set(shellFloor);sunSeat.set(shellSeat);tableContact.fill(0)
+ movableCasters.length=0;tableContact.fill(0)
  occlusion??=new Float32Array(shellAO.length)
  occlusion.set(shellAO)
 }
@@ -2063,7 +2239,7 @@ if($('fur').checked){
      occlusion[j*300+i]=Math.min(occlusion[j*300+i],1-shade)
     }
    }
-   castShadow(sunFloor,x-h*.27,y-h*.27,0,x+h*.27,y+h*.27,h)
+   movableCasters.push([x-h*.27,y-h*.27,0,x+h*.27,y+h*.27,h])
   }
   shape(x-h*.36,y-h*.36,z,x+h*.36,y+h*.36,z+h,7)
   for(let j=0;j<9;j++){
@@ -2148,11 +2324,12 @@ if(b.owner){
  if(m>=29&&!b.owner.mat)styles[m]=b.owner.type==="沙发"?3:[6,9,2].includes(b.source[7])?1:[8,11,13].includes(b.source[7])?2:0
  if(!models.has(b.owner.type)||b.owner.type==='茶几'&&b.source[3]>=410)localMesh(b.owner,b.dz,()=>{if(!detail(...src))block(src)})
 }else if(!detail(...b))block(b,n.startsWith('地面/')?1:n.startsWith('墙体/')?3:0)
-if(bake&&!isShell(b))bakeShadow(b,sunFloor,sunSeat,occlusion)
+if(bake&&!isShell(b))collectShadow(b,movableCasters,occlusion)
 }
 if($('persons').checked)people.forEach((q,i)=>human(i,(n,m,V,F)=>{for(let f of F){let [a,b,c]=f.map(j=>V[j]),u=b.map((k,j)=>k-a[j]),v=c.map((k,j)=>k-a[j]),x=u[1]*v[2]-u[2]*v[1],y=u[2]*v[0]-u[0]*v[2],z=u[0]*v[1]-u[1]*v[0],l=Math.hypot(x,y,z)||1;polygon([a,b,c],m,x/l,y/l,z/l,4+i)}}))
 
-if(bake){softenSun(sunFloor);softenSun(sunSeat);bakedLayout=key}
+if(bake||sun.x!==bakedSun)projectSun()
+bakedLayout=key
 refreshLight()
 if(gpu)try{gpu.upload()}catch(e){gpu.discard();gpu=null}
 $('engine').textContent=gpu?'Three.js · GPU 加速':'兼容渲染'
@@ -2266,12 +2443,12 @@ let width=Math.round(w*scale),height=Math.round(h*scale)
 if(gpu){try{gpu.render(width,height,moving&&preset!==2);map(moving);return}catch(err){console.warn(err);gpu.discard();gpu=null;$('engine').textContent='兼容渲染';return paint(moving)}}
 if(W!==width||H!==height){W=cv.width=width;H=cv.height=height;let slot=softBuffers[+moving];if(!slot||slot.w!==W||slot.h!==H)slot=softBuffers[+moving]={w:W,h:H,im:ctx.createImageData(W,H),depth:new Float32Array(W*H)};cache=slot.im;depth=slot.depth}
 let pix=cache.data;depth.fill(0)
-let ca=Math.cos(yaw),sa=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),f=Math.max(H,W*.58)*.5/Math.tan(+$('fov').value*PI/360),cx=W*.5,cy=H*.5,ambient=[1,.79,.44][scene]
+let ca=Math.cos(yaw),sa=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),f=Math.max(H,W*.58)*.5/Math.tan(+$('fov').value*PI/360),cx=W*.5,cy=H*.5,ambient=[sun.level,.79,.44][scene]
 for(let y=0;y<H;y++){
 let v=clamp(.5+(y-cy)/f-sp,0,1),r=ambient*(133+113*v),g=ambient*(188+54*v),b=ambient*(231+4*v)
 for(let k=y*W*4,end=k+W*4;k<end;k+=4){pix[k]=r;pix[k+1]=g;pix[k+2]=b;pix[k+3]=255}
 }
-const maps=currentMaps(),sunPower=(pref.daylight??100)*[1,.7,0][scene]/100,reflection=(pref.reflection??100)/100
+const maps=currentMaps(),sunPower=(pref.daylight??100)*[sun.level,.35,0][scene]/100,reflection=(pref.reflection??100)/100
 function mirror(value){
  const k=Math.floor(value*256)&511
  return k>255?511-k:k
@@ -2381,7 +2558,17 @@ $('gotoActor').onclick=()=>{let q=people[role];if(warp(q[2],q[3])){yaw=PI;pitch=
 
 jump.onchange=()=>{if(jump.value!=='')go(+jump.value);jump.blur()}
 $('ws').onchange=e=>{let i=e.target.selectedIndex;changeStyle(i);build();if(!free(X,Y)&&!warp(X,Y))go(0);e.target.blur()}
-$('wl').onchange=e=>{$('scene').selectedIndex=e.target.selectedIndex;lighting();refreshLight();gpu?.light();invalidate();savePlan();e.target.blur()}
+function relight(){
+ lighting()
+ if(sun.x!==bakedSun)projectSun()
+ refreshLight();gpu?.light();invalidate();savePlan()
+}
+$('sunHour').oninput=e=>showHour(+e.target.value)
+$('sunHour').onchange=e=>{
+ pref.sunHour=+e.target.value
+ relight()
+}
+$('wl').onchange=e=>{$('scene').selectedIndex=e.target.selectedIndex;relight();e.target.blur()}
 for(let [a,b] of [['wp','persons'],['wf','fur']])$(a).onchange=()=>{$(b).checked=$(a).checked;savePlan();build();if(!free(X,Y)&&!warp(X,Y))go(0)}
 $('level').onclick=()=>{pitch=0;invalidate()};$('backhome').onclick=()=>go(0)
 $('fov').oninput=()=>{invalidate();queueSave()}
