@@ -1,0 +1,418 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-28">
+  <diagram id="tq-1" name="01 当前实现">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageHeight="740" pageWidth="1180">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" parent="1" style="text;strokeColor=none;fillColor=none;align=left;fontStyle=1;fontSize=28;fontColor=#143C35;whiteSpace=wrap;" value="天穹 2 楼  /  编辑、渲染与恢复" vertex="1">
+          <mxGeometry as="geometry" height="55" width="1100" x="40" y="25"/>
+        </mxCell>
+        <mxCell id="sub" parent="1" style="text;strokeColor=none;fillColor=none;align=left;fontSize=16;fontColor=#47635E;whiteSpace=wrap;" value="绿色为编辑与数据，蓝色为渲染，米色为本地存储。虚线表示用户主动操作。" vertex="1">
+          <mxGeometry as="geometry" height="40" width="1110" x="40" y="80"/>
+        </mxCell>
+        <mxCell id="cad" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF5EE;strokeColor=#458269;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="户型基准&#10;&#10;Home.dwg 平面线与毫米构件" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="40" y="150"/>
+        </mxCell>
+        <mxCell id="view" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF5EE;strokeColor=#458269;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="方案状态&#10;&#10;家具、材料、光线、人物和显隐" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="440" y="150"/>
+        </mxCell>
+        <mxCell id="storage" parent="1" style="rounded=1;arcSize=14;fillColor=#FBF2E4;strokeColor=#AE7844;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="浏览器自动保存&#10;&#10;同源多方案 · 保留 v1 读取能力" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="840" y="150"/>
+        </mxCell>
+        <mxCell id="action" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF5EE;strokeColor=#458269;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="网页编辑&#10;&#10;按毫米移动、选材、录入实物型号" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="40" y="350"/>
+        </mxCell>
+        <mxCell id="gate" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF5EE;strokeColor=#458269;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="提交前检查&#10;&#10;移动碰撞、地面范围、尺寸限制" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="440" y="350"/>
+        </mxCell>
+        <mxCell id="backup" parent="1" style="rounded=1;arcSize=14;fillColor=#FBF2E4;strokeColor=#AE7844;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="JSON 文件&#10;&#10;手动备份，校验后确认替换" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="840" y="350"/>
+        </mxCell>
+        <mxCell id="geo" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF1FB;strokeColor=#647B9F;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="几何变化&#10;&#10;重建漫游场景与碰撞数据" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="40" y="550"/>
+        </mxCell>
+        <mxCell id="color" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF1FB;strokeColor=#647B9F;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="仅换色或光线&#10;&#10;复用网格，更新颜色或光照数据" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="440" y="550"/>
+        </mxCell>
+        <mxCell id="paint" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF1FB;strokeColor=#647B9F;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="按需绘制&#10;&#10;漫游静止后停止申请动画帧" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="840" y="550"/>
+        </mxCell>
+        <mxCell edge="1" id="cad-view" parent="1" source="cad" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;" target="view" value="初始化">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell edge="1" id="view-storage" parent="1" source="view" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;startArrow=block;" target="storage" value="写入与恢复">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell edge="1" id="action-gate" parent="1" source="action" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;" target="gate" value="编辑">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell edge="1" id="gate-view" parent="1" source="gate" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;" target="view" value="通过">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell edge="1" id="view-backup" parent="1" source="view" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;dashed=1;startArrow=block;exitX=0.85;exitY=1;entryX=0.5;entryY=0;" target="backup" value="备份或导入">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell edge="1" id="gate-geo" parent="1" source="gate" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.15;exitY=1;entryX=0.5;entryY=0;" target="geo" value="布局或湿区">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell edge="1" id="gate-color" parent="1" source="gate" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;" target="color" value="外观">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell edge="1" id="geo-paint" parent="1" source="geo" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=1;" target="paint" value="">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="190" y="705"/>
+              <mxPoint x="990" y="705"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell edge="1" id="color-paint" parent="1" source="color" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;" target="paint" value="">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="tq-2" name="02 装修确认建议">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageHeight="740" pageWidth="1180">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" parent="1" style="text;strokeColor=none;fillColor=none;align=left;fontStyle=1;fontSize=28;fontColor=#143C35;whiteSpace=wrap;" value="从一句描述到可核对的装修记录" vertex="1">
+          <mxGeometry as="geometry" height="55" width="1100" x="40" y="25"/>
+        </mxCell>
+        <mxCell id="sub" parent="1" style="text;strokeColor=none;fillColor=none;align=left;fontSize=16;fontColor=#47635E;whiteSpace=wrap;" value="蓝色为后续建议，绿色为已有能力，米色为人工复核。示例仅演示交互，未指定实际产品。" vertex="1">
+          <mxGeometry as="geometry" height="40" width="1110" x="40" y="80"/>
+        </mxCell>
+        <mxCell id="wish" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF1FB;strokeColor=#647B9F;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="需求原话&#10;&#10;“客厅只刷电视墙，偏暖一点”" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="40" y="150"/>
+        </mxCell>
+        <mxCell id="target" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF1FB;strokeColor=#647B9F;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="点选对象并高亮范围&#10;&#10;客厅 · 电视背景墙 · 仅这一面" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="440" y="150"/>
+        </mxCell>
+        <mxCell id="verify" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF1FB;strokeColor=#647B9F;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="缺项追问&#10;&#10;是否包含侧边？保留哪些饰面？" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="840" y="150"/>
+        </mxCell>
+        <mxCell id="compare" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF1FB;strokeColor=#647B9F;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="固定观察位置&#10;&#10;相同视角下比较候选色与原样" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="840" y="350"/>
+        </mxCell>
+        <mxCell id="sample" parent="1" style="rounded=1;arcSize=14;fillColor=#FBF2E4;strokeColor=#AE7844;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="实物核样&#10;&#10;日光与夜间照明下核对实体小样" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="440" y="350"/>
+        </mxCell>
+        <mxCell id="record" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF5EE;strokeColor=#458269;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="记录材料&#10;&#10;品牌、型号、色号、核样状态" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="40" y="350"/>
+        </mxCell>
+        <mxCell id="review" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF1FB;strokeColor=#647B9F;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="按面确认变更&#10;&#10;显示旧值、新值、作用范围及来源" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="40" y="550"/>
+        </mxCell>
+        <mxCell id="export" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF5EE;strokeColor=#458269;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="留档&#10;&#10;JSON 可继续编辑，CSV 供选材核对" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="440" y="550"/>
+        </mxCell>
+        <mxCell id="site" parent="1" style="rounded=1;arcSize=14;fillColor=#FBF2E4;strokeColor=#AE7844;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="现场复尺&#10;&#10;测量净距、开口与成品厚度后再定案" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="840" y="550"/>
+        </mxCell>
+        <mxCell edge="1" id="wish-target" parent="1" source="wish" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;" target="target" value="">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell edge="1" id="target-verify" parent="1" source="target" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;" target="verify" value="">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell edge="1" id="verify-compare" parent="1" source="verify" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;" target="compare" value="">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell edge="1" id="compare-sample" parent="1" source="compare" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;" target="sample" value="">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell edge="1" id="sample-record" parent="1" source="sample" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;" target="record" value="">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell edge="1" id="record-review" parent="1" source="record" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;" target="review" value="">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell edge="1" id="review-export" parent="1" source="review" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;" target="export" value="">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell edge="1" id="export-site" parent="1" source="export" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;" target="site" value="">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="tq-3" name="03 三维点选与空间核对">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageHeight="740" pageWidth="1180">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" parent="1" style="text;strokeColor=none;fillColor=none;align=left;fontStyle=1;fontSize=28;fontColor=#143C35;whiteSpace=wrap;" value="P1  /  三维点选与空间核对" vertex="1">
+          <mxGeometry as="geometry" height="55" width="1100" x="40" y="25"/>
+        </mxCell>
+        <mxCell id="sub" parent="1" style="text;strokeColor=none;fillColor=none;align=left;fontSize=16;fontColor=#47635E;whiteSpace=wrap;" value="绿色为点选目标和属性，蓝色为渲染与测量，米色为保存和人工核对。门扇与通道检查均使用毫米坐标。" vertex="1">
+          <mxGeometry as="geometry" height="40" width="1110" x="40" y="80"/>
+        </mxCell>
+        <mxCell id="hit" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF1FB;strokeColor=#647B9F;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="漫游与总览&#10;&#10;射线命中最近可见面 · 总览读取构件及面向" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="40" y="150"/>
+        </mxCell>
+        <mxCell id="surface" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF5EE;strokeColor=#458269;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="墙面或地面&#10;&#10;墙段与朝向 · 地面与湿区分开选材" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="440" y="150"/>
+        </mxCell>
+        <mxCell id="preview" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF1FB;strokeColor=#647B9F;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="局部选材&#10;&#10;保留全屋默认值 · 只更新目标面片" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="840" y="150"/>
+        </mxCell>
+        <mxCell id="item" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF5EE;strokeColor=#458269;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="单件家具&#10;&#10;编辑旋转前的宽深高、材质与颜色" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="40" y="350"/>
+        </mxCell>
+        <mxCell id="collision" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF5EE;strokeColor=#458269;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="尺寸检查&#10;&#10;落地范围、层高、分件碰撞&#10;拒绝冲突修改，保留旧值" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="440" y="350"/>
+        </mxCell>
+        <mxCell id="save" parent="1" style="rounded=1;arcSize=14;fillColor=#FBF2E4;strokeColor=#AE7844;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="本地方案&#10;&#10;自动保存已应用的值 · 可备份 JSON" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="840" y="350"/>
+        </mxCell>
+        <mxCell id="distance" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF1FB;strokeColor=#647B9F;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="距墙标注&#10;&#10;沿家具四边投影找最近落地墙段" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="40" y="550"/>
+        </mxCell>
+        <mxCell id="doors" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF1FB;strokeColor=#647B9F;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="房门与通道&#10;&#10;90° 扫掠 · 测点双向净宽" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="440" y="550"/>
+        </mxCell>
+        <mxCell id="verify" parent="1" style="rounded=1;arcSize=14;fillColor=#FBF2E4;strokeColor=#AE7844;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="现场复核&#10;&#10;核对铰链与开向 · 设定目标净宽" vertex="1">
+          <mxGeometry as="geometry" height="110" width="300" x="840" y="550"/>
+        </mxCell>
+        <mxCell edge="1" id="hit-surface" parent="1" source="hit" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;" target="surface" value="">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell edge="1" id="surface-preview" parent="1" source="surface" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;" target="preview" value="">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell edge="1" id="preview-save" parent="1" source="preview" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;" target="save" value="">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell edge="1" id="hit-item" parent="1" source="hit" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;" target="item" value="">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell edge="1" id="item-collision" parent="1" source="item" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;" target="collision" value="">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell edge="1" id="collision-save" parent="1" source="collision" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;" target="save" value="">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell edge="1" id="item-distance" parent="1" source="item" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;" target="distance" value="">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell edge="1" id="collision-doors" parent="1" source="collision" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;" target="doors" value="">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell edge="1" id="doors-verify" parent="1" source="doors" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;" target="verify" value="">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell edge="1" id="verify-save" parent="1" source="verify" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeWidth=2;strokeColor=#55766C;fontColor=#314B46;fontSize=13;labelBackgroundColor=#ffffff;" target="save" value="">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="tq-4" name="04 沙发与方案对比">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageHeight="770" pageWidth="1180">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" parent="1" style="text;strokeColor=none;fillColor=none;align=left;fontStyle=1;fontSize=28;fontColor=#143C35;whiteSpace=wrap;" value="天穹 2 楼  /  本地多方案与同视角对比" vertex="1">
+          <mxGeometry as="geometry" height="55" width="1100" x="40" y="25"/>
+        </mxCell>
+        <mxCell id="stored" parent="1" style="rounded=1;arcSize=14;fillColor=#FBF2E4;strokeColor=#AE7844;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="浏览器本地方案&#10;&#10;旧单份 v1 或命名集合 v2" vertex="1">
+          <mxGeometry as="geometry" height="118" width="300" x="40" y="115"/>
+        </mxCell>
+        <mxCell id="edit" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF5EE;strokeColor=#458269;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="当前方案&#10;&#10;家具、墙地、灯光、模型偏好" vertex="1">
+          <mxGeometry as="geometry" height="118" width="300" x="440" y="115"/>
+        </mxCell>
+        <mxCell id="save" parent="1" style="rounded=1;arcSize=14;fillColor=#FBF2E4;strokeColor=#AE7844;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="另存、切换、删除与自动保存&#10;&#10;检查旧值并写入整个集合" vertex="1">
+          <mxGeometry as="geometry" height="118" width="300" x="840" y="115"/>
+        </mxCell>
+        <mxCell id="asset" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF1FB;strokeColor=#647B9F;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="漫游模型&#10;&#10;程序化或按需加载 GLB" vertex="1">
+          <mxGeometry as="geometry" height="118" width="300" x="40" y="345"/>
+        </mxCell>
+        <mxCell id="render" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF1FB;strokeColor=#647B9F;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="固定视角绘制两次&#10;&#10;锁定位置、方向、视高和视场角" vertex="1">
+          <mxGeometry as="geometry" height="118" width="300" x="440" y="345"/>
+        </mxCell>
+        <mxCell id="inputs" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF5EE;strokeColor=#458269;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="选择对照对象&#10;&#10;另一个方案或同一沙发的两种模型" vertex="1">
+          <mxGeometry as="geometry" height="118" width="300" x="840" y="345"/>
+        </mxCell>
+        <mxCell id="fallback" parent="1" style="rounded=1;arcSize=14;fillColor=#FBF2E4;strokeColor=#AE7844;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="加载失败&#10;&#10;日常漫游沿用原模型，停止模型对比" vertex="1">
+          <mxGeometry as="geometry" height="118" width="300" x="40" y="575"/>
+        </mxCell>
+        <mxCell id="frames" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF5EE;strokeColor=#458269;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="恢复当前编辑状态&#10;&#10;保留两张静帧，预览不写入存档" vertex="1">
+          <mxGeometry as="geometry" height="118" width="300" x="440" y="575"/>
+        </mxCell>
+        <mxCell id="split" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF1FB;strokeColor=#647B9F;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="拖动分界线&#10;&#10;只裁切画面，关闭释放对比画布" vertex="1">
+          <mxGeometry as="geometry" height="118" width="300" x="840" y="575"/>
+        </mxCell>
+        <mxCell id="stored-edit" parent="1" source="stored" target="edit" value="读取" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#53756C;endArrow=block;labelBackgroundColor=#FFFFFF;fontSize=13;">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell id="edit-save" parent="1" source="edit" target="save" value="提交" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#53756C;endArrow=block;labelBackgroundColor=#FFFFFF;fontSize=13;">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell id="edit-render" parent="1" source="edit" target="render" value="当前快照" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#53756C;endArrow=block;labelBackgroundColor=#FFFFFF;fontSize=13;">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell id="asset-render" parent="1" source="asset" target="render" value="几何与材质" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#53756C;endArrow=block;labelBackgroundColor=#FFFFFF;fontSize=13;">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell id="inputs-render" parent="1" source="inputs" target="render" value="对照快照" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#53756C;endArrow=block;labelBackgroundColor=#FFFFFF;fontSize=13;">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell id="asset-fallback" parent="1" source="asset" target="fallback" value="GLB 不可用" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#53756C;endArrow=block;labelBackgroundColor=#FFFFFF;fontSize=13;">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell id="render-frames" parent="1" source="render" target="frames" value="同步截取 A、B" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#53756C;endArrow=block;labelBackgroundColor=#FFFFFF;fontSize=13;">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell id="frames-split" parent="1" source="frames" target="split" value="展示" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#53756C;endArrow=block;labelBackgroundColor=#FFFFFF;fontSize=13;">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="tq-5" name="05 材质、光照与量测">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageHeight="770" pageWidth="1180">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" parent="1" style="text;strokeColor=none;fillColor=none;align=left;fontStyle=1;fontSize=28;fontColor=#143C35;whiteSpace=wrap;" value="天穹 2 楼  /  材质尺寸、光照与量测" vertex="1">
+          <mxGeometry as="geometry" height="55" width="1100" x="40" y="25"/>
+        </mxCell>
+        <mxCell id="maps" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF1FB;strokeColor=#647B9F;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="8 组本地纹理&#10;&#10;底色、法线 XY 和粗糙度" vertex="1">
+          <mxGeometry as="geometry" height="118" width="300" x="40" y="115"/>
+        </mxCell>
+        <mxCell id="editor" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF5EE;strokeColor=#458269;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="装修材料&#10;&#10;纹理取样比例、砖模数、采光和反射" vertex="1">
+          <mxGeometry as="geometry" height="118" width="300" x="440" y="115"/>
+        </mxCell>
+        <mxCell id="storage" parent="1" style="rounded=1;arcSize=14;fillColor=#FBF2E4;strokeColor=#AE7844;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="当前命名方案&#10;&#10;保存参数与尺寸开关，沿用单份备份" vertex="1">
+          <mxGeometry as="geometry" height="118" width="300" x="840" y="115"/>
+        </mxCell>
+        <mxCell id="uv" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF1FB;strokeColor=#647B9F;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="按毫米映射&#10;&#10;以原尺寸平铺，砖缝独立计算" vertex="1">
+          <mxGeometry as="geometry" height="118" width="300" x="40" y="345"/>
+        </mxCell>
+        <mxCell id="light" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF1FB;strokeColor=#647B9F;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="光照与遮挡&#10;&#10;窗洞投影、近地及坐面遮挡、接触阴影" vertex="1">
+          <mxGeometry as="geometry" height="118" width="300" x="440" y="345"/>
+        </mxCell>
+        <mxCell id="cad" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF5EE;strokeColor=#458269;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="户型和家具&#10;&#10;CAD 分区、墙窗、家具实例和地毯" vertex="1">
+          <mxGeometry as="geometry" height="118" width="300" x="840" y="345"/>
+        </mxCell>
+        <mxCell id="render" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF1FB;strokeColor=#647B9F;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="漫游画面&#10;&#10;WebGL 表面着色或兼容路径" vertex="1">
+          <mxGeometry as="geometry" height="118" width="300" x="40" y="575"/>
+        </mxCell>
+        <mxCell id="final" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF5EE;strokeColor=#458269;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="合成显示&#10;&#10;静止后保留清晰帧，开关不重建场景" vertex="1">
+          <mxGeometry as="geometry" height="118" width="300" x="440" y="575"/>
+        </mxCell>
+        <mxCell id="dims" parent="1" style="rounded=1;arcSize=14;fillColor=#EAF5EE;strokeColor=#458269;fontColor=#183831;fontSize=16;spacing=6;whiteSpace=wrap;" value="投影标注&#10;&#10;物体占地与高度、全屋与分区范围" vertex="1">
+          <mxGeometry as="geometry" height="118" width="300" x="840" y="575"/>
+        </mxCell>
+        <mxCell id="maps-uv" parent="1" source="maps" target="uv" value="解码缓存" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#53756C;endArrow=block;labelBackgroundColor=#FFFFFF;fontSize=13;">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell id="editor-uv" parent="1" source="editor" target="uv" value="比例与规格" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#53756C;endArrow=block;labelBackgroundColor=#FFFFFF;fontSize=13;">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell id="editor-storage" parent="1" source="editor" target="storage" value="自动保存" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#53756C;endArrow=block;labelBackgroundColor=#FFFFFF;fontSize=13;">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell id="editor-light" parent="1" source="editor" target="light" value="强度" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#53756C;endArrow=block;labelBackgroundColor=#FFFFFF;fontSize=13;">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell id="cad-light" parent="1" source="cad" target="light" value="几何变化" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#53756C;endArrow=block;labelBackgroundColor=#FFFFFF;fontSize=13;">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell id="light-render" parent="1" source="light" target="render" value="光照贴图" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#53756C;endArrow=block;labelBackgroundColor=#FFFFFF;fontSize=13;">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell id="uv-render" parent="1" source="uv" target="render" value="纹理采样" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#53756C;endArrow=block;labelBackgroundColor=#FFFFFF;fontSize=13;">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell id="cad-dims" parent="1" source="cad" target="dims" value="模型尺寸" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#53756C;endArrow=block;labelBackgroundColor=#FFFFFF;fontSize=13;">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell id="render-final" parent="1" source="render" target="final" value="场景" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#53756C;endArrow=block;labelBackgroundColor=#FFFFFF;fontSize=13;">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+        <mxCell id="dims-final" parent="1" source="dims" target="final" value="标注层" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#53756C;endArrow=block;labelBackgroundColor=#FFFFFF;fontSize=13;">
+          <mxGeometry as="geometry" relative="1"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="tq-6" name="06 漫游与尺寸">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageHeight="740" pageWidth="1180">
+      <root><mxCell id="0"/><mxCell id="1" parent="0"/>
+        <mxCell id="2" value="P4 · 当前方案&lt;br&gt;本地参数与六类标注开关" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#d9eee5;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="30" y="50" width="235" height="86"/></mxCell>
+        <mxCell id="3" value="当前四组底色&lt;br&gt;按纹理 ID 复用请求" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#d9eee5;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="320" y="50" width="235" height="86"/></mxCell>
+        <mxCell id="4" value="GPU 加载法线与粗糙度&lt;br&gt;兼容模式仅解码亮度" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#d9eee5;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="610" y="50" width="235" height="86"/></mxCell>
+        <mxCell id="5" value="移动时深度预绘&lt;br&gt;静止后完整着色" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#d9eee5;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="900" y="50" width="235" height="86"/></mxCell>
+        <mxCell id="6" value="固定墙体、窗框、栏杆与门" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#e3eef9;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="30" y="220" width="235" height="86"/></mxCell>
+        <mxCell id="7" value="一次烘焙 50 mm 网格&lt;br&gt;地面、坐面阳光和接触遮挡" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#e3eef9;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="320" y="220" width="235" height="86"/></mxCell>
+        <mxCell id="8" value="叠加家具与桌面遮挡&lt;br&gt;位置、尺寸改变后重算" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#e3eef9;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="610" y="220" width="235" height="86"/></mxCell>
+        <mxCell id="9" value="漫游视图&lt;br&gt;使用同一相机投影" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#e3eef9;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="900" y="220" width="235" height="86"/></mxCell>
+        <mxCell id="10" value="Blender 源文件&lt;br&gt;按款式烘焙顶点遮挡" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#f9ead6;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="30" y="390" width="235" height="86"/></mxCell>
+        <mxCell id="11" value="精细模式加载本地 GLB&lt;br&gt;失败回退到程序化构件" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#f9ead6;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="320" y="390" width="235" height="86"/></mxCell>
+        <mxCell id="12" value="实例变换与选材&lt;br&gt;尺寸和碰撞沿用 CAD" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#f9ead6;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="610" y="390" width="235" height="86"/></mxCell>
+        <mxCell id="13" value="尺寸标签避让&lt;br&gt;按类别检索完整清单" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#f9ead6;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="900" y="390" width="235" height="86"/></mxCell>
+        <mxCell id="14" value="家具 / 房屋 / 墙面&lt;br&gt;玻璃 / 灯具 / 门扇" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#e5eee6;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="30" y="560" width="235" height="86"/></mxCell>
+        <mxCell id="15" value="三处开关同步&lt;br&gt;按命名方案保存" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#e5eee6;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="320" y="560" width="235" height="86"/></mxCell>
+        <mxCell id="16" value="总览与家具布置&lt;br&gt;使用相同几何数据" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#e5eee6;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="610" y="560" width="235" height="86"/></mxCell>
+        <mxCell id="17" value="模型尺寸仅供核对&lt;br&gt;施工前现场复尺" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#e5eee6;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="900" y="560" width="235" height="86"/></mxCell>
+        <mxCell id="2-3" edge="1" parent="1" source="2" target="3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="3-4" edge="1" parent="1" source="3" target="4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="4-5" edge="1" parent="1" source="4" target="5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="5-9" edge="1" parent="1" source="5" target="9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="6-7" edge="1" parent="1" source="6" target="7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="7-8" edge="1" parent="1" source="7" target="8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="8-9" edge="1" parent="1" source="8" target="9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="10-11" edge="1" parent="1" source="10" target="11" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="11-12" edge="1" parent="1" source="11" target="12" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="12-8" edge="1" parent="1" source="12" target="8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="12-13" edge="1" parent="1" source="12" target="13" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="9-13" edge="1" parent="1" source="9" target="13" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="14-15" edge="1" parent="1" source="14" target="15" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="15-16" edge="1" parent="1" source="15" target="16" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="16-12" edge="1" parent="1" source="16" target="12" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="13-17" edge="1" parent="1" source="13" target="17" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="tq-7" name="07 间接光与精细家具">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageHeight="740" pageWidth="1180">
+      <root><mxCell id="0"/><mxCell id="1" parent="0"/>
+        <mxCell id="2" value="CAD 固定墙体与窗框" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#d9eee5;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="30" y="50" width="235" height="86"/></mxCell>
+        <mxCell id="3" value="Cycles 间接漫反射&lt;br&gt;192 采样，最多 4 次漫反射" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#d9eee5;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="320" y="50" width="235" height="86"/></mxCell>
+        <mxCell id="4" value="日光和三种风格灯光&lt;br&gt;分别记录地面与顶面" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#d9eee5;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="610" y="50" width="235" height="86"/></mxCell>
+        <mxCell id="5" value="本地图集 192 × 1152&lt;br&gt;按位置和高度采样" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#d9eee5;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="900" y="50" width="235" height="86"/></mxCell>
+        <mxCell id="6" value="本机方案&lt;br&gt;风格、光线场景和功率" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#e3eef9;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="30" y="220" width="235" height="86"/></mxCell>
+        <mxCell id="7" value="按参数混合光照&lt;br&gt;间接光强度 0–150%" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#e3eef9;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="320" y="220" width="235" height="86"/></mxCell>
+        <mxCell id="8" value="实时直接光、近处阴影&lt;br&gt;粗糙度与视角反光" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#e3eef9;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="610" y="220" width="235" height="86"/></mxCell>
+        <mxCell id="9" value="WebGL 漫游&lt;br&gt;缺图时回退到基础光照" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#e3eef9;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="900" y="220" width="235" height="86"/></mxCell>
+        <mxCell id="10" value="Blender 建模&lt;br&gt;归一尺寸和顶点遮挡" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#f9ead6;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="30" y="390" width="235" height="86"/></mxCell>
+        <mxCell id="11" value="室内四款 / 商品两款&lt;br&gt;按需解码本地 GLB" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#f9ead6;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="320" y="390" width="235" height="86"/></mxCell>
+        <mxCell id="12" value="家具和灯具实例&lt;br&gt;位置、方向、颜色与高度" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#f9ead6;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="610" y="390" width="235" height="86"/></mxCell>
+        <mxCell id="13" value="精细模型或轻量外形&lt;br&gt;共享同一套碰撞轮廓" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#f9ead6;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="900" y="390" width="235" height="86"/></mxCell>
+        <mxCell id="14" value="添加或修改家具&lt;br&gt;检查占地与开门干涉" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#e5eee6;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="30" y="560" width="235" height="86"/></mxCell>
+        <mxCell id="15" value="当前方案与 JSON 备份&lt;br&gt;包含模型开关和间接光强度" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#e5eee6;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="320" y="560" width="235" height="86"/></mxCell>
+        <mxCell id="16" value="变更布局时&lt;br&gt;更新阴影与尺寸标注" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#e5eee6;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="610" y="560" width="235" height="86"/></mxCell>
+        <mxCell id="17" value="同视角画面检查&lt;br&gt;GPU 计时与帧间隔" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;fillColor=#e5eee6;strokeColor=#578575;fontColor=#173b33;"><mxGeometry as="geometry" x="900" y="560" width="235" height="86"/></mxCell>
+        <mxCell id="2-3" edge="1" parent="1" source="2" target="3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="3-4" edge="1" parent="1" source="3" target="4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="4-5" edge="1" parent="1" source="4" target="5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="5-9" edge="1" parent="1" source="5" target="9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="6-7" edge="1" parent="1" source="6" target="7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="7-8" edge="1" parent="1" source="7" target="8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="8-9" edge="1" parent="1" source="8" target="9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="10-11" edge="1" parent="1" source="10" target="11" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="11-12" edge="1" parent="1" source="11" target="12" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="12-8" edge="1" parent="1" source="12" target="8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="12-13" edge="1" parent="1" source="12" target="13" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="13-9" edge="1" parent="1" source="13" target="9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="14-15" edge="1" parent="1" source="14" target="15" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="15-16" edge="1" parent="1" source="15" target="16" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="16-12" edge="1" parent="1" source="16" target="12" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="13-17" edge="1" parent="1" source="13" target="17" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;strokeColor=#55786f;"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

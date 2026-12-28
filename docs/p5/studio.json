@@ -1,0 +1,263 @@
+{
+  "format": "tianqiong.floor2.plan.v1",
+  "fineSofa": false,
+  "fineSet": false,
+  "fineRoom": true,
+  "measurements": {
+    "objectDims": false,
+    "houseDims": false,
+    "wallDims": false,
+    "glassDims": false,
+    "lightDims": false,
+    "doorDims": false
+  },
+  "speed": 0,
+  "fov": 64,
+  "theme": 0,
+  "scene": 0,
+  "power": 90,
+  "materials": {},
+  "items": [
+    {
+      "type": "主卧大床",
+      "x": 1191,
+      "y": 2277.5,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "主卧床头柜北",
+      "x": 416,
+      "y": 3430,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "主卧床头柜南",
+      "x": 416,
+      "y": 1135,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "东卧双人床",
+      "x": 12043,
+      "y": 2912.5,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "东卧床头柜北",
+      "x": 11268,
+      "y": 3920,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "东卧床头柜南",
+      "x": 11268,
+      "y": 1917.5,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "主卧衣柜",
+      "x": 1351,
+      "y": 3967.5,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "转角柜",
+      "x": 493.5,
+      "y": 4634.5,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "东卧衣柜",
+      "x": 11903,
+      "y": 4497.5,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "玄关柜",
+      "x": 11770,
+      "y": 5515,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "客厅地毯",
+      "x": 8040,
+      "y": 3400,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "沙发",
+      "x": 7300,
+      "y": 3670,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "单椅",
+      "x": 8615,
+      "y": 4862.5,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "茶几",
+      "x": 8517.5,
+      "y": 3392.5,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "电视柜",
+      "x": 10617.5,
+      "y": 2892.5,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "餐桌",
+      "x": 8550,
+      "y": 7515,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "餐椅1",
+      "x": 8037.5,
+      "y": 7897.5,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "餐椅2",
+      "x": 8037.5,
+      "y": 7132.5,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "餐椅3",
+      "x": 9232.5,
+      "y": 7897.5,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "餐椅4",
+      "x": 9232.5,
+      "y": 7132.5,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "儿童床",
+      "x": 1490,
+      "y": 7990,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "儿童移门柜",
+      "x": 3279.5,
+      "y": 7920,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "学习桌",
+      "x": 2800,
+      "y": 9399,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "床尾书格",
+      "x": 1532.5,
+      "y": 9395,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "儿童书椅",
+      "x": 2780,
+      "y": 9200,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "钢琴 KAWAI CA901EP",
+      "x": 4680,
+      "y": 4720,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    },
+    {
+      "type": "电竞椅 傲风 C3 Pro",
+      "x": 5990,
+      "y": 3940,
+      "r": 0,
+      "mat": 0,
+      "tint": null
+    }
+  ],
+  "surfaces": {},
+  "swings": {},
+  "clearance": 800,
+  "probe": null,
+  "people": [
+    [
+      9520,
+      2500
+    ],
+    [
+      7300,
+      5600
+    ],
+    [
+      9850,
+      4190
+    ]
+  ],
+  "visible": {
+    "persons": false,
+    "fur": true,
+    "fixtures": true,
+    "tag": false,
+    "door": false
+  }
+}
