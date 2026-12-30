@@ -99,6 +99,13 @@ def desk(kind, w, d):
     box('Glass', (w/2-228, 5-d/2, 709), (52, 3, 23), 1)
     for i in range(4):
         box('Keys', (w/2-245+i*24, 3-d/2, 709), (13, 2, 4), .7)
+    # Recessed motor housings with end caps, mounting bolts and thrust collars.
+    for sign in (-1, 1):
+        x = sign*(w/2-(180 if wood else 120 if wing else 100))
+        post('Trim', (x, -41, 676), (x, -131, 676), 28, 28)
+        post('Black', (x, -130, 676), (x, -145, 676), 29, 25)
+        for dx in (-35, 35):
+            post('Steel', (x+dx, -204, 685), (x+dx, -204, 693), 5, 5)
     span = w-360 if wood else 1560 if wing else 1600
     for a in (-66, 66):
         box('Black', (0, a, 693), (span, 44, 56), 4)
@@ -161,6 +168,8 @@ for s in (-1, 1):
     box('Black', (x, -529, 188), (132, 55, 275), 11, .44)
     for j in range(-4, 5):
         box('Trim', (x, -502-11*j, 200+j*23), (115, 5, 6), 1, .44)
+    for side in (-1, 1):
+        post('Trim', (x+side*60, -483, 122), (x+side*60, -461, 91), 9, 9)
     post('Steel', (x-67, -492, 128), (x+67, -492, 128), 12, 12)
     for a in (-38, 38):
         box('Trim', (x+a, -553, 190), (5, 8, 221), 1, .44)
@@ -204,6 +213,9 @@ post('Keys', (0, -87, 262), (0, -88, 262), 14, 14)
 post('Enamel', (0, -88, 262), (0, -89, 262), 13, 13)
 for z in range(55, 178, 28):
     box('Keys', (0, -88, z), (9, 1, 3), 0)
+for s in (-1, 1):
+    for i in range(7):
+        box('Trim', (s*169, 16, 404+i*11), (2, 79, 4), .8)
 complete((340, 175, 540))
 
 m.prefix = 'Washer'
@@ -228,6 +240,10 @@ for s in (-1, 1):
         box('Trim', (s*277, -243, 11+j*14), (35, 18, 6), 1)
     for y in (-216, 210):
         post('Black', (s*256, y, 0), (s*256, y, 26), 29, 24)
+for x in (-248, 248):
+    box('Steel', (x, -280, 80), (53, 8, 6), 2)
+    for i in (-14, 0, 14):
+        box('Black', (x+i, -264, 54), (8, 3, 36), 1)
 complete((598, 585, 775))
 
 m.prefix = 'Oven'
@@ -260,6 +276,11 @@ for j in range(7):
 for j in range(3):
     for s in (-1, 1):
         box('Trim', (s*208, -253, 174+j*32), (5, 6, 31), 2)
+for r in (23, 45, 62):
+    ring = [(139+r*cos(j*pi/16), -257, 187+r*sin(j*pi/16)) for j in range(33)]
+    tube('Steel', ring, 1.35)
+for z in (108, 146, 220):
+    box('Steel', (-176, -256, z), (71, 4, 3), 1)
 post('Steel', (139, -260, 187), (139, -255, 187), 10, 10)
 box('Steel', (0, -260, 137), (395, 3, 3), 1)
 complete((595, 568, 454))
@@ -298,6 +319,7 @@ tube('Trim', [(-31, -15, 526), (-21, -22, 124), (-91, -22, 7),
               (-155, -22, 113), (-144, -22, 521)], 7)
 post('Steel', (-144, -22, 401), (-144, -22, 525), 14, 15)
 for x in (-75, 75):
+    post('Trim', (x, 66, 541), (x, 73, 541), 29, 29)
     post('Steel', (x, 38, 541), (x, 72, 541), 21, 24)
 for z in (1010, 1042, 1294, 1328, 1527):
     y = -424 if z > 1400 else 21
@@ -319,6 +341,8 @@ for s in (-1, 1):
     box('Trim', (s*364, -32, 11), (4, 366, 4), 1)
     box('Trim', (0, -32+s*181, 11), (725, 4, 4), 1)
     box('Slate', (s*360, -32, 8), (5, 359, 5), 2)
+for x in (-330, 330):
+    post('Trim', (x, 196, 16), (x, 196, 18), 13, 13)
 oval('Trim', 228, 48, 6, 142, 142, 3, 1, .3)
 post('Black', (228, 48, 8), (228, 48, 10), 55, 55)
 post('Steel', (228, 48, 10), (228, 48, 12), 48, 48)
@@ -405,10 +429,17 @@ def sofa(count, wide, extended):
     for j in range(count):
         x = (j-(count-1)/2)*seat
         box('Pad', (x, 50, 182), (seat-4, 831, 255), 36)
-        box('Nappa', (x, 361, 474), (seat-6, 246, 812), 78, -.085)
         pillow((x, -164, 362), (seat, 196, 686), -pi/2, True)
+        back = len(m.parts)
+        box('Nappa', (x, 361, 474), (seat-6, 246, 812), 78, -.085)
         pillow((x, 211, 587), (seat, 303, 405), -.34, True)
         pillow((x, 316, 851), (seat-3, 320, 238), -.17)
+        # Welt follows the moving headrest. The centre seats stay upright.
+        tube('Nappa', [(x+u*seat, 194-31*cos(pi*u), 762+22*u*u)
+                       for u in (-.45, -.36, -.21, 0, .21, .36, .45)], 3)
+        if j in (0, count-1):
+            for part in m.parts[back:]:
+                part.data.name += '-BackL' if j == 0 else '-BackR'
         first = len(m.parts)
         if extended and j in (0, count-1):
             for s in (-1, 1):
@@ -416,6 +447,8 @@ def sofa(count, wide, extended):
                 post('Black', (x+s*seat*.39, -327, 258), (x+s*seat*.39, -743, 173), 14, 14)
                 post('Steel', (x+s*seat*.38, -491, 169), (x+s*seat*.38, -663, 240), 10, 10)
                 post('Trim', (x+s*seat*.39-17, -521, 191), (x+s*seat*.39+17, -521, 191), 20, 20)
+                post('Steel', (x+s*seat*.39, -402, 149), (x+s*seat*.39, -601, 207), 12, 12)
+                post('Black', (x+s*seat*.39, -388, 145), (x+s*seat*.39, -501, 178), 20, 20)
             pillow((x, -763, 321), (seat-9, 156, 538), -1.27, True)
         else:
             pillow((x, -431, 195), (seat-6, 168, 296), 0, True)
@@ -423,6 +456,13 @@ def sofa(count, wide, extended):
             for part in m.parts[first:]:
                 part.data.name += '-Left' if j == 0 else '-Right'
     complete((wide, 1560 if extended else 1030, 970))
+    for suffix in ('BackL', 'BackR', 'Left', 'Right'):
+        group = [obj for obj in m.scene.objects if obj.data.name.startswith(m.prefix+'-')
+                 and obj.data.name.endswith('-'+suffix)]
+        verts = [v.co for obj in group for v in obj.data.vertices]
+        assert verts and all(v.z >= -.0001 for v in verts)
+        print('JOINT', m.prefix, suffix, len(group),
+              [(round(min(v[i] for v in verts)*1000), round(max(v[i] for v in verts)*1000)) for i in range(3)])
 
 
 for opened in (False, True):

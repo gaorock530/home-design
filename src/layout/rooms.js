@@ -17,13 +17,16 @@ function followRoom(o){
  if(editRoom>=0){editRoom=roomOf(o);$('zone').value=String(editRoom)}
 }
 // Search target room inside-out. Keep the original item untouched until validation succeeds.
-function placeCandidate(o,prefix,size,anchor,rests){
+function placeCandidate(o,prefix,size,anchor,rests,recline){
  const target=prefix?+$(prefix+'Room').value:roomOf(o),r=prefix?wrapAngle(+$(prefix+'Degrees').value)/90:o.r
  const candidate={...o,...anchor,size,r}
  if(rests!=null){
-  const shift=(dimensions(o)[1]-size[1])/2
+  candidate.rests=rests
+  if(recline)candidate.recline=recline.slice()
+  else delete candidate.recline
+  const shift=sofaShift(o,candidate)
   const [dx,dy]=turnVec(0,shift,r)
-  candidate.x+=dx;candidate.y+=dy;candidate.rests=rests
+  candidate.x+=dx;candidate.y+=dy
  }
  const obs=obstacleList(o)
  if(target!==roomOf(o)){

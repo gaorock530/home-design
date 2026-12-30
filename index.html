@@ -11,14 +11,14 @@ body{margin:0;background:#151a21}
 .studio #viewLoad.switching{top:var(--top);background:#151a21e8}
 @media(prefers-reduced-motion:reduce){#viewLoad{--fade:0s}#viewLoad i:after{animation:none;width:100%}}
 </style>
-<link rel="stylesheet" href="app/workspace.css?v=59168666f9657b24">
+<link rel="stylesheet" href="app/workspace.css?v=530eef8b116dff91">
 <link rel="stylesheet" href="app/ui/controls.css?v=ca4bade04be4daa6">
 <script defer src="app/vendor/three.min.js?v=9f506fdbafaf0029"></script>
 <script defer src="app/house.js?v=a0c1ae76381a702c"></script>
 <script defer src="app/geometry.js?v=7a0b36ab53175b3b"></script>
 <script defer src="app/ui/controls.js?v=a0a93ab427d73c3f"></script>
-<script defer src="app/render/interior.js?v=cce153474c50de46"></script>
-<script defer src="app/studio.js?v=f647abe1ac0a8b9c"></script>
+<script defer src="app/render/interior.js?v=9f25e9381cc71d44"></script>
+<script defer src="app/studio.js?v=d4f7354f6267512b"></script>
 </head>
 <body>
 <div id="viewLoad" role="status" aria-busy="true">
@@ -128,8 +128,15 @@ body{margin:0;background:#151a21}
 <select id="propSeries" aria-label="更换产品规格"></select>
 <select id="propTone" aria-label="更换产品配色"></select>
 <div class="row" id="footControls" hidden><button type="button" id="leftRest"></button><button type="button" id="rightRest"></button></div>
+<div id="reclineControls" hidden>
+<label>左脚托<output></output><input id="legL" type="range" min="0" max="100" step="1" aria-label="左脚托行程"></label>
+<label>右脚托<output></output><input id="legR" type="range" min="0" max="100" step="1" aria-label="右脚托行程"></label>
+<label>左靠背<output></output><input id="backL" type="range" min="0" max="100" step="1" aria-label="左靠背行程"></label>
+<label>右靠背<output></output><input id="backR" type="range" min="0" max="100" step="1" aria-label="右靠背行程"></label>
+</div>
 <label id="liftControl" hidden>调节桌高 <output id="deskReadout"></output><input type="range" step="1" id="deskHeight" aria-label="桌高毫米"></label>
 </div>
+<div id="motorStatus"><small id="motorInfo"></small><button type="button" id="stopMotor" hidden>停止</button></div>
 <div id="propStrip" hidden class="stripControls"></div>
 <div class="sizeFields">
 <label>宽 X · mm<input id="sizeX" type="number" min="1" max="14045" step="any" required></label>

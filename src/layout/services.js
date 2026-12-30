@@ -166,6 +166,7 @@ function addPiece(type,src){
  let o={type,x:0,y:0,r:src?.r??wrapAngle(+$('addAngle').value)/90,mat:src?.mat||0,tint:src?.tint||null,...(src?.size?{size:src.size.slice()}:{})}
  if(!src)Object.assign(o,catalogOptions(type))
  if(src?.rests!=null)o.rests=src.rests
+ if(src?.recline)o.recline=src.recline.slice()
  if(src?.strip!=null)o.strip=src.strip
  const paired=!src&&type===studyDesk&&$('withChair').checked
  if(paired&&items.length>198)return refresh('桌椅组合需要两个空位')

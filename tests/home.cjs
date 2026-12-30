@@ -4066,3 +4066,152 @@ test('P22.7 · 图库预览跟随规格，键盘旋转不写入方案',async t=>
  assert.ok((await canvas.evaluate(e=>e.turn))>turn)
  assert.equal(await stored(p),null)
 })
+
+const motorFixture=furnitureFixture+`
+window.motionSnapshot=()=>({
+ pose:motorSample?.recline,height:motorSample?.size[2],running:!!motorFrame,
+ drive:sceneMotor?.owner===items[0],error:$('motorInfo').textContent
+})
+window.motorSweep=()=>{
+ const host=items[0],a={...host,size:[1400,750,755]},b={...host,size:[1400,750,1150]}
+ const shelf=['家具/搁板',8300,3520,897,9100,3560,899,10]
+ const scene={obs:[shelf],loads:[]}
+ return [motionIssue(host,a,a,scene),motionIssue(host,b,b,scene),motionIssue(host,a,b,scene),motionIssue(host,b,a,scene)]
+}
+window.backObstacle=()=>{
+ items.push({type:'茶几',size:[350,100,850],x:8100,y:4490,r:0,mat:0,tint:null})
+ palette(theme)
+}
+window.motionGeometry=async()=>{
+ await loadBundle('recliners')
+ const models=bundles.recliners.asset
+ return [2700,3400].flatMap(w=>[0,25,50,75,100].map(n=>{
+  const recline=[n,0,n,0],{depth}=sofaSpan(recline)
+  const o={type:g513,r:0,x:0,y:0,mat:0,recline,rests:restMask(recline),size:[w,depth,970]}
+  const sides=[[Infinity,-Infinity],[Infinity,-Infinity]]
+  let low=Infinity,high=-Infinity
+  modelParts(models,[],g513,models.get(g513),o,false,points=>{
+   for(const [a,b,z] of points){
+    const [x,y]=position(o,a,b),s=sides[x<0?0:1]
+    s[0]=Math.min(s[0],y-sofaSpan(recline).offset)
+    s[1]=Math.max(s[1],y-sofaSpan(recline).offset)
+    low=Math.min(low,z);high=Math.max(high,z)
+   }
+  })
+  return {w,n,sides,low,high}
+ }))
+}`
+async function motorInput(p,id,value){
+ await p.locator('#'+id).evaluate((field,v)=>{
+  field.value=v;field.dispatchEvent(new Event('input',{bubbles:true}))
+ },value)
+}
+test('P22.8 · 四通道连续姿态、草稿撤销、重载及非法行程',async t=>{
+ const p=await open(t,motorFixture,'')
+ await p.emulateMedia({reducedMotion:'reduce'})
+ await p.evaluate(()=>stage())
+ for(const [id,v] of [['legL',60],['legR',35],['backL',40],['backR',70]])await motorInput(p,id,v)
+ assert.equal(await stored(p),null)
+ await p.click('#propApply')
+ const saved=await stored(p),o=saved?.items[0]
+ assert.deepEqual(o?.recline,[60,35,40,70],await p.innerText('#propError'))
+ assert.equal(o.size[1],1477.5)
+ assert.equal(o.y,3705.75)
+ await p.reload()
+ assert.deepEqual(await current(p),saved)
+ await p.evaluate(()=>inspectSofa())
+ await motorInput(p,'backR',10)
+ await p.click('#propApply')
+ await p.click('#workUndo')
+ assert.deepEqual(await stored(p),saved)
+ assert.ok(await p.evaluate(()=>{
+  const plan=snapshot()
+  return [[-1,35,40,70],[60,35,40,101],[60,0,0,0],[60,35,40],{}].every(v=>{
+   plan.items[0].recline=v
+   return !validPlan(plan)
+  })
+ }))
+})
+test('P22.8 · 仅左靠背遇阻，右侧可动，取消不保存',async t=>{
+ const p=await open(t,motorFixture,'')
+ await p.emulateMedia({reducedMotion:'reduce'})
+ await p.evaluate(()=>{stage();backObstacle()})
+ await motorInput(p,'backL',100)
+ assert.match(await p.innerText('#motorInfo'),/停止.*茶几/)
+ await p.click('#propApply')
+ assert.equal(await stored(p),null)
+ await motorInput(p,'backL',0)
+ await motorInput(p,'backR',75)
+ assert.match(await p.innerText('#motorInfo'),/完成/)
+ await p.click('#propClose')
+ assert.equal(await stored(p),null)
+})
+test('P22.8 · 升降桌双向穿越薄搁板均被拦截，停止保留当前行程',async t=>{
+ const p=await open(t,motorFixture,'')
+ await p.evaluate(()=>stage('ChillDesk'))
+ assert.deepEqual(await p.evaluate(()=>motorSweep()),['','','碰到搁板','碰到搁板'])
+ const h=await p.evaluate(()=>{
+  const e=document.getElementById('deskHeight')
+  e.value=1210;e.dispatchEvent(new Event('input',{bubbles:true}))
+  return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   const v=motionSnapshot().height
+   document.getElementById('stopMotor').click()
+   resolve(v)
+  })))
+ })
+ assert.ok(h>750&&h<1210,h)
+ assert.equal(+(await p.inputValue('#sizeZ')),Math.round(h))
+ assert.equal(await stored(p),null)
+ await p.click('#propApply')
+ assert.equal((await stored(p)).items[0].size[2],Math.round(h))
+})
+test('P22.8 · 三座与四座的左右网格、靠背转轴及地面边界',async t=>{
+ const p=await open(t,motorFixture,'')
+ const data=await p.evaluate(()=>motionGeometry())
+ for(const {w,n,sides,low,high} of data){
+  const [l,r]=sides
+  assert.ok(low>=-.1&&high<=971,JSON.stringify({w,n,low,high}))
+  assert.ok(Math.abs(l[0]+515+5.3*n)<1,JSON.stringify(l))
+  assert.ok(Math.abs(r[0]+515)<1&&Math.abs(r[1]-515)<1,JSON.stringify(r))
+  if(n)assert.ok(l[1]>515&&l[1]<=516+1.85*n,JSON.stringify({w,n,l}))
+ }
+})
+
+test('P22.8 · 不等动画完成直接应用也检查桌板经过的薄搁板',async t=>{
+ const p=await open(t,motorFixture,'')
+ await p.evaluate(()=>{
+  stage('ChillDesk')
+  M.B.push(['家具/搁板',8300,3520,897,9100,3560,899,10])
+  const target=document.getElementById('deskHeight')
+  target.value=1150
+  target.dispatchEvent(new Event('input',{bubbles:true}))
+  document.getElementById('propApply').click()
+ })
+ assert.match(await p.innerText('#propError'),/运动途中.*搁板/)
+ assert.equal(await stored(p),null)
+ await p.waitForFunction(()=>/停止.*搁板/.test(document.getElementById('motorInfo').textContent))
+ assert.ok((await p.evaluate(()=>motionSnapshot())).height<897)
+ await p.click('#propClose')
+ assert.equal(await stored(p),null)
+})
+
+test('P22.8 · 转向后单侧连续伸缩不移动底座，收拢后回到原深度',async t=>{
+ const p=await open(t,motorFixture,'')
+ await p.emulateMedia({reducedMotion:'reduce'})
+ await p.evaluate(()=>stage())
+ await p.fill('#propDegrees','90')
+ await p.click('#propApply')
+ const base=(await stored(p))?.items[0]
+ assert.equal(base?.r,1,await p.innerText('#propError'))
+ for(const [leg,back] of [[63,17],[32,95],[0,0]]){
+  await p.evaluate(()=>inspectSofa())
+  await motorInput(p,'legR',leg)
+  await motorInput(p,'backL',back)
+  await p.click('#propApply')
+  const o=(await stored(p)).items[0]
+  assert.ok(Math.abs(o.x-base.x-(5.3*leg-1.85*back)/2)<.001,await p.innerText('#propError'))
+  assert.equal(o.y,base.y)
+  assert.ok(Math.abs(o.size[1]-1030-5.3*leg-1.85*back)<.001)
+  assert.deepEqual(o.recline,leg?[0,leg,back,0]:undefined)
+ }
+})

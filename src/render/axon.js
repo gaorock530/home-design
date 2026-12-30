@@ -108,7 +108,9 @@ function createPlate(canvas,gl){
     patterns.some(id=>!textureCache.get(id)?.images[0])?'部分纹理使用底色':''
   return furnitureModels(plan)
  }
+ const motors=new Map()
  function rebuild(){
+  motors.clear()
   const models=prepare(),palette=M.P.map(rgb)
   clips.length=0;cutAngle=null
   const xyz=[],norm=[],style=[],tints=[],indices=[],ranges=[]
@@ -144,7 +146,8 @@ function createPlate(canvas,gl){
    const parts=models.get(o.type)
    if(!parts||!boxes.length||usesProxy(o)||!boxes.some(visible))continue
    const id=ids.get(boxes.find(b=>!b.accessory)||boxes[0]),[sx,sy,sz]=scaleFactors(o)
-   modelParts(models,palette,o.type,parts,o,false,(points,index,tint,mat)=>{
+   modelParts(models,palette,o.type,parts,o,false,(points,index,tint,mat,strip,part)=>{
+    trackMotor(motors,o,part,xyz.length/3,boxes[0].dz)
     for(const v of points){
      ;[v[0],v[1]]=position(o,v[0],v[1])
      v[2]=scaledZ(o,v[2],boxes[0].dz)
@@ -154,7 +157,11 @@ function createPlate(canvas,gl){
     batch(id,0,mat,tint,points,index)
    })
    modeled.add(o)
-   if(elevation(o)<320)contact(outline(footprint(o)))
+   if(elevation(o)<320){
+    if(o.type===g513||products.get(o.type)?.rise){
+     for(const b of boxes)if(b[3]<110)contact(outline(b))
+    }else contact(outline(footprint(o)))
+   }
   }
   const order=[0,1,2,0,2,3]
   M.B.forEach((b,id)=>{
@@ -261,5 +268,9 @@ function createPlate(canvas,gl){
   pen.drawImage(canvas,0,0)
   return pick
  }
- return {gl,paint}
+ return {gl,paint,pose(owner,draft){
+  if(!writeMotor(motors.get(owner),draft,solid?.geometry))return false
+  renderer.shadowMap.needsUpdate=true;draw()
+  return true
+ }}
 }

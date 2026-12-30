@@ -30,14 +30,12 @@ function modelParts(models,colors,type,parts,o,decor,emit){
  let sy=type==='东卧双人床'?k.h/1795:type.includes('床头柜')?k.h/430:1
  let sx=1
  const width=o&&dimensions(o)[0]
- if(type===g513){
-  const four=width>=3300,mask=footrests(o),open=mask!==0,count=four?'Four':'Three'
-  parts=models.get(reclineNames[count+(open?'Open':'Closed')])
-  if(open&&mask!==3){
-   const folded=models.get(reclineNames[count+'Closed']).filter(p=>p.rest&&!(p.rest&mask))
-   parts=parts.filter(p=>!p.rest||p.rest&mask).concat(folded.map(p=>({...p,shift:265})))
-  }
-  sx=k.w/(four?3400:3150);sy=k.h/(open?1560:1030)
+ const rig=type===g513&&sofaRig(o)
+ if(rig){
+  const four=width>=3300,count=four?'Four':'Three'
+  const rods=models.get(reclineNames[count+'Open']).filter(p=>p.rest&&p.material!=='Nappa')
+  parts=models.get(reclineNames[count+'Closed']).concat(rods)
+  sx=k.w/(four?3400:3150)
  }
  if(type===sofa513&&width<=3000){parts=models.get('PS513 三座');sx=3570/2830}
  if(type===walnutTV&&width>=2100){
@@ -49,10 +47,11 @@ function modelParts(models,colors,type,parts,o,decor,emit){
   type==='玄关柜'||type==='电视柜'||type.includes('床')?'Oak':({单椅:'Fabric',茶几:'Stone',餐桌:'Oak'})[type])
  const lift=products.get(type)?.rise,level=hasStrip(o)?stripLevel(o):0
  for(const part of parts){
-  const {pos,norm,index,uv,tag,contact}=part,points=[]
+  const {pos,norm,index,uv,tag,contact}=part,points=[],joint=rig&&rig(part)
   for(let j=0,i=0;j<pos.length;j+=3,i+=2){
-   const p=[k.x+1000*sign*sx*pos[j],k.y+sign*sy*((part.shift||0)-1000*pos[j+2]),base+1000*pos[j+1]]
+   const p=[k.x+1000*sign*sx*pos[j],k.y-sign*sy*1000*pos[j+2],base+1000*pos[j+1]]
    p.normal=[sign*norm[j]/sx,-sign*norm[j+2]/sy,norm[j+1]]
+   if(joint)joint(j,p,p.normal)
    if(side){
     p[0]=k.x+1000*pos[j+2];p[1]=k.y+1000*pos[j]
     p.normal=[norm[j+2],norm[j],norm[j+1]]
@@ -87,7 +86,7 @@ function modelParts(models,colors,type,parts,o,decor,emit){
   const strip=tag===16&&hasStrip(o)
   const mat=strip?(level?46:35):(type===fridge&&part.material==='Enamel'||type===fittingNames.Washer&&primary)&&!o.mat?47:o?.mat&&(primary||tag===36&&o.mat!==3)?30+o.mat:tag
   const tint=strip?color.map(v=>v*(.27+.73*level/100)):color
-  emit(points,index,tint,mat,strip)
+  emit(points,index,tint,mat,strip,part)
  }
 }
 // If edited pillows or bedding are part of a single Blender mesh, use the

@@ -306,13 +306,20 @@ let [a,b,d]=V,u=b[0]-a[0],v=b[1]-a[1],w=b[2]-a[2],p=d[0]-a[0],q=d[1]-a[1],r=d[2]
 let rev=(v*r-w*q)*x+(w*p-u*r)*y+(u*q-v*p)*z<0
 let ao=a.occlusion==null?0:(a.occlusion+b.occlusion+d.occlusion)/3
 // Write the fan in winding order without allocating per-triangle index or normal arrays.
+const first=cursor
 for(let i=1;i<V.length-1;i++)for(let k=0;k<3;k++){
+ // Adjacent triangles in the same flat face share the hub and prior edge.
+ if(i>1&&(k===0||k===(rev?2:1))){
+  indices[cursor]=indices[k===0?first:cursor-(rev?4:2)]
+  cursor++;continue
+ }
  const pt=V[k===0?0:i+(rev?2-k:k-1)],factor=(ao&&m!==46?pt.occlusion/ao:1)/255
  // Blender vertices already have split normals, UV seams and baked contact.
  // Keep flat architectural faces separate so they can still be recoloured.
  if(pt.normal&&ao){
   const existing=shared.get(pt)
   if(existing!==undefined){indices[cursor++]=existing;continue}
+  if(walkMotors.has(owner))pt.slot=offset/stride
   shared.set(pt,offset/stride)
  }
  indices[cursor++]=offset/stride
@@ -335,6 +342,10 @@ if(combined){world.remove(combined);combined.geometry.dispose()}
 shadowKey=null
 combined=new T.Mesh(geo,material);combined.frustumCulled=false;world.add(combined)
 this.light()
+},pose(owner,draft){
+ if(!writeMotor(walkMotors.get(owner),draft,combined?.geometry))return false
+ shadowKey=null;invalidate()
+ return true
 },recolor(changed){
  const {col,info}=combined.geometry.attributes,packed=col.data
  let offset=0
@@ -347,6 +358,7 @@ this.light()
   }
   offset=end
  }
+ packed.clearUpdateRanges()
  packed.needsUpdate=true
  updateTransfer();updateAtlas();diffuseTex.needsUpdate=true
  bindTextures()

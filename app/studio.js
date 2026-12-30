@@ -706,7 +706,7 @@ function validLinks(plan){
  return true
 }
 function validItems(list){
- return Array.isArray(list)&&list.length<=200&&list.every(o=>o&&kit.has(o.type)&&(o.rests===undefined||o.type===g513&&integer(o.rests,0,3))&&(o.strip===undefined||hasStrip(o)&&integer(o.strip,0,100))&&validMount(o.mount)&&
+ return Array.isArray(list)&&list.length<=200&&list.every(o=>o&&kit.has(o.type)&&validRecline(o)&&(o.rests===undefined||o.type===g513&&integer(o.rests,0,3))&&(o.strip===undefined||hasStrip(o)&&integer(o.strip,0,100))&&validMount(o.mount)&&
   Number.isFinite(o.x)&&Number.isFinite(o.y)&&getRoom(o.x,o.y)>=0&&
   (o.lift===undefined||Number.isFinite(o.lift)&&o.lift>=0&&o.lift<=1550)&&(o.decor===undefined||validOverrides(o.decor))&&(o.size===undefined||validSize(o.size))&&Number.isFinite(o.r)&&o.r>=0&&o.r<4&&integer(o.mat,0,5)&&(o.tint==null||colorCode(o.tint)))
 }
@@ -727,7 +727,7 @@ function restorePlan(p,keepView=false){
  fineSofa=!!p.fineSofa;fineSet=!!p.fineSet;fineRoom=!!p.fineRoom
  measurements=readMeasures(p.measurements);syncMeasures()
  surfaces={...p.surfaces};swings=p.swings||{};clearance=p.clearance??800;probe=p.probe??null
- pref=p.materials;items=p.items.map(({type,x,y,r,mat,tint,size,decor,lift,mount,group,inside,strip,rests})=>({type,x,y,r,mat,tint:tint??null,...(rests==null?{}:{rests}),...(strip==null?{}:{strip}),...(group?{group}:{}),...(inside?{inside:[...inside]}:{}),...(mount?{mount:{...mount}}:{}),...(lift?{lift}:{}),...(decor?{decor:structuredClone(decor)}:{}),...(size?{size}:{})}))
+ pref=p.materials;items=p.items.map(({type,x,y,r,mat,tint,size,decor,lift,mount,group,inside,strip,rests,recline})=>({type,x,y,r,mat,tint:tint??null,...(rests==null?{}:{rests}),...(recline?{recline:recline.slice()}:{}),...(strip==null?{}:{strip}),...(group?{group}:{}),...(inside?{inside:[...inside]}:{}),...(mount?{mount:{...mount}}:{}),...(lift?{lift}:{}),...(decor?{decor:structuredClone(decor)}:{}),...(size?{size}:{})}))
  people.forEach((q,i)=>{[q[2],q[3]]=p.people[i]})
  for(let id of toggles)$(id).checked=p.visible[id]
  $('stylepick').selectedIndex=p.theme;$('scene').selectedIndex=p.scene;$('power').value=p.power
@@ -1016,12 +1016,16 @@ const fittingNames={Bowl:'九牧 枪灰单槽水槽',Washer:'美的 X6P Ultra �
 const g513='林氏 G513-A/C 电动沙发'
 const reclineNames={ThreeClosed:g513,FourClosed:'G513 四座',ThreeOpen:'G513 三座展开',FourOpen:'G513 四座展开'}
 products.set(g513,{main:'Nappa',color:'#302a29',tones:{黑茶色:'#302a29',栗木棕:'#a46440'},
- spec:'座高 460，座深 560，扶手高 660 mm。面向沙发分左右，收起深 1030，单侧或双侧展开深 1560 mm。',
+ spec:'座高 460，座深 560，扶手高 660 mm。面向沙发分左右。收起深 1030，脚托全开深 1560 mm。靠背最多再后倾 25°，预留 185 mm（模拟）。',
  sizes:[3150,2700,3400,3720].flatMap(w=>[1030,1560].map(d=>[w,d,970])),
  boxes:sofaBoxes(3150,1030,970,460,370)})
 function liftDesk(width,depth,span,leg){
- return [[-width/2,-depth/2,725,width/2,depth/2,750,10],[-span/2,-50,670,span/2,50,725,4],
- ...[-span/2,span/2].flatMap(x=>[[x-leg/2,-310,0,x+leg/2,310,45,4],[x-leg/2,-50,45,x+leg/2,50,725,4]])]
+ return [[-width/2,-depth/2,725,width/2,depth/2,750,10],[-span/2,-80,665,span/2,80,725,4],
+ [-width*.245,153,665,width*.245,273,725,4],
+ [width/2-262,-depth/2,693,width/2-138,70-depth/2,725,4],
+ ...[-span/2,span/2].flatMap(x=>[
+  [x-52,-300,684,x+52,300,725,4],[x-29,-145,647,x+29,-41,705,4],
+  [x-leg/2,-310,0,x+leg/2,310,45,4],[x-leg/2,-50,45,x+leg/2,50,725,4]])]
 }
 products.set(activeNames.ChillDesk,{main:'Oak',color:'#cf9663',tones:{'红橡木色 · 白腿':'#cf9663','黑胡桃色 · 黑腿':'#654333'},
  spec:'双电机，桌高 730–1220 mm。600 mm 主板与 150 mm 后板，圆形双节立柱。可在属性中改高度。',
@@ -1049,17 +1053,40 @@ products.set(fittingNames.Rain,{main:'Trim',color:'#55565a',tones:{枪灰色:'#5
 // Facing the sofa, bit 0 is left, bit 1 right. Old plans have only total depth.
 const footrests=o=>o.rests??(dimensions(o)[1]>=1295?3:0)
 const deskRange=(type,width)=>type===activeNames.XD&&width===1400?[720,1170]:products.get(type)?.rise
+// Channels in percent, ordered as L/R footrests, then L/R backrests.
+function sofaPose(o){
+ const mask=footrests(o)
+ return o.recline||[mask&1?100:0,mask&2?100:0,0,0]
+}
+const restMask=p=>(p[0]>0?1:0)+(p[1]>0?2:0)
+function validRecline(o){
+ const a=o.recline
+ return a===undefined||o.type===g513&&Array.isArray(a)&&a.length===4&&
+  a.every(n=>Number.isFinite(n)&&n>=0&&n<=100)&&o.rests===restMask(a)
+}
+// 185 mm covers the swept rear contour measured from the two GLB widths.
+const backTravel=percent=>1.85*percent
+function sofaSpan(p){
+ const front=5.3*Math.max(p[0],p[1]),rear=backTravel(Math.max(p[2],p[3]))
+ return {depth:1030+front+rear,offset:(front-rear)/2}
+}
+function sofaShift(o,candidate){
+ const from=sofaSpan(sofaPose(o)),to=sofaSpan(sofaPose(candidate))
+ return from.offset*dimensions(o)[1]/from.depth-to.offset*dimensions(candidate)[1]/to.depth
+}
 function pieceParts(o,k){
- if(o.type!==g513||!footrests(o))return k.list
- // Position() scales from the kit's closed dimensions. Keep the back fixed
- // and reserve only the deployed portions of the front aisle.
- const front=k.h/2-1030*k.h/1560,parts=k.list.map(b=>b.slice())
- for(const i of [0,2,3])parts[i][2]=front
- parts[1][2]=k.h/2-350*k.h/1560
- const span=(k.w-740)/(dimensions(o)[0]>=3300?4:3)
- for(const side of [1,2])if(footrests(o)&side){
-  const x=side===1?370-k.w/2:k.w/2-370-span
-  parts.push(['家具/'+g513,x,-k.h/2,90,x+span,front,470,10])
+ if(o.type!==g513)return k.list
+ const p=sofaPose(o)
+ if(!p.some(Boolean))return k.list
+ const {depth,offset}=sofaSpan(p),y=v=>(v+offset)*k.h/depth
+ const parts=k.list.map(b=>b.slice())
+ for(const b of parts){b[2]=y(b[2]);b[5]=y(b[5])}
+ const seats=dimensions(o)[0]>=3300?4:3,base=seats===4?3400:3150
+ const edge=(base/2-370)*k.w/base,span=2*edge/seats
+ for(let i=0;i<2;i++){
+  const x=i?edge-span:-edge
+  if(p[i])parts.push(['家具/'+g513,x,y(-515-5.3*p[i]),40,x+span,y(-515),470,10])
+  if(p[i+2])parts.push(['家具/'+g513,x,y(515),350,x+span,y(515+backTravel(p[i+2])),970,10])
  }
  return parts
 }
@@ -2537,7 +2564,8 @@ async function decodeFurniture(buffer,pack=null){
     ((tag===36||tag===38)&&uv?.length!==pos.length*2/3))throw Error('primitive')
   const color=(material.pbrMetallicRoughness.baseColorFactor||[1,1,1]).slice(0,3).map(v=>255*v**(1/2.2))
   const rest=name.endsWith('-Left')?1:name.endsWith('-Right')?2:0
-  return {pos,norm,index,uv,tag,color,contact,rest,type:pack?.[name.split('-')[0]],material:material.name}
+  const back=name.endsWith('-BackL')?1:name.endsWith('-BackR')?2:0
+  return {pos,norm,index,uv,tag,color,contact,rest,back,type:pack?.[name.split('-')[0]],material:material.name}
  })
  if(pack){
   const types=Object.values(pack)
@@ -3130,13 +3158,20 @@ let [a,b,d]=V,u=b[0]-a[0],v=b[1]-a[1],w=b[2]-a[2],p=d[0]-a[0],q=d[1]-a[1],r=d[2]
 let rev=(v*r-w*q)*x+(w*p-u*r)*y+(u*q-v*p)*z<0
 let ao=a.occlusion==null?0:(a.occlusion+b.occlusion+d.occlusion)/3
 // Write the fan in winding order without allocating per-triangle index or normal arrays.
+const first=cursor
 for(let i=1;i<V.length-1;i++)for(let k=0;k<3;k++){
+ // Adjacent triangles in the same flat face share the hub and prior edge.
+ if(i>1&&(k===0||k===(rev?2:1))){
+  indices[cursor]=indices[k===0?first:cursor-(rev?4:2)]
+  cursor++;continue
+ }
  const pt=V[k===0?0:i+(rev?2-k:k-1)],factor=(ao&&m!==46?pt.occlusion/ao:1)/255
  // Blender vertices already have split normals, UV seams and baked contact.
  // Keep flat architectural faces separate so they can still be recoloured.
  if(pt.normal&&ao){
   const existing=shared.get(pt)
   if(existing!==undefined){indices[cursor++]=existing;continue}
+  if(walkMotors.has(owner))pt.slot=offset/stride
   shared.set(pt,offset/stride)
  }
  indices[cursor++]=offset/stride
@@ -3159,6 +3194,10 @@ if(combined){world.remove(combined);combined.geometry.dispose()}
 shadowKey=null
 combined=new T.Mesh(geo,material);combined.frustumCulled=false;world.add(combined)
 this.light()
+},pose(owner,draft){
+ if(!writeMotor(walkMotors.get(owner),draft,combined?.geometry))return false
+ shadowKey=null;invalidate()
+ return true
 },recolor(changed){
  const {col,info}=combined.geometry.attributes,packed=col.data
  let offset=0
@@ -3171,6 +3210,7 @@ this.light()
   }
   offset=end
  }
+ packed.clearUpdateRanges()
  packed.needsUpdate=true
  updateTransfer();updateAtlas();diffuseTex.needsUpdate=true
  bindTextures()
@@ -3441,6 +3481,97 @@ function cutFinishes(){
 }
 
 ;
+/* src/render/recline.js */
+// Blender front = -Y, Z up. Transform in millimetres before instance scaling.
+function sofaRig(o){
+ const pose=sofaPose(o),{depth,offset}=sofaSpan(pose)
+ const channels=pose.map((percent,i)=>{
+  const t=percent/100,a=t*(i<2?1.27:25*Math.PI/180)
+  return {t,c:Math.cos(a),s:Math.sin(a)}
+ })
+ return function joint(part){
+  const back=part.back,rest=part.rest
+  const axis=channels[back?back+1:rest-1]
+  const link=rest&&part.material!=='Nappa'
+  let dy=0,dz=0,y0=0,z0=0,sy=1,sz=1,c=1,s=0
+  if(axis){
+   const t=axis.t
+   if(link){
+    // The scissor links slide out from under the seat, anchored at the base.
+    sy=.12+.88*t
+    dy=-310+sy*(310-265);dz=-40*(1-t)
+   }else{
+    c=axis.c;s=axis.s
+    if(back){
+     // The slide descends as the back tips, keeping the head below 970 mm.
+     y0=dy=350;z0=365;dz=365-139*s
+    }else{
+     y0=-431;z0=195
+     sz=1+121*t/148
+     dz=195+126*t
+     // Use the actual seam contour so its front matches the footprint.
+     let min=Infinity
+     for(let j=0;j<part.pos.length;j+=3){
+      min=Math.min(min,c*(-1000*part.pos[j+2]-y0)+s*sz*(1000*part.pos[j+1]-z0))
+     }
+     dy=-515-530*t-min
+    }
+   }
+  }
+  return (j,p,n)=>{
+   const y=(-1000*part.pos[j+2]-y0)*sy,z=(1000*part.pos[j+1]-z0)*sz
+   const ny=-part.norm[j+2]/sy,nz=part.norm[j+1]/sz
+   p[1]=(offset+dy+c*y+s*z)*1030/depth
+   p[2]=dz+c*z-s*y
+   n[1]=(c*ny+s*nz)*depth/1030
+   n[2]=c*nz-s*ny
+  }
+ }
+}
+
+// Both renderers store a single scene buffer. Keep only references to the
+// movable GLB ranges and write draft positions without mutating the plan.
+function trackMotor(map,o,part,slots,dz){
+ if(!part||!(o?.type===g513||products.get(o?.type)?.rise))return
+ if(!map.has(o))map.set(o,[])
+ map.get(o).push({part,slots,dz})
+}
+function writeMotor(ranges,o,geo){
+ if(!ranges?.length||!geo)return false
+ const rig=o.type===g513&&sofaRig(o)
+ const [w,d,h]=dimensions(o),[sx,sy,sz]=scaleFactors(o)
+ const {position:pos,normal,norm}=geo.attributes,dir=normal||norm
+ const yaw=o.r*Math.PI/2,c=Math.cos(yaw),s=Math.sin(yaw),p=[],n=[]
+ let begin=Infinity,end=-1
+ for(const {part,slots,dz} of ranges){
+  const joint=rig&&rig(part)
+  for(let i=0,j=0;j<part.pos.length;i++,j+=3){
+   const slot=typeof slots==='number'?slots+i:slots[i].slot
+   if(slot===undefined)continue
+   begin=Math.min(begin,slot);end=Math.max(end,slot)
+   if(!joint){pos.setZ(slot,scaledZ(o,1000*part.pos[j+1],dz));continue}
+   joint(j,p,n)
+   const x=1000*part.pos[j]*w/(w>=3300?3400:3150),y=p[1]*d/1030
+   pos.setXYZ(slot,o.x+c*x-s*y,o.y+s*x+c*y,dz+p[2]*h/970)
+   const nx=part.norm[j]*(w>=3300?3400:3150)/3150/sx,ny=n[1]/sy,nz=n[2]/sz
+   const len=Math.hypot(nx,ny,nz)||1
+   dir.setXYZ(slot,(c*nx-s*ny)/len,(s*nx+c*ny)/len,nz/len)
+  }
+ }
+ if(end<0)return false
+ // Walk uses one interleaved buffer. Upload just the selected item's span.
+ if(pos.data){
+  const packed=pos.data
+  packed.addUpdateRange(begin*packed.stride,(end+1-begin)*packed.stride)
+  packed.needsUpdate=true
+ }else{
+  pos.needsUpdate=true
+  if(rig)dir.needsUpdate=true
+ }
+ return true
+}
+
+;
 /* src/render/models.js */
 function furnitureModels(plan){
 const {fineSofa,fineRoom}=plan
@@ -3474,14 +3605,12 @@ function modelParts(models,colors,type,parts,o,decor,emit){
  let sy=type==='东卧双人床'?k.h/1795:type.includes('床头柜')?k.h/430:1
  let sx=1
  const width=o&&dimensions(o)[0]
- if(type===g513){
-  const four=width>=3300,mask=footrests(o),open=mask!==0,count=four?'Four':'Three'
-  parts=models.get(reclineNames[count+(open?'Open':'Closed')])
-  if(open&&mask!==3){
-   const folded=models.get(reclineNames[count+'Closed']).filter(p=>p.rest&&!(p.rest&mask))
-   parts=parts.filter(p=>!p.rest||p.rest&mask).concat(folded.map(p=>({...p,shift:265})))
-  }
-  sx=k.w/(four?3400:3150);sy=k.h/(open?1560:1030)
+ const rig=type===g513&&sofaRig(o)
+ if(rig){
+  const four=width>=3300,count=four?'Four':'Three'
+  const rods=models.get(reclineNames[count+'Open']).filter(p=>p.rest&&p.material!=='Nappa')
+  parts=models.get(reclineNames[count+'Closed']).concat(rods)
+  sx=k.w/(four?3400:3150)
  }
  if(type===sofa513&&width<=3000){parts=models.get('PS513 三座');sx=3570/2830}
  if(type===walnutTV&&width>=2100){
@@ -3493,10 +3622,11 @@ function modelParts(models,colors,type,parts,o,decor,emit){
   type==='玄关柜'||type==='电视柜'||type.includes('床')?'Oak':({单椅:'Fabric',茶几:'Stone',餐桌:'Oak'})[type])
  const lift=products.get(type)?.rise,level=hasStrip(o)?stripLevel(o):0
  for(const part of parts){
-  const {pos,norm,index,uv,tag,contact}=part,points=[]
+  const {pos,norm,index,uv,tag,contact}=part,points=[],joint=rig&&rig(part)
   for(let j=0,i=0;j<pos.length;j+=3,i+=2){
-   const p=[k.x+1000*sign*sx*pos[j],k.y+sign*sy*((part.shift||0)-1000*pos[j+2]),base+1000*pos[j+1]]
+   const p=[k.x+1000*sign*sx*pos[j],k.y-sign*sy*1000*pos[j+2],base+1000*pos[j+1]]
    p.normal=[sign*norm[j]/sx,-sign*norm[j+2]/sy,norm[j+1]]
+   if(joint)joint(j,p,p.normal)
    if(side){
     p[0]=k.x+1000*pos[j+2];p[1]=k.y+1000*pos[j]
     p.normal=[norm[j+2],norm[j],norm[j+1]]
@@ -3531,7 +3661,7 @@ function modelParts(models,colors,type,parts,o,decor,emit){
   const strip=tag===16&&hasStrip(o)
   const mat=strip?(level?46:35):(type===fridge&&part.material==='Enamel'||type===fittingNames.Washer&&primary)&&!o.mat?47:o?.mat&&(primary||tag===36&&o.mat!==3)?30+o.mat:tag
   const tint=strip?color.map(v=>v*(.27+.73*level/100)):color
-  emit(points,index,tint,mat,strip)
+  emit(points,index,tint,mat,strip,part)
  }
 }
 // If edited pillows or bedding are part of a single Blender mesh, use the
@@ -3599,12 +3729,12 @@ function productPreview(el,o){
    252/(Math.cos(tilt)*Math.max(h,range?.[1]||0)+Math.sin(tilt)*(d*Math.abs(Math.cos(el.turn))+w*Math.abs(Math.sin(el.turn)))))
   function geometry(emit,neutral=false){
    const local={...o,x:0,y:0,r:0}
-   modelParts(models,[],type,parts,local,false,(points,index,color,mat)=>{
+   modelParts(models,[],type,parts,local,false,(points,index,color,mat,strip,part)=>{
     for(const p of points){
      const [x,y]=position(local,p[0],p[1])
      p[0]=x;p[1]=neutral?p[2]:scaledZ(local,p[2],0)-h/2;p[2]=-y
     }
-    emit(points,index,color,mat)
+    emit(points,index,color,mat,part)
    })
   }
   if(!productRenderer){
@@ -3631,7 +3761,8 @@ function productPreview(el,o){
   const T=THREE
   // Keep the desk mesh and materials while the height slider moves.
   const wood=patternAt(1),grain=textureCache.get(wood.id)?.images[0]
-  const shape=lifting?JSON.stringify([type,w,d,o.mat,o.tint,stripLevel(o),wood.id,!!grain]):paint
+  const sofa=type===g513
+  const shape=sofa?JSON.stringify([type,w,h,o.mat,o.tint]):lifting?JSON.stringify([type,w,d,o.mat,o.tint,stripLevel(o),wood.id,!!grain]):paint
   if(previewObject?.shape!==shape){
    if(previewObject)for(const m of previewObject.children){m.geometry.dispose();m.material.dispose()}
    previewScene=new T.Scene()
@@ -3641,7 +3772,7 @@ function productPreview(el,o){
    const rim=new T.DirectionalLight(0xe7ebff,2.2)
    rim.position.set(2,3,-4)
    previewScene.add(previewObject,lamp,rim,new T.HemisphereLight(0xf2faff,0xe1d7cd,1.65))
-   geometry((points,index,color,mat)=>{
+   geometry((points,index,color,mat,part)=>{
     const geo=new T.BufferGeometry(),pos=[],normal=[],tints=[],uv=[]
     const map=mat===31&&grain?grain:null
     for(const p of points){
@@ -3652,12 +3783,27 @@ function productPreview(el,o){
     for(const [name,array] of [['position',pos],['normal',normal],['color',tints]])
      geo.setAttribute(name,new T.Float32BufferAttribute(array,3))
     if(map)geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+    if(sofa)geo.userData.part=part
     if(lifting)geo.userData.height=Float32Array.from(points,p=>p[1])
     geo.setIndex(new T.BufferAttribute(index,1))
     const material=new T.MeshStandardMaterial({map,vertexColors:true,side:T.DoubleSide,metalness:[34,39].includes(mat)?.42:.08,
      roughness:mat===33?.43:mat===47?.24:.39,emissive:mat===46?new T.Color(...color.map(v=>v/255)):0})
     previewObject.add(new T.Mesh(geo,material))
    },lifting)
+  }
+  if(sofa&&previewObject.pose!==paint){
+   const rig=sofaRig(o),v=[],n=[]
+   for(const {geometry:g} of previewObject.children){
+    const {position,normal}=g.attributes,joint=rig(g.userData.part)
+    for(let i=0;i<position.count;i++){
+     joint(i*3,v,n)
+     position.setY(i,(v[2]/970-.5)*h);position.setZ(i,-v[1]*d/1030)
+     normal.setY(i,n[2]*970/h);normal.setZ(i,-n[1]*1030/d)
+    }
+    position.needsUpdate=normal.needsUpdate=true
+    g.boundingSphere=null
+   }
+   previewObject.pose=paint
   }
   if(lifting&&previewObject.height!==h){
    for(const {geometry:g} of previewObject.children){
@@ -3791,7 +3937,9 @@ function createPlate(canvas,gl){
     patterns.some(id=>!textureCache.get(id)?.images[0])?'部分纹理使用底色':''
   return furnitureModels(plan)
  }
+ const motors=new Map()
  function rebuild(){
+  motors.clear()
   const models=prepare(),palette=M.P.map(rgb)
   clips.length=0;cutAngle=null
   const xyz=[],norm=[],style=[],tints=[],indices=[],ranges=[]
@@ -3827,7 +3975,8 @@ function createPlate(canvas,gl){
    const parts=models.get(o.type)
    if(!parts||!boxes.length||usesProxy(o)||!boxes.some(visible))continue
    const id=ids.get(boxes.find(b=>!b.accessory)||boxes[0]),[sx,sy,sz]=scaleFactors(o)
-   modelParts(models,palette,o.type,parts,o,false,(points,index,tint,mat)=>{
+   modelParts(models,palette,o.type,parts,o,false,(points,index,tint,mat,strip,part)=>{
+    trackMotor(motors,o,part,xyz.length/3,boxes[0].dz)
     for(const v of points){
      ;[v[0],v[1]]=position(o,v[0],v[1])
      v[2]=scaledZ(o,v[2],boxes[0].dz)
@@ -3837,7 +3986,11 @@ function createPlate(canvas,gl){
     batch(id,0,mat,tint,points,index)
    })
    modeled.add(o)
-   if(elevation(o)<320)contact(outline(footprint(o)))
+   if(elevation(o)<320){
+    if(o.type===g513||products.get(o.type)?.rise){
+     for(const b of boxes)if(b[3]<110)contact(outline(b))
+    }else contact(outline(footprint(o)))
+   }
   }
   const order=[0,1,2,0,2,3]
   M.B.forEach((b,id)=>{
@@ -3944,12 +4097,18 @@ function createPlate(canvas,gl){
   pen.drawImage(canvas,0,0)
   return pick
  }
- return {gl,paint}
+ return {gl,paint,pose(owner,draft){
+  if(!writeMotor(motors.get(owner),draft,solid?.geometry))return false
+  renderer.shadowMap.needsUpdate=true;draw()
+  return true
+ }}
 }
 
 ;
 /* src/walk/geometry.js */
+const walkMotors=new Map()
 function build(){
+walkMotors.clear()
 if(jump.dataset.key!==zoneStamp){
  jump.dataset.key=zoneStamp
  jump.length=spots.length+1
@@ -3958,7 +4117,7 @@ if(jump.dataset.key!==zoneStamp){
 refreshShell()
 mapLayer=null
 const key=JSON.stringify([theme,sceneDress(),items.map(o=>o.decor),$('fur').checked,$('fixtures').checked,pref.hideRug,
- items.map(o=>[o.type,o.x,o.y,o.size,o.r,o.lift,o.rests])])
+ items.map(o=>[o.type,o.x,o.y,o.size,o.r,o.lift,o.rests,o.recline])])
 const bake=key!==bakedLayout
 if(bake){
  movableCasters.length=0;tableContact.fill(0)
@@ -4246,7 +4405,8 @@ if($('fur').checked){
 }
 const models=furnitureModels(snapshot())
 function emitModel(type,parts,o,decor=false){
- modelParts(models,colors,type,parts,o,decor,(points,index,tint,mat,strip)=>{
+ modelParts(models,colors,type,parts,o,decor,(points,index,tint,mat,strip,part)=>{
+  if(gpu&&!decor)trackMotor(walkMotors,o,part,points,o?elevation(o)-kit.get(o.type).z:0)
   for(let i=0;i<index.length;i+=3){
    const a=points[index[i]],b=points[index[i+1]],c=points[index[i+2]]
    const n=a.normal.map((v,j)=>(v+b.normal[j]+c.normal[j])/3)
@@ -5212,9 +5372,16 @@ $('propForm').onsubmit=e=>{
   }
   if(!validSize(size)){$('propError').textContent='请核对家具尺寸。';return}
   const rests=picked.type===g513?pendingRests:undefined
-  if(rests!==picked.rests||!same(size,dimensions(picked))||Math.abs(wrapAngle(+$('propDegrees').value)/90-picked.r)>1e-8||+$('propRoom').value!==roomOf(picked)){
-   const {candidate,error}=placeCandidate(picked,'prop',size,null,rests)
+  const changed=picked.type===g513&&JSON.stringify(pendingPose)!==JSON.stringify(picked.recline)
+  if(changed||rests!==picked.rests||!same(size,dimensions(picked))||Math.abs(wrapAngle(+$('propDegrees').value)/90-picked.r)>1e-8||+$('propRoom').value!==roomOf(picked)){
+   const {candidate,error}=placeCandidate(picked,'prop',size,null,rests,pendingPose)
    if(error){$('propError').textContent=error;return}
+   if((changed||rests!==picked.rests||products.get(picked.type)?.rise&&size[2]!==dimensions(picked)[2])&&
+     candidate.r===picked.r&&roomOf(picked)===roomOf(candidate)){
+    const issue=motionIssue(picked,picked,candidate,motionScene(picked))
+    if(issue){$('propError').textContent='运动途中'+issue+'，未应用。';return}
+   }
+   if(!candidate.recline)delete picked.recline
    Object.assign(picked,candidate);moveFurniture(picked,candidate)
    if(editing)followRoom(picked)
   }
@@ -5260,7 +5427,7 @@ function previewChoice(){
 $('seriesSize').onchange=$('fridgeTone').onchange=previewChoice
 
 const selectedView=previewCanvas('selectedView',$('propStrip'))
-let pendingRests
+let pendingRests,pendingPose
 function seriesOptions(type,field){
  const sizes=products.get(type)?.sizes||[]
  field.replaceChildren(...sizes.map((v,i)=>{
@@ -5278,11 +5445,16 @@ function updateSample(){
  if(!validSize(size))return
  const o={...picked,size,tint:customTint,mat:+$('propMaterial').value}
  if(o.type===g513){
-  o.rests=pendingRests
+  o.rests=pendingRests;o.recline=pendingPose
+  const pose=sofaPose(o)
+  motorFields.forEach((id,i)=>{
+   const el=$(id)
+   el.value=pose[i];el.previousElementSibling.textContent=pose[i]+'%'
+  })
   for(const [id,bit] of [['leftRest',1],['rightRest',2]]){
    const open=!!(footrests(o)&bit)
    UI.pressed($(id),open)
-   $(id).textContent=(bit===1?'左':'右')+'脚托 · '+(open?'展开':'收起')
+   $(id).textContent=(open?'收起':'展开')+(bit===1?'左':'右')+'脚托'
   }
  }
  const range=deskRange(o.type,size[0])
@@ -5295,12 +5467,14 @@ function updateSample(){
  if(sizes){
   const i=sizes.findIndex(v=>v[0]===size[0]&&v[1]===size[1]&&(range||v[2]===size[2]))
   const field=$('propSeries'),solo=o.type===g513&&[1,2].includes(footrests(o))
-  field.options[0].text=solo?size[0]+' mm · '+(footrests(o)===1?'左':'右')+'脚托展开':'自定规格'
+  field.options[0].text=solo?size[0]+' mm · '+(footrests(o)===1?'左':'右')+'脚托 '+Math.max(...sofaPose(o).slice(0,2))+'%':'自定规格'
   field.value=i<0||solo?'':String(i)
  }
- productPreview(selectedView,o)
+ motorPreview(o)
 }
 function productControls(o){
+ cancelMotor()
+ pendingPose=o?.recline?.slice()
  const product=products.get(o?.type)
  if(!product){productPreview(selectedView,null);$('productTools').hidden=true;return}
  pendingRests=o.rests
@@ -5308,7 +5482,7 @@ function productControls(o){
  seriesOptions(o.type,$('propSeries'))
  $('propSeries').prepend(new Option('自定规格',''))
  $('propSeries').options[0].disabled=true
- $('footControls').hidden=o.type!==g513
+ $('reclineControls').hidden=$('footControls').hidden=o.type!==g513
  $('liftControl').hidden=!product.rise
  const colors=Object.entries(product.tones||{})
  $('propTone').hidden=!colors.length
@@ -5322,7 +5496,7 @@ $('propSeries').onchange=e=>{
  const size=products.get(picked.type).sizes[+e.target.value].slice()
  const range=deskRange(picked.type,size[0])
  if(range)size[2]=clamp(+$('sizeZ').value,...range)
- if(picked.type===g513)pendingRests=size[1]===1560?3:0
+ if(picked.type===g513){pendingPose=undefined;pendingRests=size[1]===1560?3:0}
  size.forEach((v,i)=>$('size'+'XYZ'[i]).value=v)
  updateSample()
 }
@@ -5330,13 +5504,17 @@ $('propTone').onchange=e=>{
  if(e.target.value){customTint=e.target.value;setColor(customTint);updateSample()}
 }
 $('deskHeight').oninput=e=>{$('sizeZ').value=e.target.value;updateSample()}
-for(const [id,bit] of [['leftRest',1],['rightRest',2]])$(id).onclick=()=>{
- const mask=pendingRests??(+$('sizeY').value>=1295?3:0)
- pendingRests=mask^bit
+function changeChannel(i,value){
  const depth=$('sizeY')
- if(Boolean(mask)!==Boolean(pendingRests))depth.value=+(+depth.value*(mask?1030/1560:1560/1030)).toFixed(4)
+ const old=sofaPose({rests:pendingRests,size:[0,+depth.value,0],recline:pendingPose})
+ const next=old.slice()
+ next[i]=value
+ pendingRests=restMask(next)
+ pendingPose=next.some((v,j)=>v&& (j>=2||v!==100))?next:undefined
+ depth.value=+(+depth.value*sofaSpan(next).depth/sofaSpan(old).depth).toFixed(4)
  depth.dispatchEvent(new window.Event('input',{bubbles:true}))
 }
+for(const [i,id] of ['leftRest','rightRest'].entries())$(id).onclick=()=>changeChannel(i,+$(motorFields[i]).value?0:100)
 for(const id of ['sizeX','sizeY','sizeZ','propColor','propMaterial']){
  $(id).addEventListener('input',e=>{
   if(!products.has(picked?.type))return
@@ -5345,6 +5523,140 @@ for(const id of ['sizeX','sizeY','sizeZ','propColor','propMaterial']){
  })
 }
 
+
+;
+/* src/ui/motor.js */
+// Motor motion is a draft. The property submit path rechecks the entire sweep
+// even if Apply is clicked before the first animation frame or motion is reduced.
+let motorFrame=0,motorSample,sceneMotor
+function restoreMotor(){
+ if(!sceneMotor)return
+ const {view,owner}=sceneMotor
+ sceneMotor=null
+ if(items.includes(owner)&&view===(active?gpu:plate))view.pose(owner,owner)
+}
+const motorFields=['legL','legR','backL','backR']
+function cancelMotor(){
+ restoreMotor()
+ cancelAnimationFrame(motorFrame)
+ motorFrame=0;motorSample=null
+ $('motorInfo').textContent=''
+ $('stopMotor').hidden=true
+}
+properties.addEventListener('close',cancelMotor)
+function motionPose(host,target,pose){
+ const scale=target.size[1]/sofaSpan(sofaPose(target)).depth
+ const v={...target,recline:pose,rests:restMask(pose),size:target.size.slice()}
+ v.size[1]=scale*sofaSpan(pose).depth
+ const [dx,dy]=turnVec(0,sofaShift(host,v),host.r)
+ v.x=host.x+dx;v.y=host.y+dy
+ return v
+}
+function motionScene(host){
+ const obs=obstacleList(host),loads=[]
+ if(products.get(host.type).rise){
+  for(const b of [...M.B,...extraSolids()]){
+   if(dependsOn(b.owner,host)||dependsOn(accessories.get(b.accessory)?.value,host))loads.push(b)
+  }
+ }
+ return {obs,loads}
+}
+function motionIssue(host,from,to,scene){
+ const {obs,loads}=scene
+ let volumes
+ if(host.type===g513){
+  // Each arm moves in its own strip. Union of both extrema covers the
+  // sweep, including a change of the side with the largest extension.
+  const end=sofaPose(to),max=sofaPose(from).map((v,i)=>Math.max(v,end[i]))
+  const whole=motionPose(host,to,max)
+  volumes=solids(whole)
+  if(!supported(whole))return '超出地面'
+ }else{
+  const a=dimensions(from)[2],b=dimensions(to)[2],origin=dimensions(host)[2]
+  const initial=solids({...to,size:[to.size[0],to.size[1],a]})
+  volumes=solids(to)
+  for(const [i,box] of volumes.entries()){
+   box[3]=Math.min(box[3],initial[i][3]);box[6]=Math.max(box[6],initial[i][6])
+  }
+  for(const box of loads){
+   const raised=box.slice()
+   raised.quad=box.quad
+   raised[3]+=Math.min(a,b)-origin;raised[6]+=Math.max(a,b)-origin
+   volumes.push(raised)
+  }
+ }
+ for(const box of volumes){
+  if(box[6]>2800.001)return '超过层高'
+  const hit=obs.find(b=>collides(box,b))
+  if(hit)return '碰到'+(hit.owner?.type||hit[0].split('/').pop())
+ }
+ return ''
+}
+// Reference speeds in mm/s. Run desks at 10x so the full stroke fits in a short preview.
+function deskDuration(o,travel){
+ const speed=o.type===activeNames.Wing?36:o.type===activeNames.XD?(o.size[0]===1400?20:28):25
+ return Math.abs(travel)*100/speed
+}
+function motorPreview(o){
+ const sofa=o.type===g513,info=$('motorInfo')
+ if(!sofa&&!products.get(o.type).rise)return productPreview(selectedView,o)
+ cancelAnimationFrame(motorFrame)
+ const start=motorSample||picked
+ const a=sofa?sofaPose(start):[dimensions(start)[2]]
+ const b=sofa?sofaPose(o):[o.size[2]]
+ const delta=b.map((v,i)=>v-a[i])
+ const duration=sofa?Math.max(...delta.map((v,i)=>Math.abs(v)*(i<2?17:21))):deskDuration(o,delta[0])
+ const scene=duration&&motionScene(picked)
+ const changed=sofa?sofaPose(picked).some((v,i)=>v!==b[i]):dimensions(picked)[2]!==b[0]
+ const first=performance.now()
+ let previous=first,elapsed=0
+ const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches
+ const last=()=>{motorFrame=0;$('stopMotor').hidden=true}
+ function tick(now){
+  if(picked.type!==o.type||!properties.open&&now>first)return cancelMotor()
+  // Limit catch-up after a hidden tab or a slow initial shader compilation.
+  elapsed+=clamp(now-previous,0,75)
+  previous=Math.max(now,previous)
+  const t=!duration||reduce?1:Math.min(1,elapsed/duration)
+  const f=t*t*(3-2*t)
+  const pos=a.map((v,i)=>t===1?b[i]:v+f*delta[i])
+  const next=sofa?motionPose(picked,o,pos):{...o,size:[o.size[0],o.size[1],pos[0]]}
+  const issue=duration&&motionIssue(picked,motorSample||start,next,scene)
+  if(issue){
+   last();info.textContent='已停止 · '+issue+'，请回调或移动障碍物'
+   return
+  }
+  const view=active?gpu:mode!==1&&plate
+  if((duration||changed)&&!editing&&view&&dimensions(picked)[0]===next.size[0]&&
+    (sofa||dimensions(picked)[1]===next.size[1])){
+   if(active)settle=now+120
+   if(view.pose(picked,next))sceneMotor={view,owner:picked}
+  }else if(!duration&&sceneMotor)restoreMotor()
+  motorSample=next
+  productPreview(selectedView,next)
+  if(t===1){
+   last();info.textContent=duration?'预览完成 · 点应用修改保存':''
+  }else{
+   info.textContent=sofa?'电机运行 · '+Math.round(100*t)+'%':'升降演示 10× · '+Math.round(pos[0])+' mm'
+   $('stopMotor').hidden=false
+   motorFrame=requestAnimationFrame(tick)
+  }
+ }
+ tick(first)
+}
+$('stopMotor').onclick=()=>{
+ if(!motorSample)return
+ const sample=motorSample
+ cancelMotor()
+ if(sample.type===g513){
+  pendingPose=sofaPose(sample).map(Math.round);pendingRests=restMask(pendingPose)
+  $('sizeY').value=+(sample.size[1]*sofaSpan(pendingPose).depth/sofaSpan(sofaPose(sample)).depth).toFixed(4)
+ }else $('sizeZ').value=Math.round(sample.size[2])
+ motorSample=sample
+ updateSample()
+ $('motorInfo').textContent='已停止 · 点应用修改保存'
+}
+motorFields.forEach((id,i)=>$(id).oninput=e=>changeChannel(i,+e.target.value))
 
 ;
 /* src/layout/rooms.js */
@@ -5367,13 +5679,16 @@ function followRoom(o){
  if(editRoom>=0){editRoom=roomOf(o);$('zone').value=String(editRoom)}
 }
 // Search target room inside-out. Keep the original item untouched until validation succeeds.
-function placeCandidate(o,prefix,size,anchor,rests){
+function placeCandidate(o,prefix,size,anchor,rests,recline){
  const target=prefix?+$(prefix+'Room').value:roomOf(o),r=prefix?wrapAngle(+$(prefix+'Degrees').value)/90:o.r
  const candidate={...o,...anchor,size,r}
  if(rests!=null){
-  const shift=(dimensions(o)[1]-size[1])/2
+  candidate.rests=rests
+  if(recline)candidate.recline=recline.slice()
+  else delete candidate.recline
+  const shift=sofaShift(o,candidate)
   const [dx,dy]=turnVec(0,shift,r)
-  candidate.x+=dx;candidate.y+=dy;candidate.rests=rests
+  candidate.x+=dx;candidate.y+=dy
  }
  const obs=obstacleList(o)
  if(target!==roomOf(o)){
@@ -6455,6 +6770,7 @@ function addPiece(type,src){
  let o={type,x:0,y:0,r:src?.r??wrapAngle(+$('addAngle').value)/90,mat:src?.mat||0,tint:src?.tint||null,...(src?.size?{size:src.size.slice()}:{})}
  if(!src)Object.assign(o,catalogOptions(type))
  if(src?.rests!=null)o.rests=src.rests
+ if(src?.recline)o.recline=src.recline.slice()
  if(src?.strip!=null)o.strip=src.strip
  const paired=!src&&type===studyDesk&&$('withChair').checked
  if(paired&&items.length>198)return refresh('桌椅组合需要两个空位')

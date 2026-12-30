@@ -1,4 +1,6 @@
+const walkMotors=new Map()
 function build(){
+walkMotors.clear()
 if(jump.dataset.key!==zoneStamp){
  jump.dataset.key=zoneStamp
  jump.length=spots.length+1
@@ -7,7 +9,7 @@ if(jump.dataset.key!==zoneStamp){
 refreshShell()
 mapLayer=null
 const key=JSON.stringify([theme,sceneDress(),items.map(o=>o.decor),$('fur').checked,$('fixtures').checked,pref.hideRug,
- items.map(o=>[o.type,o.x,o.y,o.size,o.r,o.lift,o.rests])])
+ items.map(o=>[o.type,o.x,o.y,o.size,o.r,o.lift,o.rests,o.recline])])
 const bake=key!==bakedLayout
 if(bake){
  movableCasters.length=0;tableContact.fill(0)
@@ -295,7 +297,8 @@ if($('fur').checked){
 }
 const models=furnitureModels(snapshot())
 function emitModel(type,parts,o,decor=false){
- modelParts(models,colors,type,parts,o,decor,(points,index,tint,mat,strip)=>{
+ modelParts(models,colors,type,parts,o,decor,(points,index,tint,mat,strip,part)=>{
+  if(gpu&&!decor)trackMotor(walkMotors,o,part,points,o?elevation(o)-kit.get(o.type).z:0)
   for(let i=0;i<index.length;i+=3){
    const a=points[index[i]],b=points[index[i+1]],c=points[index[i+2]]
    const n=a.normal.map((v,j)=>(v+b.normal[j]+c.normal[j])/3)

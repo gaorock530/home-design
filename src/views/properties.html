@@ -8,8 +8,15 @@
 <select id="propSeries" aria-label="更换产品规格"></select>
 <select id="propTone" aria-label="更换产品配色"></select>
 <div class="row" id="footControls" hidden><button type="button" id="leftRest"></button><button type="button" id="rightRest"></button></div>
+<div id="reclineControls" hidden>
+<label>左脚托<output></output><input id="legL" type="range" min="0" max="100" step="1" aria-label="左脚托行程"></label>
+<label>右脚托<output></output><input id="legR" type="range" min="0" max="100" step="1" aria-label="右脚托行程"></label>
+<label>左靠背<output></output><input id="backL" type="range" min="0" max="100" step="1" aria-label="左靠背行程"></label>
+<label>右靠背<output></output><input id="backR" type="range" min="0" max="100" step="1" aria-label="右靠背行程"></label>
+</div>
 <label id="liftControl" hidden>调节桌高 <output id="deskReadout"></output><input type="range" step="1" id="deskHeight" aria-label="桌高毫米"></label>
 </div>
+<div id="motorStatus"><small id="motorInfo"></small><button type="button" id="stopMotor" hidden>停止</button></div>
 <div id="propStrip" hidden class="stripControls"></div>
 <div class="sizeFields">
 <label>宽 X · mm<input id="sizeX" type="number" min="1" max="14045" step="any" required></label>

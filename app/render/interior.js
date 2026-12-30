@@ -57,7 +57,7 @@ float directSun(vec3 pos,vec3 normal){
  float nearDepth=min(min(texture2D(sunDepth,q.xy-probe).r,texture2D(sunDepth,q.xy+probe).r),
                      min(texture2D(sunDepth,q.xy-probe.yx).r,texture2D(sunDepth,q.xy+probe.yx).r));
  float separation=max(0.,d-min(blocker,nearDepth));
- float penumbra=.43+2.22*sqrt(smoothstep(.0008,.10,separation));
+ float penumbra=.52+2.82*sqrt(smoothstep(.0006,.085,separation));
  vec2 offset=vec2(.84,.54)*penumbra*(1.+.48*(1.-max(0.,dot(normal,sunlight.xyz))))/2048.;
  vec2 crossOffset=vec2(-offset.y,offset.x);
  vec2 diag=(offset+crossOffset)*.74;
@@ -174,13 +174,13 @@ void main(){
   c*=.97+.05*grainAt(st*3.)+.018*grain;
  }else if(m==43.||m==44.){
   rough=m==43.?.19:.29;
-  if(m==44.)c*=.985+.03*grainAt(uv*.095);
+  if(!inMotion&&m==44.)c*=.985+.03*grainAt(uv*.095);
  }else if(m==38.){
   c*=texture2D(clothMap,st).rgb*(1.+.06*grain);
  }else if(m==2.||m==6.||m==9.||m==31.){
   rough=.47;
   surface(c,n,rough,timberColor,timberNR,timberScale,abs(n.z)>.6?uv.yx:uv,2.25,.53);
-  rough=clamp(rough+.095*(grainAt(uv*vec2(.015,.002))-.5),.18,.87);
+  if(!inMotion)rough=clamp(rough+.095*(grainAt(uv*vec2(.015,.002))-.5),.18,.87);
   if(timberScale.x==0.)c*=.93+.14*grainAt(uv*vec2(.052,.004));
  }else if(k==1.||m==27.||m==1.){
   bool wet=m==26.||m>1000.;
@@ -248,6 +248,11 @@ void main(){
   vec3 diffuse=sky*(daylight-.24)*.90+gi.z*(fixtures-.042)*1.65;
   float receiver=(1.-smoothstep(350.,1900.,z))*(k==1.||k==3.?1.:.57);
   diffuse+=receiver*(.438*spill.rgb+.088*spill.rgb*c-.062*vec3(dot(spill.rgb,vec3(.33))));
+  if(!inMotion){
+   // A diffuse receiver facing the floor picks up more warm reflected light.
+   float facing=clamp(.5-.5*n.z,0.,1.);
+   diffuse+=facing*(.16*max(daylight,vec3(0.))*sky*vec3(1.,.89,.74)+.18*spill.rgb);
+  }
   exposure*=clamp(1.+gi.x*diffuse,.58,1.46);
  }
  vec3 rgb=c*light*(exposure-.79*max(exposure-1.,vec3(0.)));
@@ -335,14 +340,20 @@ void main(){
  }
  if(m==33.){
   vec3 h=normalize(view+normalize(vec3(.35,-.65,.92)));
-  float pores=grainAt(uv*.32)-.5;
+  float pores=inMotion?0.:grainAt(uv*.32)-.5;
   float sheen=pow(max(dot(n,h),0.),mix(17.,29.+pores*12.,fine));
   if(!inMotion){
    vec3 r=reflect(-view,n);
    float window=band(r.z,.04,.62,.23)*max(0.,-r.y);
-   rgb+=effects.z*sky*(.021+.085*rim)*window*vec3(.81,.89,1.)*weather.z;
+   float edge=band(r.z,.34,.54,.15)*max(0.,-r.y);
+   float facingPane=band(r.x,-.65,.12,.24)*band(r.z,.08,.55,.19);
+   float reflected=weather.z*max(0.,-r.y)+weather.w*max(0.,r.y);
+   rgb+=effects.z*sky*reflected*facingPane*(.073+.16*rim)*vec3(.83,.91,1.);
+   rgb+=effects.z*sky*(.06+.17*rim)*(window+.87*edge)*vec3(.81,.89,1.)*weather.z;
+   rgb+=effects.z*sunlit*sky*pow(max(0.,dot(r,sun)),18.)*.16*tone;
+   rgb*=1.+.08*fine*pores;
   }
-  rgb=rgb*(1.+.064*pores*fine)+effects.z*(.073*rim+(.086+.043*pores)*sheen)*min(lux+sky*.34,vec3(1.35));
+  rgb=rgb*(1.+.064*pores*fine)+effects.z*(.096*rim+(.135+.055*pores)*sheen)*min(lux+sky*.34,vec3(1.35));
  }
  if(m==36.||m==37.||m==39.){
   vec3 halfDir=normalize(view+normalize(vec3(.35,-.72,.84)));
@@ -365,6 +376,11 @@ void main(){
   rgb+=effects.z*(.04+.08*rim)*sheen*lux;
   rgb+=effects.z*(.05+.14*rim)*panel*vec3(.9,.94,1.)*lux;
   rgb=rgb*(1.+fine*.037*brushed)+effects.z*(.045+.15*rim+.079*lobe)*lux*vec3(.87,.92,1.);
+ }
+ if(!inMotion&&m==44.){
+  vec3 r=reflect(-view,n);
+  float highlight=band(r.z,.08,.58,.18)*band(r.x,-.6,.14,.32);
+  rgb+=effects.z*(.025+.12*rim)*highlight*mix(lux,vec3(.88,.94,1.)*sky,.58);
  }
  if(!inMotion&&m==43.){
   float reflectedSky=smoothstep(-.4,.95,reflect(-view,n).z);

@@ -45,3 +45,11 @@
 #property #deskReadout{float:right;font-variant-numeric:tabular-nums}
 #property #deskHeight{accent-color:#38ae98;padding:0;height:28px}
 #property #productTools select{margin:0 0 6px}
+#reclineControls{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;margin-top:8px}
+#property #reclineControls label{min-width:0;margin:0;font-size:13px}
+#reclineControls output{float:right;font-variant-numeric:tabular-nums}
+#property #reclineControls input{padding:0;accent-color:#38ae98;margin:0;height:29px}
+#motorStatus{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#motorInfo:empty,#motorStatus button[hidden]{display:none}
+#property #motorInfo{margin:0 0 8px;padding:0}
+#property #motorStatus button{white-space:nowrap;padding:6px 10px}

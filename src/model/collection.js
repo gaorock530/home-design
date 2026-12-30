@@ -4,12 +4,16 @@ const fittingNames={Bowl:'九牧 枪灰单槽水槽',Washer:'美的 X6P Ultra �
 const g513='林氏 G513-A/C 电动沙发'
 const reclineNames={ThreeClosed:g513,FourClosed:'G513 四座',ThreeOpen:'G513 三座展开',FourOpen:'G513 四座展开'}
 products.set(g513,{main:'Nappa',color:'#302a29',tones:{黑茶色:'#302a29',栗木棕:'#a46440'},
- spec:'座高 460，座深 560，扶手高 660 mm。面向沙发分左右，收起深 1030，单侧或双侧展开深 1560 mm。',
+ spec:'座高 460，座深 560，扶手高 660 mm。面向沙发分左右。收起深 1030，脚托全开深 1560 mm。靠背最多再后倾 25°，预留 185 mm（模拟）。',
  sizes:[3150,2700,3400,3720].flatMap(w=>[1030,1560].map(d=>[w,d,970])),
  boxes:sofaBoxes(3150,1030,970,460,370)})
 function liftDesk(width,depth,span,leg){
- return [[-width/2,-depth/2,725,width/2,depth/2,750,10],[-span/2,-50,670,span/2,50,725,4],
- ...[-span/2,span/2].flatMap(x=>[[x-leg/2,-310,0,x+leg/2,310,45,4],[x-leg/2,-50,45,x+leg/2,50,725,4]])]
+ return [[-width/2,-depth/2,725,width/2,depth/2,750,10],[-span/2,-80,665,span/2,80,725,4],
+ [-width*.245,153,665,width*.245,273,725,4],
+ [width/2-262,-depth/2,693,width/2-138,70-depth/2,725,4],
+ ...[-span/2,span/2].flatMap(x=>[
+  [x-52,-300,684,x+52,300,725,4],[x-29,-145,647,x+29,-41,705,4],
+  [x-leg/2,-310,0,x+leg/2,310,45,4],[x-leg/2,-50,45,x+leg/2,50,725,4]])]
 }
 products.set(activeNames.ChillDesk,{main:'Oak',color:'#cf9663',tones:{'红橡木色 · 白腿':'#cf9663','黑胡桃色 · 黑腿':'#654333'},
  spec:'双电机，桌高 730–1220 mm。600 mm 主板与 150 mm 后板，圆形双节立柱。可在属性中改高度。',
@@ -37,17 +41,40 @@ products.set(fittingNames.Rain,{main:'Trim',color:'#55565a',tones:{枪灰色:'#5
 // Facing the sofa, bit 0 is left, bit 1 right. Old plans have only total depth.
 const footrests=o=>o.rests??(dimensions(o)[1]>=1295?3:0)
 const deskRange=(type,width)=>type===activeNames.XD&&width===1400?[720,1170]:products.get(type)?.rise
+// Channels in percent, ordered as L/R footrests, then L/R backrests.
+function sofaPose(o){
+ const mask=footrests(o)
+ return o.recline||[mask&1?100:0,mask&2?100:0,0,0]
+}
+const restMask=p=>(p[0]>0?1:0)+(p[1]>0?2:0)
+function validRecline(o){
+ const a=o.recline
+ return a===undefined||o.type===g513&&Array.isArray(a)&&a.length===4&&
+  a.every(n=>Number.isFinite(n)&&n>=0&&n<=100)&&o.rests===restMask(a)
+}
+// 185 mm covers the swept rear contour measured from the two GLB widths.
+const backTravel=percent=>1.85*percent
+function sofaSpan(p){
+ const front=5.3*Math.max(p[0],p[1]),rear=backTravel(Math.max(p[2],p[3]))
+ return {depth:1030+front+rear,offset:(front-rear)/2}
+}
+function sofaShift(o,candidate){
+ const from=sofaSpan(sofaPose(o)),to=sofaSpan(sofaPose(candidate))
+ return from.offset*dimensions(o)[1]/from.depth-to.offset*dimensions(candidate)[1]/to.depth
+}
 function pieceParts(o,k){
- if(o.type!==g513||!footrests(o))return k.list
- // Position() scales from the kit's closed dimensions. Keep the back fixed
- // and reserve only the deployed portions of the front aisle.
- const front=k.h/2-1030*k.h/1560,parts=k.list.map(b=>b.slice())
- for(const i of [0,2,3])parts[i][2]=front
- parts[1][2]=k.h/2-350*k.h/1560
- const span=(k.w-740)/(dimensions(o)[0]>=3300?4:3)
- for(const side of [1,2])if(footrests(o)&side){
-  const x=side===1?370-k.w/2:k.w/2-370-span
-  parts.push(['家具/'+g513,x,-k.h/2,90,x+span,front,470,10])
+ if(o.type!==g513)return k.list
+ const p=sofaPose(o)
+ if(!p.some(Boolean))return k.list
+ const {depth,offset}=sofaSpan(p),y=v=>(v+offset)*k.h/depth
+ const parts=k.list.map(b=>b.slice())
+ for(const b of parts){b[2]=y(b[2]);b[5]=y(b[5])}
+ const seats=dimensions(o)[0]>=3300?4:3,base=seats===4?3400:3150
+ const edge=(base/2-370)*k.w/base,span=2*edge/seats
+ for(let i=0;i<2;i++){
+  const x=i?edge-span:-edge
+  if(p[i])parts.push(['家具/'+g513,x,y(-515-5.3*p[i]),40,x+span,y(-515),470,10])
+  if(p[i+2])parts.push(['家具/'+g513,x,y(515),350,x+span,y(515+backTravel(p[i+2])),970,10])
  }
  return parts
 }

@@ -57,12 +57,12 @@ function productPreview(el,o){
    252/(Math.cos(tilt)*Math.max(h,range?.[1]||0)+Math.sin(tilt)*(d*Math.abs(Math.cos(el.turn))+w*Math.abs(Math.sin(el.turn)))))
   function geometry(emit,neutral=false){
    const local={...o,x:0,y:0,r:0}
-   modelParts(models,[],type,parts,local,false,(points,index,color,mat)=>{
+   modelParts(models,[],type,parts,local,false,(points,index,color,mat,strip,part)=>{
     for(const p of points){
      const [x,y]=position(local,p[0],p[1])
      p[0]=x;p[1]=neutral?p[2]:scaledZ(local,p[2],0)-h/2;p[2]=-y
     }
-    emit(points,index,color,mat)
+    emit(points,index,color,mat,part)
    })
   }
   if(!productRenderer){
@@ -89,7 +89,8 @@ function productPreview(el,o){
   const T=THREE
   // Keep the desk mesh and materials while the height slider moves.
   const wood=patternAt(1),grain=textureCache.get(wood.id)?.images[0]
-  const shape=lifting?JSON.stringify([type,w,d,o.mat,o.tint,stripLevel(o),wood.id,!!grain]):paint
+  const sofa=type===g513
+  const shape=sofa?JSON.stringify([type,w,h,o.mat,o.tint]):lifting?JSON.stringify([type,w,d,o.mat,o.tint,stripLevel(o),wood.id,!!grain]):paint
   if(previewObject?.shape!==shape){
    if(previewObject)for(const m of previewObject.children){m.geometry.dispose();m.material.dispose()}
    previewScene=new T.Scene()
@@ -99,7 +100,7 @@ function productPreview(el,o){
    const rim=new T.DirectionalLight(0xe7ebff,2.2)
    rim.position.set(2,3,-4)
    previewScene.add(previewObject,lamp,rim,new T.HemisphereLight(0xf2faff,0xe1d7cd,1.65))
-   geometry((points,index,color,mat)=>{
+   geometry((points,index,color,mat,part)=>{
     const geo=new T.BufferGeometry(),pos=[],normal=[],tints=[],uv=[]
     const map=mat===31&&grain?grain:null
     for(const p of points){
@@ -110,12 +111,27 @@ function productPreview(el,o){
     for(const [name,array] of [['position',pos],['normal',normal],['color',tints]])
      geo.setAttribute(name,new T.Float32BufferAttribute(array,3))
     if(map)geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+    if(sofa)geo.userData.part=part
     if(lifting)geo.userData.height=Float32Array.from(points,p=>p[1])
     geo.setIndex(new T.BufferAttribute(index,1))
     const material=new T.MeshStandardMaterial({map,vertexColors:true,side:T.DoubleSide,metalness:[34,39].includes(mat)?.42:.08,
      roughness:mat===33?.43:mat===47?.24:.39,emissive:mat===46?new T.Color(...color.map(v=>v/255)):0})
     previewObject.add(new T.Mesh(geo,material))
    },lifting)
+  }
+  if(sofa&&previewObject.pose!==paint){
+   const rig=sofaRig(o),v=[],n=[]
+   for(const {geometry:g} of previewObject.children){
+    const {position,normal}=g.attributes,joint=rig(g.userData.part)
+    for(let i=0;i<position.count;i++){
+     joint(i*3,v,n)
+     position.setY(i,(v[2]/970-.5)*h);position.setZ(i,-v[1]*d/1030)
+     normal.setY(i,n[2]*970/h);normal.setZ(i,-n[1]*1030/d)
+    }
+    position.needsUpdate=normal.needsUpdate=true
+    g.boundingSphere=null
+   }
+   previewObject.pose=paint
   }
   if(lifting&&previewObject.height!==h){
    for(const {geometry:g} of previewObject.children){

@@ -1,8 +1,24 @@
 // Run from the project root with a saved copy of app/, assets/ and index.html.
 const {chromium}=require('playwright')
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
-const base=process.argv[2]
+const base=process.argv[2],capture=process.argv[3]
+if(capture)fs.mkdirSync(capture,{recursive:true})
 const hook=`
+window.captureCollection=()=>{
+ const images=[]
+ for(const [y,z,heading,tilt] of [[2310,1390,0,-.4],[3790,1320,PI,-.38]]){
+  X=8750;Y=y;Z=z;yaw=heading;pitch=tilt
+  gpu.render(1280,800,false)
+  images.push(gpu.canvas.toDataURL().split(',')[1])
+ }
+ // Isolate the oven for a close-up after all timings have been collected.
+ items=[{...items.find(o=>o.type===fittingNames.Oven),x:8750,y:4100}]
+ palette(theme);build()
+ X=8840;Y=3240;Z=1200;yaw=-.13;pitch=-.12
+ gpu.render(1280,800,false)
+ images.push(gpu.canvas.toDataURL().split(',')[1])
+ return images
+}
 window.measureCollection=async()=>{
  const names=[g513,...Object.values(activeNames),...Object.values(fittingNames)]
  const positions=[[8750,4290],[2100,4000],[7650,1950],[9950,1950],[5400,3000],
@@ -67,6 +83,10 @@ async function measure(browser,version){
   await page.click('[data-view-to=enter]')
   await page.waitForFunction(()=>document.body.classList.contains('walking'))
   const result=await page.evaluate(()=>measureCollection())
+  if(capture){
+   const images=await page.evaluate(()=>captureCollection())
+   images.forEach((image,i)=>fs.writeFileSync(path.join(capture,version+'-'+i+'.png'),Buffer.from(image,'base64')))
+  }
   assert.deepEqual(errors,[])
   assert.ok(result.bytes&&result.faces.every(n=>n>32)&&result.gpuMs.every(t=>t>0))
   return {version,...result}
@@ -76,7 +96,8 @@ async function main(){
  const browser=await chromium.launch({channel:'chrome',args:['--enable-gpu','--use-angle=metal']})
  const runs=[]
  try{
-  for(const version of ['before','flat','after','after','flat','before']){
+  const order=capture?['before','after','after','before']:['before','flat','after','after','flat','before']
+  for(const version of order){
    const result=await measure(browser,version)
    runs.push(result)
    console.error(version,result.vertices,result.bytes,result.renderer)

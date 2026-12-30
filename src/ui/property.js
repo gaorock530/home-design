@@ -198,9 +198,16 @@ $('propForm').onsubmit=e=>{
   }
   if(!validSize(size)){$('propError').textContent='请核对家具尺寸。';return}
   const rests=picked.type===g513?pendingRests:undefined
-  if(rests!==picked.rests||!same(size,dimensions(picked))||Math.abs(wrapAngle(+$('propDegrees').value)/90-picked.r)>1e-8||+$('propRoom').value!==roomOf(picked)){
-   const {candidate,error}=placeCandidate(picked,'prop',size,null,rests)
+  const changed=picked.type===g513&&JSON.stringify(pendingPose)!==JSON.stringify(picked.recline)
+  if(changed||rests!==picked.rests||!same(size,dimensions(picked))||Math.abs(wrapAngle(+$('propDegrees').value)/90-picked.r)>1e-8||+$('propRoom').value!==roomOf(picked)){
+   const {candidate,error}=placeCandidate(picked,'prop',size,null,rests,pendingPose)
    if(error){$('propError').textContent=error;return}
+   if((changed||rests!==picked.rests||products.get(picked.type)?.rise&&size[2]!==dimensions(picked)[2])&&
+     candidate.r===picked.r&&roomOf(picked)===roomOf(candidate)){
+    const issue=motionIssue(picked,picked,candidate,motionScene(picked))
+    if(issue){$('propError').textContent='运动途中'+issue+'，未应用。';return}
+   }
+   if(!candidate.recline)delete picked.recline
    Object.assign(picked,candidate);moveFurniture(picked,candidate)
    if(editing)followRoom(picked)
   }

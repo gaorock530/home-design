@@ -68,7 +68,8 @@ async function decodeFurniture(buffer,pack=null){
     ((tag===36||tag===38)&&uv?.length!==pos.length*2/3))throw Error('primitive')
   const color=(material.pbrMetallicRoughness.baseColorFactor||[1,1,1]).slice(0,3).map(v=>255*v**(1/2.2))
   const rest=name.endsWith('-Left')?1:name.endsWith('-Right')?2:0
-  return {pos,norm,index,uv,tag,color,contact,rest,type:pack?.[name.split('-')[0]],material:material.name}
+  const back=name.endsWith('-BackL')?1:name.endsWith('-BackR')?2:0
+  return {pos,norm,index,uv,tag,color,contact,rest,back,type:pack?.[name.split('-')[0]],material:material.name}
  })
  if(pack){
   const types=Object.values(pack)
