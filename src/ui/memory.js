@@ -2,6 +2,7 @@ function memoryControls(o){
  const row=$('poseMemory'),sofa=o?.type===g513
  row.hidden=!sofa&&!products.get(o?.type)?.rise
  row.replaceChildren()
+ presetControls(!row.hidden)
  if(row.hidden)return
  for(const i of [0,1]){
   const pose=picked.memories?.[i],name='记忆 '+(i+1)
@@ -31,19 +32,7 @@ function memoryControls(o){
    memoryControls(picked)
    $('motorInfo').textContent='已保存目标到'+name
   }
-  recall.onclick=()=>{
-   if(sofa){
-    const depth=$('sizeY'),p=motorFields.map(id=>+$(id).value)
-    depth.value=+(+depth.value*sofaSpan(pose).depth/sofaSpan(p).depth).toFixed(4)
-    pendingPose=pose.slice();pendingRests=restMask(pose)
-   }else{
-    const range=deskRange(picked.type,+$('sizeX').value)
-    if(!integer(pose,...range)){$('motorInfo').textContent='该记忆高度超出当前规格';return}
-    $('sizeZ').value=pose
-   }
-   $('propError').textContent=''
-   updateSample(true)
-  }
+  recall.onclick=()=>recallPose(pose)
   row.append(recall,save)
  }
 }
@@ -53,4 +42,18 @@ function canApplyMemory(o){
  return o.mat===picked.mat&&(o.tint||null)===(picked.tint||null)&&o.size[0]===w&&
   (o.type===g513?o.size[2]===h&&Math.abs(o.size[1]/sofaSpan(sofaPose(o)).depth-d/sofaSpan(sofaPose(picked)).depth)<1e-6:o.size[1]===d)&&
   +$('propRoom').value===roomOf(picked)&&wrapAngle(+$('propDegrees').value)===picked.r*90
+}
+function recallPose(pose){
+ const sofa=picked.type===g513
+ if(sofa){
+  const depth=$('sizeY'),p=motorFields.map(id=>+$(id).value)
+  depth.value=+(+depth.value*sofaSpan(pose).depth/sofaSpan(p).depth).toFixed(4)
+  pendingPose=pose.slice();pendingRests=restMask(pose)
+ }else{
+  const range=deskRange(picked.type,+$('sizeX').value)
+  if(!integer(pose,...range)){$('motorInfo').textContent='该记忆高度超出当前规格';return}
+  $('sizeZ').value=pose
+ }
+ $('propError').textContent=''
+ updateSample(true)
 }

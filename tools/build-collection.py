@@ -21,7 +21,10 @@ for name in ('Steel', 'Trim', 'Black', 'Cobalt', 'Slate'):
     m.materials[name].metallic = .65
     m.materials[name].roughness = .34
 m.materials['Glass'].roughness = .13
-m.materials['Nappa'].roughness = .43
+m.materials['Nappa'].roughness = .39
+m.materials['Slate'].metallic = .24
+m.materials['Slate'].roughness = .47
+m.materials['Steel'].metallic = .83
 
 
 def mesh(mat, points, faces, bevel=0):
@@ -46,8 +49,9 @@ def panel(mat, corners, z, thickness, bevel):
 def tube(mat, path, radius):
     curve = bpy.data.curves.new('Bend', 'CURVE')
     curve.dimensions = '3D'
-    curve.resolution_u = 5
-    curve.bevel_depth, curve.bevel_resolution = radius/1000, 2
+    # Thin piping and grill wires need fewer radial vertices than hoses.
+    curve.resolution_u = 3 if radius < 5 else 5
+    curve.bevel_depth, curve.bevel_resolution = radius/1000, 1 if radius < 5 else 2
     curve.use_fill_caps = True
     spline = curve.splines.new('BEZIER')
     spline.bezier_points.add(len(path)-1)
@@ -90,6 +94,14 @@ def desk(kind, w, d):
             box('Black', (x-210, y-78, 750), (216, 66, 2), 1)
             for a in range(4):
                 box('Trim', (x-285+a*50, y-78, 751), (36, 40, 2), 1)
+    # Finger recess in the cable tray and the two-stage cross beam.
+    for sign in (-1, 1):
+        box('Trim', (sign*w*.193, 0, 693), (18, 184, 62), 2)
+    box('Trim', (0, 150, 704), (w*.46, 5, 6), 1)
+    if wing:
+        box('Black', (0, y-73, 750), (w-58, 6, 1), 0)
+        for sign in (-1, 1):
+            box('Trim', (sign*780, 0, 609), (79, 52, 10), 2)
     # Under-edge diffuser and aluminium channel. I Chill has an optional task strip.
     box('Trim', (0, 80-d/2, 718), (w-430, 20, 12), 3)
     box('Light', (0, 69-d/2, 715), (w-450, 7, 7), 3)
@@ -156,6 +168,10 @@ def desk(kind, w, d):
                 box('Cobalt', (x, -31, 306), (65, 72, 516), 6)
                 for z in (86, 528):
                     box('Cobalt', (x, 25, z), (65, 75, 75), 5)
+    # Separate the display from the memory keys.
+    for i in range(4):
+        box('Trim', (w/2-194+i*15, 3-d/2, 710), (11, 3, 13), 0)
+        box('Keys', (w/2-194+i*15, 1-d/2, 710), (4, 1, 2), 0)
     complete((w, d, 750))
 
 
@@ -257,6 +273,11 @@ box('Black', (0, -292, 687), (570, 3, 4), .6)
 box('Steel', (0, -292, 95), (568, 2, 3), .5)
 for s in (-1, 1):
     box('Trim', (s*291, -292, 362), (3, 2, 502), .5)
+# Recessed handle returns and levelling foot grilles.
+for s in (-1, 1):
+    box('Black', (s*285, -277, 658), (8, 27, 40), 1)
+    for z in (22, 38, 54):
+        box('Trim', (s*247, -269, z), (57, 6, 4), 0)
 complete((598, 585, 775))
 
 m.prefix = 'Oven'
@@ -304,6 +325,16 @@ for z in (108, 146, 220):
     box('Steel', (-176, -256, z), (71, 4, 3), 1)
 post('Steel', (139, -260, 187), (139, -255, 187), 10, 10)
 box('Steel', (0, -260, 137), (395, 3, 3), 1)
+# Double glazing surround and the convection fan guard inside the door.
+for z in (86, 276):
+    box('Black', (0, -261, z), (432, 4, 7), 1)
+for s in (-1, 1):
+    box('Trim', (s*217, -260, 182), (3, 4, 184), 0)
+for i in range(-5, 6):
+    span = (62**2-(10*i)**2)**.5
+    box('Trim', (139+i*10, -259, 187), (1.8, 2, span*2), 0)
+for z in (405, 414):
+    box('Keys', (-1, -267, z), (2, 1, 2), 0)
 complete((595, 568, 454))
 
 
@@ -445,6 +476,9 @@ def sofa(count, wide, extended):
                        (x+s*164, 315, 288)], 4)
         box('Steel', (x+s*164, -184, 419), (7, 99, 42), 3)
         box('Black', (x+s*168, -184, 419), (4, 85, 30), 2)
+        # Upholstered outer arm pocket and the recessed switch cluster.
+        tube('Nappa', [(x+s*165, v, 186+67*(v/395)**2)
+                       for v in (-385, -261, -25, 215, 385)], 3)
         for b in (-21, 0, 21):
             box('Steel', (x+s*171, b-184, 419), (4, 11, 10), 1)
     for j in range(count):
@@ -461,6 +495,11 @@ def sofa(count, wide, extended):
         pillow((x, 316, 851), (seat-3, 320, 238), -.17)
         for side in (-1, 1):
             post('Trim', (x+seat*side*.32, 306, 691), (x+seat*side*.32, 295, 785), 10, 10)
+        # Headrest seam and curved lumbar piping move with each outer back.
+        tube('Nappa', [(x+u*seat, 163+44*u*u, 835-14*u*u)
+                       for u in (-.43, -.29, 0, .29, .43)], 2.2)
+        tube('Nappa', [(x+u*seat, 133+90*u*u, 703-14*u*u)
+                       for u in (-.44, -.31, 0, .31, .44)], 2.7)
         # Welt follows the moving headrest. The centre seats stay upright.
         tube('Nappa', [(x+u*seat, 194-31*cos(pi*u), 762+22*u*u)
                        for u in (-.45, -.36, -.21, 0, .21, .36, .45)], 3)

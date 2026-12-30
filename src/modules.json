@@ -43,6 +43,8 @@
     "ui/products",
     "ui/motor",
     "ui/memory",
+    "ui/presets",
+    "ui/travel",
     "ui/motor-gap",
     "layout/rooms",
     "layout/mounts",

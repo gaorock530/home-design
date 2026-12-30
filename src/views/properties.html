@@ -17,6 +17,16 @@
 <label id="liftControl" hidden>调节桌高 <output id="deskReadout"></output><input type="range" step="1" id="deskHeight" aria-label="桌高毫米"></label>
 </div>
 <div id="poseMemory" hidden></div>
+<details id="poseLibrary" hidden>
+<summary>自定义记忆与场景</summary>
+<div id="poseList"></div>
+<input id="poseName" maxlength="32" placeholder="输入名称，如晚间阅读" aria-label="记忆或场景名称">
+<div id="posePeers"></div>
+<div class="row"><button type="button" id="savePose">保存姿态</button><button type="button" id="saveLinked">保存联动场景</button></div>
+<small>保存当前目标和勾选家具已应用的姿态。同名覆盖。</small>
+</details>
+<small id="motorLimit" role="status" hidden></small>
+<button type="button" id="useSafe" hidden>应用安全位置</button>
 <small id="motorGap" hidden></small>
 <div id="motorStatus"><small id="motorInfo"></small><button type="button" id="stopMotor" hidden>停止</button></div>
 <div id="propStrip" hidden class="stripControls"></div>

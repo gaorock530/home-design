@@ -48,7 +48,10 @@ float directSun(vec3 pos,vec3 normal){
  float d=q.z-.00024;
  float beam=weather.y*glazing(pos,sunlight.xyz);
  if(beam<=0.||buildingHit(pos,sunlight.xyz).y>=0.)return 0.;
- if(inMotion)return beam*step(d,texture2D(sunDepth,q.xy).r);
+ if(inMotion){
+  vec2 tap=vec2(.48,.32)/2048.;
+  return .5*beam*(step(d,texture2D(sunDepth,q.xy-tap).r)+step(d,texture2D(sunDepth,q.xy+tap).r));
+ }
  // Estimate penumbra from the blocker distance in shadow space.
  float blocker=texture2D(sunDepth,q.xy).r;
  // Sample both sides of a shadow boundary so the transition width also
@@ -342,8 +345,11 @@ void main(){
   vec3 h=normalize(view+normalize(vec3(.35,-.65,.92)));
   float pores=inMotion?0.:grainAt(uv*.32)-.5;
   float sheen=pow(max(dot(n,h),0.),mix(17.,29.+pores*12.,fine));
+  vec3 r=reflect(-view,n);
+  float horizon=smoothstep(-.52,.42,r.z);
+  vec3 bounce=mix(gi.x*spill.rgb*vec3(1.,.78,.58),sky*vec3(.70,.85,1.),horizon);
+  rgb+=effects.z*(.014+.072*rim)*bounce*(.35+.65*abs(r.y));
   if(!inMotion){
-   vec3 r=reflect(-view,n);
    float window=band(r.z,.04,.62,.23)*max(0.,-r.y);
    float edge=band(r.z,.34,.54,.15)*max(0.,-r.y);
    float facingPane=band(r.x,-.65,.12,.24)*band(r.z,.08,.55,.19);
@@ -381,10 +387,10 @@ void main(){
   rgb+=effects.z*(.05+.14*rim)*panel*vec3(.9,.94,1.)*lux;
   rgb=rgb*(1.+fine*.037*brushed)+effects.z*(.045+.15*rim+.079*lobe)*lux*vec3(.87,.92,1.);
  }
- if(!inMotion&&m==44.){
+ if(m==44.){
   vec3 r=reflect(-view,n);
   float highlight=band(r.z,.08,.58,.18)*band(r.x,-.6,.14,.32);
-  rgb+=effects.z*(.025+.12*rim)*highlight*mix(lux,vec3(.88,.94,1.)*sky,.58);
+  rgb+=effects.z*(.029+.15*rim)*highlight*mix(lux,vec3(.88,.94,1.)*sky,.58);
  }
  if(!inMotion&&m==43.){
   float reflectedSky=smoothstep(-.4,.95,reflect(-view,n).z);

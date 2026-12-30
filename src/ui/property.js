@@ -181,6 +181,7 @@ $('propArrange').onclick=()=>{
 }
 $('propForm').onsubmit=e=>{
  e.preventDefault()
+ if(linkedMotion){$('motorInfo').textContent='请先停止场景联动';return}
  $('propResult').textContent=''
  if(typeof picked==='string'){
   const index=+$('propMaterial').value

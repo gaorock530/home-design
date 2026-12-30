@@ -116,6 +116,9 @@ function productPreview(el,o){
     geo.setIndex(new T.BufferAttribute(index,1))
     const material=new T.MeshStandardMaterial({map,vertexColors:true,side:T.DoubleSide,metalness:[34,39].includes(mat)?.42:.08,
      roughness:mat===33?.43:mat===47?.24:.39,emissive:mat===46?new T.Color(...color.map(v=>v/255)):0})
+    // The preview camera always frames the whole product. Reuse one
+    // enclosing sphere instead of scanning each moving part after every pose.
+    if(sofa||lifting)geo.boundingSphere=new T.Sphere(new T.Vector3(),Math.max(span,1800)*2)
     previewObject.add(new T.Mesh(geo,material))
    },lifting)
    // Avoid waiting on a second WebGL program in the first motor frame.
@@ -144,7 +147,6 @@ function productPreview(el,o){
      normal.setY(i,n[2]*970/h);normal.setZ(i,-n[1]*1030/d)
     }
     position.needsUpdate=normal.needsUpdate=true
-    g.boundingSphere=null
    }
    previewObject.pose=paint
   }
@@ -153,7 +155,6 @@ function productPreview(el,o){
     const attr=g.attributes.position
     g.userData.height.forEach((z,i)=>attr.setY(i,scaledZ(o,z,0)-h/2))
     attr.needsUpdate=true
-    g.boundingSphere=null
    }
    previewObject.height=h
   }

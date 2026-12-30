@@ -58,8 +58,21 @@ function writeMotor(ranges,o,geo){
  const [w,d,h]=dimensions(o),[sx,sy,sz]=scaleFactors(o)
  const {position:pos,normal,norm}=geo.attributes,dir=normal||norm
  const yaw=o.r*Math.PI/2,c=Math.cos(yaw),s=Math.sin(yaw),p=[],n=[]
+ // The sofa's origin shifts with the envelope. Only skip channels when
+ // the physical frame, scale and mounting height are unchanged.
+ const pose=rig&&sofaPose(o),prev=ranges.lastPose
+ if(rig){
+  const span=sofaSpan(pose),scale=d/span.depth
+  const frame=[o.x-s*span.offset*scale,o.y+c*span.offset*scale,o.r,w,scale,h]
+  const stable=ranges.frame?.every((v,i)=>Math.abs(v-frame[i])<1e-6)
+  ranges.frame=frame
+  ranges.lastPose=pose.slice()
+  if(!stable)ranges.changed=null
+  else ranges.changed=pose.map((v,i)=>v!==prev[i])
+ }
  let begin=Infinity,end=-1
  for(const {part,slots,dz} of ranges){
+  if(rig&&ranges.changed&&!ranges.changed[part.back?part.back+1:part.rest-1])continue
   const joint=rig&&rig(part)
   for(let i=0,j=0;j<part.pos.length;i++,j+=3){
    const slot=typeof slots==='number'?slots+i:slots[i].slot
@@ -74,7 +87,7 @@ function writeMotor(ranges,o,geo){
    dir.setXYZ(slot,(c*nx-s*ny)/len,(s*nx+c*ny)/len,nz/len)
   }
  }
- if(end<0)return false
+ if(end<0)return !!rig
  // Walk uses one interleaved buffer. Upload just the selected item's span.
  if(pos.data){
   const packed=pos.data

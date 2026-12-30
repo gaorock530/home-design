@@ -1,6 +1,6 @@
 // Motor motion is a draft. The property submit path rechecks the entire sweep
 // even if Apply is clicked before the first animation frame or motion is reduced.
-let motorFrame=0,motorSample,sceneMotor
+let linkedMotion=null,motorFrame=0,motorSample,sceneMotor
 function restoreMotor(){
  if(!sceneMotor)return
  const {view,owner}=sceneMotor
@@ -9,6 +9,15 @@ function restoreMotor(){
 }
 const motorFields=['legL','legR','backL','backR']
 function cancelMotor(){
+ if(linkedMotion){
+  const {view,paths}=linkedMotion
+  linkedMotion=null
+  $('stopMotor').textContent='停止'
+  $('propApply').disabled=false
+  if(view&&view===(active?gpu:plate))for(const {host} of paths)if(items.includes(host))view.pose(host,host)
+ }
+ $('motorLimit').hidden=$('useSafe').hidden=true
+ $('useSafe').onclick=null
  showMotorGap(null)
  restoreMotor()
  cancelAnimationFrame(motorFrame)
@@ -17,6 +26,12 @@ function cancelMotor(){
  $('stopMotor').hidden=true
 }
 properties.addEventListener('close',cancelMotor)
+properties.addEventListener('input',e=>{
+ if(linkedMotion&&!e.target.closest('#poseLibrary')){
+  cancelMotor()
+  productPreview(selectedView,picked)
+ }
+},true)
 function motionPose(host,target,pose){
  const scale=target.size[1]/sofaSpan(sofaPose(target)).depth
  const v={...target,recline:pose,rests:restMask(pose),size:target.size.slice()}
@@ -58,13 +73,14 @@ function motionIssue(host,from,to,scene){
    volumes.push(raised)
   }
  }
+ scene.sweep=volumes
  for(const box of volumes){
   if(box[6]>2800.001){
    const at=[(box[1]+box[4])/2,(box[2]+box[5])/2,2800]
    scene.hit={from:at,to:at,gap:0,label:'顶面',blocked:true}
    return '超过层高'
   }
-  const hit=obs.find(b=>collides(box,b))
+  const hit=(scene.candidates||obs).find(b=>collides(box,b))
   if(hit){
    scene.hit=contactMark(box,hit)
    return '碰到'+obstacleName(hit)
@@ -78,79 +94,102 @@ function deskDuration(o,travel){
  return Math.abs(travel)*100/speed
 }
 function motorPreview(o,recall){
- const sofa=o.type===g513,info=$('motorInfo')
- if(!sofa&&!products.get(o.type).rise)return productPreview(selectedView,o)
+ if(o.type!==g513&&!products.get(o.type).rise)return productPreview(selectedView,o)
+ if(linkedMotion)cancelMotor()
+ drive([{host:picked,target:o}],recall)
+}
+function drive(targets,recall,name=''){
  cancelAnimationFrame(motorFrame)
- const start=motorSample||picked
- const a=sofa?sofaPose(start):[dimensions(start)[2]]
- const b=sofa?sofaPose(o):[o.size[2]]
- const delta=b.map((v,i)=>v-a[i])
- const duration=sofa?Math.max(...delta.map((v,i)=>Math.abs(v)*(i<2?17:21))):deskDuration(o,delta[0])
- const scene=motionScene(picked)
- const clearance=sofa?sofaClearances(picked,o,scene,delta):deskClearances(picked,o,scene,delta[0]>=0)
- const owner=picked
- let previewTime=-Infinity
- const changed=sofa?sofaPose(picked).some((v,i)=>v!==b[i]):dimensions(picked)[2]!==b[0]
+ const info=$('motorInfo'),limit=$('motorLimit'),apply=$('useSafe'),owner=picked
+ apply.hidden=limit.hidden=true;apply.onclick=null
+ const paths=targets.map(({host,target})=>motorPath(host,target,name?host:motorSample||host))
+ const o=targets[0].target,sofa=owner.type===g513
+ const moving=paths.some(p=>p.a.some((v,i)=>v!==p.b[i]))
+ const hit=moving&&travelLimit(paths)
+ if(!moving)for(const p of paths){p.end=p.at(1);p.delta=p.a.map(()=>0);p.sample=()=>p.end}
+ const duration=Math.max(...paths.map(({host,end,delta})=>host.type===g513?
+  Math.max(...delta.map((v,i)=>Math.abs(v)*(i<2?17:21))):deskDuration(end,delta[0])))
+ const view=active?gpu:mode!==1&&plate
+ if(name){
+  linkedMotion={view,paths}
+  $('stopMotor').textContent='取消联动'
+  $('propApply').disabled=true
+ }
+ if(moving||name){
+  limit.hidden=false
+  limit.textContent='预检 · '+(hit?'安全上限':'可达')+' · '+paths.map(p=>
+   (name?'#'+(items.indexOf(p.host)+1)+' ':'')+poseLabel(poseValue(p.end))).join('，')
+ }
+ const measures=paths.map(({host,end,scene,delta})=>host.type===g513?
+   sofaClearances(host,end,scene,delta):deskClearances(host,end,scene,delta[0]>=0))
  const first=performance.now()
- let previous=first,elapsed=0
+ let previous=first,elapsed=0,previewTime=-Infinity,from=paths.map(p=>p.start)
  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches
- const last=()=>{motorFrame=0;$('stopMotor').hidden=true}
+ function last(){motorFrame=0;$('stopMotor').hidden=true}
+ function finishScene(){
+  if(!linkedMotion||picked!==owner||!properties.open)return
+  for(const p of paths)p.scene=motionScene(p.host)
+  const blocked=travelIssue(paths,paths.map(p=>p.host),paths.map(p=>p.end))
+  if(blocked){cancelMotor();info.textContent='已停止 · '+blocked.issue;return}
+  commitScene(paths,name)
+ }
  function tick(now){
   if(picked!==owner||!properties.open&&now>first)return cancelMotor()
-  // Limit catch-up after a hidden tab or a slow initial shader compilation.
   elapsed+=clamp(now-previous,0,75)
   previous=Math.max(now,previous)
   const t=!duration||reduce?1:Math.min(1,elapsed/duration)
-  const f=t*t*(3-2*t)
-  const pos=a.map((v,i)=>t===1?b[i]:v+f*delta[i])
-  const at=values=>sofa?motionPose(picked,o,values):{...o,size:[o.size[0],o.size[1],values[0]]}
-  const next=at(pos),from=motorSample||start
-  let issue=duration&&motionIssue(picked,from,next,scene)
-  if(issue){
-   // Refine the first contact even when reduced motion skips the whole stroke.
-   const initial=sofa?sofaPose(from):[dimensions(from)[2]]
-   let lo=0,hi=1
-   for(let i=0;i<12;i++){
-    const mid=(lo+hi)/2
-    const probe=at(initial.map((x,j)=>x+mid*(pos[j]-x)))
-    const error=motionIssue(picked,from,probe,scene)
-    if(error){hi=mid;issue=error}
-    else lo=mid
-   }
-   showMotorGap(scene.hit)
-   if(active)invalidate();else draw()
-   last();info.textContent='已停止 · '+issue+'，请回调或移动障碍物'
+  const frames=paths.map(p=>p.sample(t*t*(3-2*t))),next=frames[0]
+  const blocked=duration&&travelIssue(paths,from,frames)
+  if(blocked){
+   last();showMotorGap(blocked.mark);info.textContent='已停止 · '+blocked.issue
+   if(name)$('stopMotor').hidden=false
    return
   }
-  showMotorGap(clearance(next))
-  const view=active?gpu:mode!==1&&plate
-  if((duration||changed)&&!editing&&view&&dimensions(picked)[0]===next.size[0]&&
-    (sofa||dimensions(picked)[1]===next.size[1])){
-   if(active)settle=now+120
-   if(view.pose(picked,next,t<1))sceneMotor={view,owner:picked}
-  }else if(!duration&&sceneMotor)restoreMotor()
+  from=frames
+  let nearest
+  for(const [i,p] of paths.entries()){
+   const mark=measures[i](frames[i])
+   if(mark&&(!nearest||mark.gap<nearest.gap))nearest=mark
+   const [w,d]=dimensions(p.host)
+   if((moving||name)&&(!editing||name)&&view&&w===frames[i].size[0]&&
+     (p.host.type===g513||d===frames[i].size[1])){
+    if(active)settle=now+120
+    if(view.pose(p.host,frames[i],t<1)&&!name)sceneMotor={view,owner}
+   }
+  }
+  showMotorGap(t===1&&hit?hit.mark:nearest)
   motorSample=next
-  if(!sceneMotor&&duration){if(active)invalidate();else draw()}
-  // Keep the 3D scene at display cadence. Throttle the smaller duplicate preview.
-  if(t===1||now-previewTime>=(sceneMotor?64:32)){
-   previewTime=now
-   productPreview(selectedView,next)
+  if(!sceneMotor&&(duration||hit)){if(active)invalidate();else draw()}
+  if(t===1||now-previewTime>=(sceneMotor||name?64:32)){
+   previewTime=now;productPreview(selectedView,next)
   }
   if(t===1){
-   last();info.textContent=duration?'预览完成 · 点应用修改保存':''
+   last()
+   if(hit){
+    info.textContent='已停止 · '+(name?pieceName(hit.host)+' ':'')+hit.issue
+    apply.hidden=!duration
+    apply.onclick=name?finishScene:()=>recallPose(poseValue(paths[0].end))
+    if(name)$('stopMotor').hidden=false
+    $('motorStatus').scrollIntoView({block:'nearest'})
+    return
+   }
+   if(name)return finishScene()
+   info.textContent=duration?'预览完成 · 点应用修改保存':''
    if(recall){
     if(canApplyMemory(o))$('propForm').requestSubmit()
     else info.textContent='已调到记忆姿态 · 其他修改需一起应用'
    }
   }else{
-   info.textContent=sofa?'电机运行 · '+Math.round(100*t)+'%':'升降演示 10× · '+Math.round(pos[0])+' mm'
+   info.textContent=(name?'场景联动':sofa?'电机运行':'升降演示 10×')+' · '+(sofa||name?Math.round(100*t)+'%':Math.round(next.size[2])+' mm')
    $('stopMotor').hidden=false
    motorFrame=requestAnimationFrame(tick)
   }
  }
  tick(first)
+ if(name&&motorFrame)$('motorStatus').scrollIntoView({block:'nearest'})
 }
 $('stopMotor').onclick=()=>{
+ if(linkedMotion){cancelMotor();loadProperty();$('motorInfo').textContent='已取消联动';return}
  if(!motorSample)return
  const sample=motorSample
  cancelMotor()

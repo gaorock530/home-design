@@ -167,6 +167,7 @@ function addPiece(type,src){
  if(!src)Object.assign(o,catalogOptions(type))
  if(src?.rests!=null)o.rests=src.rests
  if(src?.recline)o.recline=src.recline.slice()
+ if(src?.presets?.some(p=>!p.linked))o.presets=structuredClone(src.presets.filter(p=>!p.linked))
  if(src?.memories)o.memories=structuredClone(src.memories)
  if(src?.strip!=null)o.strip=src.strip
  const paired=!src&&type===studyDesk&&$('withChair').checked

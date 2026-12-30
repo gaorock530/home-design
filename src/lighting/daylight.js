@@ -104,7 +104,14 @@ function showHour(hour){
 }
 let lightKey,lightBasis,sun
 
-const roomGrid=Int16Array.from({length:300*230},(_,k)=>getRoom((k%300)*50-500,Math.floor(k/300)*50-500))
+// Fill room spans in reverse order so shared edges keep getRoom's first match.
+const roomGrid=new Int16Array(300*230).fill(-1)
+for(let i=rooms.length-1;i>=0;i--){
+ const [,x,y,,u,v]=rooms[i]
+ const left=Math.max(0,Math.ceil((x+500)/50)),right=Math.min(300,Math.floor((u+500)/50)+1)
+ for(let j=Math.max(0,Math.ceil((y+500)/50));j<230&&j*50-500<=v;j++)
+  roomGrid.fill(i,j*300+left,j*300+right)
+}
 // Each 100 mm cell records the fraction of the vertical span open to diffuse light.
 // This cache deliberately has no CAD room boundaries. A removed wall joins the two sides.
 let permeability,topologyKey

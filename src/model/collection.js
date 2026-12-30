@@ -79,11 +79,27 @@ function pieceParts(o,k){
  return parts
 }
 
+function validPresetValue(o,v){
+ const range=products.get(o.type)?.rise
+ return range?integer(v,...range):o.type===g513&&Array.isArray(v)&&v.length===4&&v.every(x=>integer(x,0,100))
+}
+function validPresets(o){
+ if(o.presets===undefined)return true
+ const names=new Set()
+ return Array.isArray(o.presets)&&o.presets.length<=32&&o.presets.every(p=>{
+  if(!p||typeof p.name!=='string'||!p.name||p.name.length>32||p.name.trim()!==p.name||
+    typeof p.linked!=='boolean'||!validPresetValue(o,p.value))return false
+  const key=p.linked+':'+p.name
+  if(names.has(key))return false
+  names.add(key)
+  return true
+ })
+}
 // Two optional slots on each instance. Store only the actuator coordinates.
 function validMemories(o){
  const slots=o.memories
  if(slots===undefined)return true
  const range=products.get(o.type)?.rise
  return (o.type===g513||!!range)&&Array.isArray(slots)&&slots.length===2&&slots.every(v=>
-  v===null||(range?integer(v,...range):Array.isArray(v)&&v.length===4&&v.every(x=>integer(x,0,100))))
+  v===null||validPresetValue(o,v))
 }

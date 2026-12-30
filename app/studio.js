@@ -706,7 +706,7 @@ function validLinks(plan){
  return true
 }
 function validItems(list){
- return Array.isArray(list)&&list.length<=200&&list.every(o=>o&&kit.has(o.type)&&validRecline(o)&&validMemories(o)&&(o.rests===undefined||o.type===g513&&integer(o.rests,0,3))&&(o.strip===undefined||hasStrip(o)&&integer(o.strip,0,100))&&validMount(o.mount)&&
+ return Array.isArray(list)&&list.length<=200&&list.every(o=>o&&kit.has(o.type)&&validRecline(o)&&validMemories(o)&&validPresets(o)&&(o.rests===undefined||o.type===g513&&integer(o.rests,0,3))&&(o.strip===undefined||hasStrip(o)&&integer(o.strip,0,100))&&validMount(o.mount)&&
   Number.isFinite(o.x)&&Number.isFinite(o.y)&&getRoom(o.x,o.y)>=0&&
   (o.lift===undefined||Number.isFinite(o.lift)&&o.lift>=0&&o.lift<=1550)&&(o.decor===undefined||validOverrides(o.decor))&&(o.size===undefined||validSize(o.size))&&Number.isFinite(o.r)&&o.r>=0&&o.r<4&&integer(o.mat,0,5)&&(o.tint==null||colorCode(o.tint)))
 }
@@ -727,7 +727,7 @@ function restorePlan(p,keepView=false){
  fineSofa=!!p.fineSofa;fineSet=!!p.fineSet;fineRoom=!!p.fineRoom
  measurements=readMeasures(p.measurements);syncMeasures()
  surfaces={...p.surfaces};swings=p.swings||{};clearance=p.clearance??800;probe=p.probe??null
- pref=p.materials;items=p.items.map(({type,x,y,r,mat,tint,size,decor,lift,mount,group,inside,strip,rests,recline,memories})=>({type,x,y,r,mat,tint:tint??null,...(rests==null?{}:{rests}),...(recline?{recline:recline.slice()}:{}),...(memories?{memories:structuredClone(memories)}:{}),...(strip==null?{}:{strip}),...(group?{group}:{}),...(inside?{inside:[...inside]}:{}),...(mount?{mount:{...mount}}:{}),...(lift?{lift}:{}),...(decor?{decor:structuredClone(decor)}:{}),...(size?{size}:{})}))
+ pref=p.materials;items=p.items.map(({type,x,y,r,mat,tint,size,decor,lift,mount,group,inside,strip,rests,recline,memories,presets})=>({type,x,y,r,mat,tint:tint??null,...(rests==null?{}:{rests}),...(recline?{recline:recline.slice()}:{}),...(presets?{presets:structuredClone(presets)}:{}),...(memories?{memories:structuredClone(memories)}:{}),...(strip==null?{}:{strip}),...(group?{group}:{}),...(inside?{inside:[...inside]}:{}),...(mount?{mount:{...mount}}:{}),...(lift?{lift}:{}),...(decor?{decor:structuredClone(decor)}:{}),...(size?{size}:{})}))
  people.forEach((q,i)=>{[q[2],q[3]]=p.people[i]})
  for(let id of toggles)$(id).checked=p.visible[id]
  $('stylepick').selectedIndex=p.theme;$('scene').selectedIndex=p.scene;$('power').value=p.power
@@ -1091,13 +1091,29 @@ function pieceParts(o,k){
  return parts
 }
 
+function validPresetValue(o,v){
+ const range=products.get(o.type)?.rise
+ return range?integer(v,...range):o.type===g513&&Array.isArray(v)&&v.length===4&&v.every(x=>integer(x,0,100))
+}
+function validPresets(o){
+ if(o.presets===undefined)return true
+ const names=new Set()
+ return Array.isArray(o.presets)&&o.presets.length<=32&&o.presets.every(p=>{
+  if(!p||typeof p.name!=='string'||!p.name||p.name.length>32||p.name.trim()!==p.name||
+    typeof p.linked!=='boolean'||!validPresetValue(o,p.value))return false
+  const key=p.linked+':'+p.name
+  if(names.has(key))return false
+  names.add(key)
+  return true
+ })
+}
 // Two optional slots on each instance. Store only the actuator coordinates.
 function validMemories(o){
  const slots=o.memories
  if(slots===undefined)return true
  const range=products.get(o.type)?.rise
  return (o.type===g513||!!range)&&Array.isArray(slots)&&slots.length===2&&slots.every(v=>
-  v===null||(range?integer(v,...range):Array.isArray(v)&&v.length===4&&v.every(x=>integer(x,0,100))))
+  v===null||validPresetValue(o,v))
 }
 
 ;
@@ -1667,7 +1683,14 @@ function showHour(hour){
 }
 let lightKey,lightBasis,sun
 
-const roomGrid=Int16Array.from({length:300*230},(_,k)=>getRoom((k%300)*50-500,Math.floor(k/300)*50-500))
+// Fill room spans in reverse order so shared edges keep getRoom's first match.
+const roomGrid=new Int16Array(300*230).fill(-1)
+for(let i=rooms.length-1;i>=0;i--){
+ const [,x,y,,u,v]=rooms[i]
+ const left=Math.max(0,Math.ceil((x+500)/50)),right=Math.min(300,Math.floor((u+500)/50)+1)
+ for(let j=Math.max(0,Math.ceil((y+500)/50));j<230&&j*50-500<=v;j++)
+  roomGrid.fill(i,j*300+left,j*300+right)
+}
 // Each 100 mm cell records the fraction of the vertical span open to diffuse light.
 // This cache deliberately has no CAD room boundaries. A removed wall joins the two sides.
 let permeability,topologyKey
@@ -3584,8 +3607,21 @@ function writeMotor(ranges,o,geo){
  const [w,d,h]=dimensions(o),[sx,sy,sz]=scaleFactors(o)
  const {position:pos,normal,norm}=geo.attributes,dir=normal||norm
  const yaw=o.r*Math.PI/2,c=Math.cos(yaw),s=Math.sin(yaw),p=[],n=[]
+ // The sofa's origin shifts with the envelope. Only skip channels when
+ // the physical frame, scale and mounting height are unchanged.
+ const pose=rig&&sofaPose(o),prev=ranges.lastPose
+ if(rig){
+  const span=sofaSpan(pose),scale=d/span.depth
+  const frame=[o.x-s*span.offset*scale,o.y+c*span.offset*scale,o.r,w,scale,h]
+  const stable=ranges.frame?.every((v,i)=>Math.abs(v-frame[i])<1e-6)
+  ranges.frame=frame
+  ranges.lastPose=pose.slice()
+  if(!stable)ranges.changed=null
+  else ranges.changed=pose.map((v,i)=>v!==prev[i])
+ }
  let begin=Infinity,end=-1
  for(const {part,slots,dz} of ranges){
+  if(rig&&ranges.changed&&!ranges.changed[part.back?part.back+1:part.rest-1])continue
   const joint=rig&&rig(part)
   for(let i=0,j=0;j<part.pos.length;i++,j+=3){
    const slot=typeof slots==='number'?slots+i:slots[i].slot
@@ -3600,7 +3636,7 @@ function writeMotor(ranges,o,geo){
    dir.setXYZ(slot,(c*nx-s*ny)/len,(s*nx+c*ny)/len,nz/len)
   }
  }
- if(end<0)return false
+ if(end<0)return !!rig
  // Walk uses one interleaved buffer. Upload just the selected item's span.
  if(pos.data){
   const packed=pos.data
@@ -3675,6 +3711,9 @@ if(models.has('餐椅1')){
 if(detailed&&sofaAsset)models.set('沙发',sofaAsset.parts)
 return models
 }
+// GLB occlusion is normalized unsigned short. Share the transfer curve
+// across instances and preview rebuilds without retaining additional meshes.
+const contactGamma=new Float32Array(65536)
 function modelParts(models,colors,type,parts,o,decor,emit){
  const lamp=!o,k=decor?{x:0,y:0,z:0}:lamp?{x:8550,y:7520,z:1810}:kit.get(o.type)
  const base=type===vanity?299:type==='床头灯'?480:k.z
@@ -3712,7 +3751,8 @@ function modelParts(models,colors,type,parts,o,decor,emit){
    }
    if(type===vanity&&bowls.has(width)&&part.material==='Porcelain'&&Math.abs(p[0]-k.x)<320)
     p[0]=k.x+(p[0]-k.x)*bowls.get(width)*910/(570*width)
-   p.occlusion=Math.pow(contact[i*2]/65535,1/2.2)
+   const raw=contact[i*2]
+   p.occlusion=contactGamma[raw]||=Math.pow(raw/65535,1/2.2)
    // Rib vertices at both ends sit inside the frame. Interpolating their
    // unbounded contact darkening across the whole exposed span hides the slots.
    if(type===studyChair&&part.material==='Putty')p.occlusion=.72+.28*p.occlusion
@@ -3867,6 +3907,9 @@ function productPreview(el,o){
     geo.setIndex(new T.BufferAttribute(index,1))
     const material=new T.MeshStandardMaterial({map,vertexColors:true,side:T.DoubleSide,metalness:[34,39].includes(mat)?.42:.08,
      roughness:mat===33?.43:mat===47?.24:.39,emissive:mat===46?new T.Color(...color.map(v=>v/255)):0})
+    // The preview camera always frames the whole product. Reuse one
+    // enclosing sphere instead of scanning each moving part after every pose.
+    if(sofa||lifting)geo.boundingSphere=new T.Sphere(new T.Vector3(),Math.max(span,1800)*2)
     previewObject.add(new T.Mesh(geo,material))
    },lifting)
    // Avoid waiting on a second WebGL program in the first motor frame.
@@ -3895,7 +3938,6 @@ function productPreview(el,o){
      normal.setY(i,n[2]*970/h);normal.setZ(i,-n[1]*1030/d)
     }
     position.needsUpdate=normal.needsUpdate=true
-    g.boundingSphere=null
    }
    previewObject.pose=paint
   }
@@ -3904,7 +3946,6 @@ function productPreview(el,o){
     const attr=g.attributes.position
     g.userData.height.forEach((z,i)=>attr.setY(i,scaledZ(o,z,0)-h/2))
     attr.needsUpdate=true
-    g.boundingSphere=null
    }
    previewObject.height=h
   }
@@ -4064,7 +4105,7 @@ function createPlate(canvas,gl){
    const tint=new T.Color().setRGB(...color.map(v=>v/255),T.SRGBColorSpace)
    for(const v of points){
     const ao=v.occlusion??1
-    xyz.push(...v);norm.push(...v.normal);style.push(texture,pitch,pitchY,rough)
+    xyz.push(v[0],v[1],v[2]);norm.push(v.normal[0],v.normal[1],v.normal[2]);style.push(texture,pitch,pitchY,rough)
     tints.push(tint.r*ao,tint.g*ao,tint.b*ao)
    }
    for(const n of index)indices.push(start+n)
@@ -4143,6 +4184,9 @@ function createPlate(canvas,gl){
   g.setIndex(indices)
   if(solid){world.remove(solid);solid.geometry.dispose()}
   solid=new T.Mesh(g,surface)
+  // One mesh contains the whole floor. Its static bounds also enclose
+  // moving furniture, so no full vertex scan on initial draw or picking.
+  g.boundingSphere=new T.Sphere(new T.Vector3(6900,5150,1200),16000)
   solid.castShadow=solid.receiveShadow=true
   world.add(solid)
   picks=ranges
@@ -5465,6 +5509,7 @@ $('propArrange').onclick=()=>{
 }
 $('propForm').onsubmit=e=>{
  e.preventDefault()
+ if(linkedMotion){$('motorInfo').textContent='请先停止场景联动';return}
  $('propResult').textContent=''
  if(typeof picked==='string'){
   const index=+$('propMaterial').value
@@ -5639,7 +5684,7 @@ for(const id of ['sizeX','sizeY','sizeZ','propColor','propMaterial']){
 /* src/ui/motor.js */
 // Motor motion is a draft. The property submit path rechecks the entire sweep
 // even if Apply is clicked before the first animation frame or motion is reduced.
-let motorFrame=0,motorSample,sceneMotor
+let linkedMotion=null,motorFrame=0,motorSample,sceneMotor
 function restoreMotor(){
  if(!sceneMotor)return
  const {view,owner}=sceneMotor
@@ -5648,6 +5693,15 @@ function restoreMotor(){
 }
 const motorFields=['legL','legR','backL','backR']
 function cancelMotor(){
+ if(linkedMotion){
+  const {view,paths}=linkedMotion
+  linkedMotion=null
+  $('stopMotor').textContent='停止'
+  $('propApply').disabled=false
+  if(view&&view===(active?gpu:plate))for(const {host} of paths)if(items.includes(host))view.pose(host,host)
+ }
+ $('motorLimit').hidden=$('useSafe').hidden=true
+ $('useSafe').onclick=null
  showMotorGap(null)
  restoreMotor()
  cancelAnimationFrame(motorFrame)
@@ -5656,6 +5710,12 @@ function cancelMotor(){
  $('stopMotor').hidden=true
 }
 properties.addEventListener('close',cancelMotor)
+properties.addEventListener('input',e=>{
+ if(linkedMotion&&!e.target.closest('#poseLibrary')){
+  cancelMotor()
+  productPreview(selectedView,picked)
+ }
+},true)
 function motionPose(host,target,pose){
  const scale=target.size[1]/sofaSpan(sofaPose(target)).depth
  const v={...target,recline:pose,rests:restMask(pose),size:target.size.slice()}
@@ -5697,13 +5757,14 @@ function motionIssue(host,from,to,scene){
    volumes.push(raised)
   }
  }
+ scene.sweep=volumes
  for(const box of volumes){
   if(box[6]>2800.001){
    const at=[(box[1]+box[4])/2,(box[2]+box[5])/2,2800]
    scene.hit={from:at,to:at,gap:0,label:'顶面',blocked:true}
    return '超过层高'
   }
-  const hit=obs.find(b=>collides(box,b))
+  const hit=(scene.candidates||obs).find(b=>collides(box,b))
   if(hit){
    scene.hit=contactMark(box,hit)
    return '碰到'+obstacleName(hit)
@@ -5717,79 +5778,102 @@ function deskDuration(o,travel){
  return Math.abs(travel)*100/speed
 }
 function motorPreview(o,recall){
- const sofa=o.type===g513,info=$('motorInfo')
- if(!sofa&&!products.get(o.type).rise)return productPreview(selectedView,o)
+ if(o.type!==g513&&!products.get(o.type).rise)return productPreview(selectedView,o)
+ if(linkedMotion)cancelMotor()
+ drive([{host:picked,target:o}],recall)
+}
+function drive(targets,recall,name=''){
  cancelAnimationFrame(motorFrame)
- const start=motorSample||picked
- const a=sofa?sofaPose(start):[dimensions(start)[2]]
- const b=sofa?sofaPose(o):[o.size[2]]
- const delta=b.map((v,i)=>v-a[i])
- const duration=sofa?Math.max(...delta.map((v,i)=>Math.abs(v)*(i<2?17:21))):deskDuration(o,delta[0])
- const scene=motionScene(picked)
- const clearance=sofa?sofaClearances(picked,o,scene,delta):deskClearances(picked,o,scene,delta[0]>=0)
- const owner=picked
- let previewTime=-Infinity
- const changed=sofa?sofaPose(picked).some((v,i)=>v!==b[i]):dimensions(picked)[2]!==b[0]
+ const info=$('motorInfo'),limit=$('motorLimit'),apply=$('useSafe'),owner=picked
+ apply.hidden=limit.hidden=true;apply.onclick=null
+ const paths=targets.map(({host,target})=>motorPath(host,target,name?host:motorSample||host))
+ const o=targets[0].target,sofa=owner.type===g513
+ const moving=paths.some(p=>p.a.some((v,i)=>v!==p.b[i]))
+ const hit=moving&&travelLimit(paths)
+ if(!moving)for(const p of paths){p.end=p.at(1);p.delta=p.a.map(()=>0);p.sample=()=>p.end}
+ const duration=Math.max(...paths.map(({host,end,delta})=>host.type===g513?
+  Math.max(...delta.map((v,i)=>Math.abs(v)*(i<2?17:21))):deskDuration(end,delta[0])))
+ const view=active?gpu:mode!==1&&plate
+ if(name){
+  linkedMotion={view,paths}
+  $('stopMotor').textContent='取消联动'
+  $('propApply').disabled=true
+ }
+ if(moving||name){
+  limit.hidden=false
+  limit.textContent='预检 · '+(hit?'安全上限':'可达')+' · '+paths.map(p=>
+   (name?'#'+(items.indexOf(p.host)+1)+' ':'')+poseLabel(poseValue(p.end))).join('，')
+ }
+ const measures=paths.map(({host,end,scene,delta})=>host.type===g513?
+   sofaClearances(host,end,scene,delta):deskClearances(host,end,scene,delta[0]>=0))
  const first=performance.now()
- let previous=first,elapsed=0
+ let previous=first,elapsed=0,previewTime=-Infinity,from=paths.map(p=>p.start)
  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches
- const last=()=>{motorFrame=0;$('stopMotor').hidden=true}
+ function last(){motorFrame=0;$('stopMotor').hidden=true}
+ function finishScene(){
+  if(!linkedMotion||picked!==owner||!properties.open)return
+  for(const p of paths)p.scene=motionScene(p.host)
+  const blocked=travelIssue(paths,paths.map(p=>p.host),paths.map(p=>p.end))
+  if(blocked){cancelMotor();info.textContent='已停止 · '+blocked.issue;return}
+  commitScene(paths,name)
+ }
  function tick(now){
   if(picked!==owner||!properties.open&&now>first)return cancelMotor()
-  // Limit catch-up after a hidden tab or a slow initial shader compilation.
   elapsed+=clamp(now-previous,0,75)
   previous=Math.max(now,previous)
   const t=!duration||reduce?1:Math.min(1,elapsed/duration)
-  const f=t*t*(3-2*t)
-  const pos=a.map((v,i)=>t===1?b[i]:v+f*delta[i])
-  const at=values=>sofa?motionPose(picked,o,values):{...o,size:[o.size[0],o.size[1],values[0]]}
-  const next=at(pos),from=motorSample||start
-  let issue=duration&&motionIssue(picked,from,next,scene)
-  if(issue){
-   // Refine the first contact even when reduced motion skips the whole stroke.
-   const initial=sofa?sofaPose(from):[dimensions(from)[2]]
-   let lo=0,hi=1
-   for(let i=0;i<12;i++){
-    const mid=(lo+hi)/2
-    const probe=at(initial.map((x,j)=>x+mid*(pos[j]-x)))
-    const error=motionIssue(picked,from,probe,scene)
-    if(error){hi=mid;issue=error}
-    else lo=mid
-   }
-   showMotorGap(scene.hit)
-   if(active)invalidate();else draw()
-   last();info.textContent='已停止 · '+issue+'，请回调或移动障碍物'
+  const frames=paths.map(p=>p.sample(t*t*(3-2*t))),next=frames[0]
+  const blocked=duration&&travelIssue(paths,from,frames)
+  if(blocked){
+   last();showMotorGap(blocked.mark);info.textContent='已停止 · '+blocked.issue
+   if(name)$('stopMotor').hidden=false
    return
   }
-  showMotorGap(clearance(next))
-  const view=active?gpu:mode!==1&&plate
-  if((duration||changed)&&!editing&&view&&dimensions(picked)[0]===next.size[0]&&
-    (sofa||dimensions(picked)[1]===next.size[1])){
-   if(active)settle=now+120
-   if(view.pose(picked,next,t<1))sceneMotor={view,owner:picked}
-  }else if(!duration&&sceneMotor)restoreMotor()
+  from=frames
+  let nearest
+  for(const [i,p] of paths.entries()){
+   const mark=measures[i](frames[i])
+   if(mark&&(!nearest||mark.gap<nearest.gap))nearest=mark
+   const [w,d]=dimensions(p.host)
+   if((moving||name)&&(!editing||name)&&view&&w===frames[i].size[0]&&
+     (p.host.type===g513||d===frames[i].size[1])){
+    if(active)settle=now+120
+    if(view.pose(p.host,frames[i],t<1)&&!name)sceneMotor={view,owner}
+   }
+  }
+  showMotorGap(t===1&&hit?hit.mark:nearest)
   motorSample=next
-  if(!sceneMotor&&duration){if(active)invalidate();else draw()}
-  // Keep the 3D scene at display cadence. Throttle the smaller duplicate preview.
-  if(t===1||now-previewTime>=(sceneMotor?64:32)){
-   previewTime=now
-   productPreview(selectedView,next)
+  if(!sceneMotor&&(duration||hit)){if(active)invalidate();else draw()}
+  if(t===1||now-previewTime>=(sceneMotor||name?64:32)){
+   previewTime=now;productPreview(selectedView,next)
   }
   if(t===1){
-   last();info.textContent=duration?'预览完成 · 点应用修改保存':''
+   last()
+   if(hit){
+    info.textContent='已停止 · '+(name?pieceName(hit.host)+' ':'')+hit.issue
+    apply.hidden=!duration
+    apply.onclick=name?finishScene:()=>recallPose(poseValue(paths[0].end))
+    if(name)$('stopMotor').hidden=false
+    $('motorStatus').scrollIntoView({block:'nearest'})
+    return
+   }
+   if(name)return finishScene()
+   info.textContent=duration?'预览完成 · 点应用修改保存':''
    if(recall){
     if(canApplyMemory(o))$('propForm').requestSubmit()
     else info.textContent='已调到记忆姿态 · 其他修改需一起应用'
    }
   }else{
-   info.textContent=sofa?'电机运行 · '+Math.round(100*t)+'%':'升降演示 10× · '+Math.round(pos[0])+' mm'
+   info.textContent=(name?'场景联动':sofa?'电机运行':'升降演示 10×')+' · '+(sofa||name?Math.round(100*t)+'%':Math.round(next.size[2])+' mm')
    $('stopMotor').hidden=false
    motorFrame=requestAnimationFrame(tick)
   }
  }
  tick(first)
+ if(name&&motorFrame)$('motorStatus').scrollIntoView({block:'nearest'})
 }
 $('stopMotor').onclick=()=>{
+ if(linkedMotion){cancelMotor();loadProperty();$('motorInfo').textContent='已取消联动';return}
  if(!motorSample)return
  const sample=motorSample
  cancelMotor()
@@ -5809,6 +5893,7 @@ function memoryControls(o){
  const row=$('poseMemory'),sofa=o?.type===g513
  row.hidden=!sofa&&!products.get(o?.type)?.rise
  row.replaceChildren()
+ presetControls(!row.hidden)
  if(row.hidden)return
  for(const i of [0,1]){
   const pose=picked.memories?.[i],name='记忆 '+(i+1)
@@ -5838,19 +5923,7 @@ function memoryControls(o){
    memoryControls(picked)
    $('motorInfo').textContent='已保存目标到'+name
   }
-  recall.onclick=()=>{
-   if(sofa){
-    const depth=$('sizeY'),p=motorFields.map(id=>+$(id).value)
-    depth.value=+(+depth.value*sofaSpan(pose).depth/sofaSpan(p).depth).toFixed(4)
-    pendingPose=pose.slice();pendingRests=restMask(pose)
-   }else{
-    const range=deskRange(picked.type,+$('sizeX').value)
-    if(!integer(pose,...range)){$('motorInfo').textContent='该记忆高度超出当前规格';return}
-    $('sizeZ').value=pose
-   }
-   $('propError').textContent=''
-   updateSample(true)
-  }
+  recall.onclick=()=>recallPose(pose)
   row.append(recall,save)
  }
 }
@@ -5860,6 +5933,203 @@ function canApplyMemory(o){
  return o.mat===picked.mat&&(o.tint||null)===(picked.tint||null)&&o.size[0]===w&&
   (o.type===g513?o.size[2]===h&&Math.abs(o.size[1]/sofaSpan(sofaPose(o)).depth-d/sofaSpan(sofaPose(picked)).depth)<1e-6:o.size[1]===d)&&
   +$('propRoom').value===roomOf(picked)&&wrapAngle(+$('propDegrees').value)===picked.r*90
+}
+function recallPose(pose){
+ const sofa=picked.type===g513
+ if(sofa){
+  const depth=$('sizeY'),p=motorFields.map(id=>+$(id).value)
+  depth.value=+(+depth.value*sofaSpan(pose).depth/sofaSpan(p).depth).toFixed(4)
+  pendingPose=pose.slice();pendingRests=restMask(pose)
+ }else{
+  const range=deskRange(picked.type,+$('sizeX').value)
+  if(!integer(pose,...range)){$('motorInfo').textContent='该记忆高度超出当前规格';return}
+  $('sizeZ').value=pose
+ }
+ $('propError').textContent=''
+ updateSample(true)
+}
+
+;
+/* src/ui/presets.js */
+// Store a scene's coordinates with each participant, so reordering furniture
+// cannot redirect a saved movement to another instance.
+const scenePreset=(o,name)=>o.presets?.find(p=>p.linked&&p.name===name)
+function presetControls(enabled){
+ const panel=$('poseLibrary'),peers=$('posePeers'),list=$('poseList')
+ panel.hidden=!enabled
+ list.replaceChildren();peers.replaceChildren()
+ $('poseName').value=''
+ if(!enabled)return
+ for(const [i,o] of items.entries()){
+  if(o===picked||o.type!==g513&&!products.get(o.type)?.rise)continue
+  const label=document.createElement('label'),check=document.createElement('input')
+  check.type='checkbox';check.value=i
+  label.append(check,pieceName(o));peers.append(label)
+ }
+ $('saveLinked').hidden=!peers.childElementCount
+ for(const p of picked.presets||[]){
+  const row=document.createElement('div'),recall=document.createElement('button'),remove=document.createElement('button')
+  recall.type=remove.type='button'
+  const label=(p.linked?'联动 · ':'姿态 · ')+p.name
+  recall.textContent=label
+  recall.title=p.linked?items.filter(o=>scenePreset(o,p.name)).map(pieceName).join('、'):poseLabel(p.value)
+  recall.onclick=()=>p.linked?recallScene(p.name):recallPose(p.value)
+  remove.textContent='删除';remove.setAttribute('aria-label','删除'+label)
+  remove.onclick=()=>writePreset(p.linked,p.name,true)
+  row.append(recall,remove);list.append(row)
+ }
+}
+$('poseName').onkeydown=e=>{
+ if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('savePose').click()}
+}
+$('poseName').oninput=()=>{
+ const name=$('poseName').value.trim()
+ if(items.some(o=>scenePreset(o,name))){
+  for(const field of $('posePeers').querySelectorAll('input'))field.checked=!!scenePreset(items[+field.value],name)
+ }
+}
+$('savePose').onclick=()=>writePreset(false,$('poseName').value.trim())
+$('saveLinked').onclick=()=>writePreset(true,$('poseName').value.trim())
+function writePreset(linked,name,remove=false){
+ const info=$('motorInfo')
+ if(linkedMotion)cancelMotor()
+ if(!name){info.textContent='请先输入名称';$('poseName').focus();return}
+ const members=new Set([picked])
+ if(linked&&!remove){
+  for(const el of $('posePeers').querySelectorAll('input:checked'))members.add(items[+el.value])
+  if(members.size<2){info.textContent='请勾选一起切换的家具';return}
+ }
+ const changes=[]
+ for(const o of items){
+  if(!members.has(o)&&!(linked&&scenePreset(o,name)))continue
+  const presets=(o.presets||[]).filter(p=>p.linked!==linked||p.name!==name)
+  if(!remove&&members.has(o)){
+   const value=o===picked?(o.type===g513?motorFields.map(id=>+$(id).value):+$('sizeZ').value):poseValue(o)
+   presets.push({name,linked,value})
+   if(!validPresets({...o,presets})){info.textContent='请检查行程，每件家具最多保存 32 组';return}
+  }
+  changes.push({o,presets,old:o.presets})
+ }
+ const before=copyState()
+ for(const {o,presets} of changes){
+  if(presets.length)o.presets=presets
+  else delete o.presets
+ }
+ if(!savePlan()){
+  for(const {o,old} of changes){
+   if(old)o.presets=old
+   else delete o.presets
+  }
+  info.textContent='记忆保存失败，请检查本地存储';return
+ }
+ if(editing)checkpoint(before)
+ presetControls(true)
+ info.textContent=(remove?'已删除 · ':'已保存 · ')+name
+}
+function recallScene(name){
+ const info=$('motorInfo')
+ const draft={...picked,mat:+$('propMaterial').value,tint:customTint,size:Array.from('XYZ',k=>+$('size'+k).value)}
+ if(picked.type===g513)Object.assign(draft,{rests:pendingRests,recline:pendingPose})
+ if(!canApplyMemory(draft)){info.textContent='请先应用其他修改再联动';return}
+ const targets=[]
+ for(const host of [picked,...items.filter(o=>o!==picked)]){
+  const preset=scenePreset(host,name)
+  if(!preset)continue
+  const target={...host,size:dimensions(host).slice()}
+  if(host.type!==g513&&!integer(preset.value,...deskRange(host.type,target.size[0]))){
+   info.textContent=pieceName(host)+' 超出当前升降范围';return
+  }
+  targets.push({host,target:poseAt(host,target,[preset.value].flat())})
+ }
+ cancelMotor()
+ drive(targets,true,name)
+}
+function commitScene(paths,name){
+ const before=copyState(),index=items.indexOf(picked),focus=items.indexOf(focusPiece)
+ cancelMotor()
+ for(const {host,end} of paths){
+  host.size=end.size.slice()
+  if(host.type===g513)Object.assign(host,{x:end.x,y:end.y,recline:end.recline,rests:end.rests})
+ }
+ const error=followSurfaces()
+ if(error||!savePlan()){
+  restoreObjects(before)
+  picked=items[index]
+  if(focus>=0)focusPiece=items[focus]
+  loadProperty()
+  $('propError').textContent=error||'场景保存失败，已恢复';return
+ }
+ if(editing){checkpoint(before);refresh()}
+ else{palette(theme);if(active)build();else draw()}
+ loadProperty()
+ $('motorInfo').textContent='已联动 '+paths.length+' 件 · '+name
+}
+
+;
+/* src/ui/travel.js */
+function poseValue(o){return o.type===g513?sofaPose(o):dimensions(o)[2]}
+function poseLabel(value){
+ return Array.isArray(value)?'脚托 '+value.slice(0,2).join('% / ')+'% · 靠背 '+value.slice(2).join('% / ')+'%':value+' mm'
+}
+function poseAt(host,target,values){
+ return host.type===g513?motionPose(host,target,values):{...target,size:[target.size[0],target.size[1],values[0]]}
+}
+function motorPath(host,target,start){
+ const a=[poseValue(start)].flat(),b=[poseValue(target)].flat()
+ const at=(t,round=false)=>poseAt(host,target,b.map((v,i)=>{
+  if(t===1)return v
+  if(!t||v===a[i])return a[i]
+  const x=a[i]+(v-a[i])*t
+  return round?(v>a[i]?Math.floor(x):Math.ceil(x)):x
+ }))
+ const scene=motionScene(host)
+ if(a.some((v,i)=>v!==b[i])){
+  // Only obstacles intersecting the entire travel envelope can block a
+  // shorter step. Keep the complete list for distance annotations.
+  motionIssue(host,start,at(1),scene)
+  if(scene.sweep)scene.candidates=scene.obs.filter(box=>scene.sweep.some(v=>collides(v,box)))
+ }
+ return {host,start,scene,at,a,b}
+}
+// Check entire swept volumes, including carried loads, not just end positions.
+// For simultaneous movements also compare each pair's travel envelopes.
+function travelIssue(paths,from,to){
+ for(const [i,p] of paths.entries()){
+  const issue=motionIssue(p.host,from[i],to[i],p.scene)
+  if(issue)return {issue,mark:p.scene.hit,host:p.host}
+  for(let j=0;j<i;j++){
+   const other=paths[j]
+   for(const box of p.scene.sweep){
+    const hit=other.scene.sweep.find(b=>collides(box,b))
+    if(hit)return {issue:'碰到'+pieceName(other.host),mark:contactMark(box,hit),host:p.host}
+   }
+  }
+ }
+}
+function travelLimit(paths){
+ const from=paths.map(p=>p.start)
+ function probe(t){
+  return travelIssue(paths,from,paths.map(p=>p.at(t)))
+ }
+ let hit=probe(1),lo=hit?0:1,hi=1
+ if(hit){
+  // The sweep grows monotonically. Leave contact itself outside the
+  // reachable range before rounding inwards to whole actuator steps.
+  for(let i=0;i<20;i++){
+   const mid=(lo+hi)/2,blocked=probe(mid)
+   if(blocked){hi=mid;hit=blocked}
+   else lo=mid
+  }
+  const stroke=Math.max(...paths.flatMap(p=>p.b.map((v,i)=>Math.abs(v-p.a[i]))))
+  lo=Math.max(0,lo-.01/stroke)
+ }
+ for(const p of paths){
+  p.end=p.at(lo,true)
+  const b=[poseValue(p.end)].flat()
+  p.delta=b.map((v,i)=>v-p.a[i])
+  p.sample=t=>t===1?p.end:poseAt(p.host,p.end,p.a.map((v,i)=>v+t*p.delta[i]))
+ }
+ return hit
 }
 
 ;
@@ -7099,6 +7369,7 @@ function addPiece(type,src){
  if(!src)Object.assign(o,catalogOptions(type))
  if(src?.rests!=null)o.rests=src.rests
  if(src?.recline)o.recline=src.recline.slice()
+ if(src?.presets?.some(p=>!p.linked))o.presets=structuredClone(src.presets.filter(p=>!p.linked))
  if(src?.memories)o.memories=structuredClone(src.memories)
  if(src?.strip!=null)o.strip=src.strip
  const paired=!src&&type===studyDesk&&$('withChair').checked
@@ -12366,7 +12637,7 @@ function createWorkspace(){
   if(!canLeave())e.stopImmediatePropagation()
  },true)
  $('propReset').addEventListener('click',()=>{dirty=true})
- properties.addEventListener('input',e=>{if(!e.target.closest('#propStrip')&&e.target.id!=='faceSide')dirty=true})
+ properties.addEventListener('input',e=>{if(!e.target.closest('#propStrip,#poseLibrary')&&e.target.id!=='faceSide')dirty=true})
  properties.addEventListener('close',()=>{
   if(properties.open)return
   if(active)invalidate()

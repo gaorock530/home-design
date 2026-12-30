@@ -21,6 +21,20 @@ window.smoke=async kind=>{
   gpu.render(1280,800,false)
  }else draw()
  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+ const view=active?gpu:plate,key=active?'render':'paint',original=view[key]
+ const gl=active?gpu.canvas.getContext('webgl2'):plate.gl
+ const ext=gl.getExtension('EXT_disjoint_timer_query_webgl2')
+ const device=gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)
+ if(!ext||/swiftshader|software|llvmpipe/i.test(device))throw Error('No hardware timer on '+device)
+ const queries=[]
+ gl.getParameter(ext.GPU_DISJOINT_EXT)
+ view[key]=function(...args){
+  if(!motorFrame||active&&!args[2])return original.apply(this,args)
+  const query=gl.createQuery()
+  gl.beginQuery(ext.TIME_ELAPSED_EXT,query)
+  try{return original.apply(this,args)}
+  finally{gl.endQuery(ext.TIME_ELAPSED_EXT);queries.push(query)}
+ }
  inspect(o)
  const set=(id,n)=>{const el=$(id);el.value=n;el.dispatchEvent(new window.Event('input',{bubbles:true}))}
  if(desk)set('deskHeight',1220)
@@ -31,8 +45,20 @@ window.smoke=async kind=>{
   time.push(await new Promise(r=>requestAnimationFrame(r)));frames++
   if(motorSample)samples.push(desk?motorSample.size[2]:motorSample.recline?.[0])
  }while(motorFrame&&frames<320)
+ view[key]=original
+ if(!queries.length)throw Error('No motor renders')
+ for(let i=0;!gl.getQueryParameter(queries.at(-1),gl.QUERY_RESULT_AVAILABLE);i++){
+  if(i>=120||gl.isContextLost())throw Error('GPU timer timeout')
+  await new Promise(r=>requestAnimationFrame(r))
+ }
+ if(gl.getError()||gl.getParameter(ext.GPU_DISJOINT_EXT))throw Error('Invalid GPU run')
+ const gpuMs=queries.map(query=>{
+  const t=gl.getQueryParameter(query,gl.QUERY_RESULT)/1e6
+  gl.deleteQuery(query)
+  return t
+ }).sort((a,b)=>a-b)
  const delays=time.slice(1).map((t,i)=>t-time[i]).sort((a,b)=>a-b)
- return {frames,loads:window.liftSamples.length,over25ms:delays.filter(ms=>ms>25).length,p95Ms:delays[Math.ceil(delays.length*.95)-1],medianMs:delays[Math.floor(delays.length/2)],maxMs:delays.at(-1),first:samples[0],last:samples.at(-1),view:!!sceneMotor,info:$('motorInfo').textContent,gpu:!!gpu,mode}
+ return {device,gpuFrames:gpuMs.length,gpuMedian:gpuMs[Math.ceil(gpuMs.length*.5)-1],gpu95:gpuMs[Math.ceil(gpuMs.length*.95)-1],frames,loads:window.liftSamples.length,over25ms:delays.filter(ms=>ms>25).length,p95Ms:delays[Math.ceil(delays.length*.95)-1],medianMs:delays[Math.floor(delays.length/2)],maxMs:delays.at(-1),first:samples[0],last:samples.at(-1),view:!!sceneMotor,info:$('motorInfo').textContent,gpu:!!gpu,mode}
 }
 window.isRestored=()=>!sceneMotor&&!motorFrame&&!motorSample&&!localStorage.getItem('tianqiong.floor2.plan.v1')
 window.shot=()=>{gpu.render(1280,800,false);return gpu.canvas.toDataURL().split(',')[1]}
@@ -68,6 +94,7 @@ window.shot=()=>{gpu.render(1280,800,false);return gpu.canvas.toDataURL().split(
    for(const kind of ['sofa','Wing']){
     const state=await p.evaluate(k=>smoke(k),kind)
     console.log(kind,state)
+    assert.ok(state.gpuFrames>0&&state.gpuMedian>0&&state.gpu95>=state.gpuMedian)
     await p.waitForTimeout(370)
     if(out&&mode==='walk'){
      fs.writeFileSync(out+'/'+kind+'-live.png',Buffer.from(await p.evaluate(()=>shot()),'base64'))
@@ -75,7 +102,7 @@ window.shot=()=>{gpu.render(1280,800,false);return gpu.canvas.toDataURL().split(
     }
     await p.click('#propClose')
     await p.waitForFunction(()=>isRestored())
-    if(kind==='Wing'&&!process.argv[3]){
+    if(kind==='Wing'&&(!process.argv[3]||state.loads)){
      const heights=await p.evaluate(()=>liftSamples)
      assert.ok(heights.length>10&&heights.every(([dz,z])=>Math.abs(dz-z)<.001),'mounted vertex drift')
      assert.ok(heights.some(([dz])=>dz>0&&dz<470)&&heights.some(([dz])=>dz===470)&&heights.at(-1)[0]===0)

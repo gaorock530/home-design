@@ -1,0 +1,153 @@
+{
+  "chrome": "159.0.8154.113",
+  "viewport": {
+    "width": 1440,
+    "height": 960
+  },
+  "samples": [
+    {
+      "version": "P22.9",
+      "visit": "cold",
+      "firstViewMs": 358,
+      "domReadyMs": 191,
+      "requests": 9,
+      "transfer": 480455,
+      "storage": 0
+    },
+    {
+      "version": "P22.9",
+      "visit": "reload",
+      "firstViewMs": 237,
+      "domReadyMs": 114,
+      "requests": 9,
+      "transfer": 25953,
+      "storage": 0
+    },
+    {
+      "version": "P22.10",
+      "visit": "cold",
+      "firstViewMs": 314,
+      "domReadyMs": 161,
+      "requests": 9,
+      "transfer": 484892,
+      "storage": 0
+    },
+    {
+      "version": "P22.10",
+      "visit": "reload",
+      "firstViewMs": 191,
+      "domReadyMs": 99,
+      "requests": 9,
+      "transfer": 26171,
+      "storage": 0
+    },
+    {
+      "version": "P22.10",
+      "visit": "cold",
+      "firstViewMs": 358,
+      "domReadyMs": 162,
+      "requests": 9,
+      "transfer": 484892,
+      "storage": 0
+    },
+    {
+      "version": "P22.10",
+      "visit": "reload",
+      "firstViewMs": 184,
+      "domReadyMs": 88,
+      "requests": 9,
+      "transfer": 26171,
+      "storage": 0
+    },
+    {
+      "version": "P22.9",
+      "visit": "cold",
+      "firstViewMs": 424,
+      "domReadyMs": 241,
+      "requests": 9,
+      "transfer": 480455,
+      "storage": 0
+    },
+    {
+      "version": "P22.9",
+      "visit": "reload",
+      "firstViewMs": 233,
+      "domReadyMs": 102,
+      "requests": 9,
+      "transfer": 25953,
+      "storage": 0
+    },
+    {
+      "version": "P22.10",
+      "visit": "cold",
+      "firstViewMs": 303,
+      "domReadyMs": 157,
+      "requests": 9,
+      "transfer": 484892,
+      "storage": 0
+    },
+    {
+      "version": "P22.10",
+      "visit": "reload",
+      "firstViewMs": 189,
+      "domReadyMs": 94,
+      "requests": 9,
+      "transfer": 26171,
+      "storage": 0
+    },
+    {
+      "version": "P22.9",
+      "visit": "cold",
+      "firstViewMs": 324,
+      "domReadyMs": 171,
+      "requests": 9,
+      "transfer": 480455,
+      "storage": 0
+    },
+    {
+      "version": "P22.9",
+      "visit": "reload",
+      "firstViewMs": 210,
+      "domReadyMs": 104,
+      "requests": 9,
+      "transfer": 25953,
+      "storage": 0
+    },
+    {
+      "version": "P22.9",
+      "visit": "cold",
+      "firstViewMs": 351,
+      "domReadyMs": 189,
+      "requests": 9,
+      "transfer": 480455,
+      "storage": 0
+    },
+    {
+      "version": "P22.9",
+      "visit": "reload",
+      "firstViewMs": 198,
+      "domReadyMs": 101,
+      "requests": 9,
+      "transfer": 25953,
+      "storage": 0
+    },
+    {
+      "version": "P22.10",
+      "visit": "cold",
+      "firstViewMs": 322,
+      "domReadyMs": 160,
+      "requests": 9,
+      "transfer": 484892,
+      "storage": 0
+    },
+    {
+      "version": "P22.10",
+      "visit": "reload",
+      "firstViewMs": 182,
+      "domReadyMs": 91,
+      "requests": 9,
+      "transfer": 26171,
+      "storage": 0
+    }
+  ]
+}

@@ -4379,3 +4379,163 @@ test('P22.9 · 升降桌快速切换记忆再关闭，取消未完成行程',asy
  await p.waitForFunction(()=>!motionSnapshot().running)
  assert.deepEqual(await stored(p),saved)
 })
+
+async function saveNamed(p,name,linked=false){
+ await p.locator('#poseLibrary').evaluate(d=>d.open=true)
+ await p.fill('#poseName',name)
+ if(linked)await p.locator('#posePeers input').first().check()
+ await p.click(linked?'#saveLinked':'#savePose')
+}
+test('P22.10 · 自定义多组沙发记忆、覆盖、重载、删除及非法导入',async t=>{
+ const p=await memoryPage(t)
+ await p.evaluate(()=>stage())
+ await saveNamed(p,'坐姿')
+ await motorInput(p,'backL',27)
+ await saveNamed(p,'阅读')
+ await motorInput(p,'legR',36)
+ await saveNamed(p,'阅读')
+ const saved=await stored(p)
+ assert.deepEqual(saved.items[0].presets.map(v=>v.value),[[0,0,0,0],[0,36,27,0]])
+ await p.reload()
+ await p.evaluate(()=>{inspectSofa();document.querySelector('#poseLibrary').open=true})
+ await p.getByText('姿态 · 阅读',{exact:true}).click()
+ assert.deepEqual((await stored(p)).items[0].recline,[0,36,27,0])
+ await p.evaluate(()=>{inspectSofa();document.querySelector('#poseLibrary').open=true})
+ await p.getByLabel('删除姿态 · 阅读').click()
+ assert.equal((await stored(p)).items[0].presets.length,1)
+ assert.ok(await p.evaluate(()=>{
+  const plan=structuredClone(snapshot()),o=plan.items[0],r=o.presets[0]
+  return [[r,r],[{...r,name:' '}],[{...r,value:[0,0,0,101]}],[{...r,linked:1}],{}].every(v=>{
+   o.presets=v;return !validPlan(plan)
+  })
+ }))
+})
+test('P22.10 · 预检薄板与茶几，安全位置可单独应用，目标不变',async t=>{
+ for(const sofa of [false,true]){
+  const p=await memoryPage(t)
+  await p.evaluate(sofa=>{if(sofa)stage('sofa',true);else{stage('ChillDesk');shelf()}},sofa)
+  await motorInput(p,sofa?'legL':'deskHeight',sofa?100:1150)
+  const sample=await p.evaluate(()=>motionSnapshot())
+  assert.equal(sofa?sample.pose[0]:sample.height,sofa?22:896)
+  assert.match(await p.innerText('#motorLimit'),/安全上限/)
+  assert.equal(await stored(p),null)
+  await saveNamed(p,'全部展开')
+  await p.click('#useSafe')
+  const o=(await stored(p)).items[0]
+  assert.equal(sofa?o.recline[0]:o.size[2],sofa?22:896)
+  assert.equal(sofa?o.presets[0].value[0]:o.presets[0].value,sofa?100:1150)
+ }
+})
+const linkedFixture=memoryFixture+`
+window.resetDesks=()=>{
+ items.forEach(o=>o.size=[1400,750,750])
+ palette(theme);savePlan();loadProperty();$('poseLibrary').open=true
+}
+window.pair=()=>{
+ stage('ChillDesk',true)
+ items[1].size=[1400,750,950]
+ palette(theme)
+}`
+async function linkedPage(t){
+ const p=await open(t,linkedFixture,'')
+ await p.emulateMedia({reducedMotion:'reduce'})
+ await p.evaluate(()=>pair())
+ await motorInput(p,'deskHeight',1050)
+ await saveNamed(p,'站立',true)
+ await p.evaluate(()=>resetDesks())
+ return p
+}
+test('P22.10 · 联动整组保存、重载、一键切换、撤销和删除',async t=>{
+ const p=await linkedPage(t),before=await stored(p)
+ assert.deepEqual(before.items.map(o=>o.presets[0].value),[1050,950])
+ await p.reload()
+ await p.evaluate(()=>{inspectSofa();document.querySelector('#poseLibrary').open=true})
+ await p.getByText('联动 · 站立',{exact:true}).click()
+ assert.deepEqual((await stored(p)).items.map(o=>o.size[2]),[1050,950],await p.innerText('#motorInfo'))
+ await p.click('#propClose')
+ await p.click('#workUndo')
+ assert.deepEqual(await stored(p),before)
+ await p.evaluate(()=>{inspectSofa();document.querySelector('#poseLibrary').open=true})
+ await p.getByLabel('删除联动 · 站立').click()
+ assert.ok((await stored(p)).items.every(o=>!o.presets))
+})
+test('P22.10 · 联动共同行程、遇阻不写入、整组应用安全停点',async t=>{
+ const p=await linkedPage(t),before=await stored(p)
+ await p.evaluate(()=>shelf())
+ await p.getByText('联动 · 站立',{exact:true}).click()
+ assert.match(await p.innerText('#motorLimit'),/896 mm.*847 mm/)
+ if(process.env.SCENE_CAPTURE)await p.locator('#property').screenshot({path:process.env.SCENE_CAPTURE})
+ assert.deepEqual(await stored(p),before)
+ await p.click('#useSafe')
+ assert.deepEqual((await stored(p)).items.map(o=>o.size[2]),[896,847])
+})
+test('P22.10 · 运动前显示预检，联动中关闭取消全部草稿',async t=>{
+ const p=await linkedPage(t),before=await stored(p)
+ await p.emulateMedia({reducedMotion:'no-preference'})
+ await p.getByText('联动 · 站立',{exact:true}).click()
+ assert.match(await p.innerText('#motorLimit'),/1050 mm.*950 mm/)
+ assert.ok((await p.evaluate(()=>motionSnapshot())).running)
+ await p.click('#propClose')
+ await p.waitForFunction(()=>!motionSnapshot().running)
+ assert.deepEqual(await stored(p),before)
+})
+
+test('P22.10 · 沙发和升降桌跨品类联动，桌面挂件随动',async t=>{
+ const p=await open(t,memoryFixture+`
+ window.mixedScene=()=>{
+  stage()
+  const sofa=items[0]
+  const desk={type:activeNames.ChillDesk,x:8750,y:2400,r:0,mat:0,tint:null,size:[1400,750,750]}
+  items=[sofa,desk]
+  palette(theme)
+  const book={type:'书籍',x:8750,y:2400,z:0,angle:0,power:100}
+  const result=fitOrnament(book,null,'table')
+  if(result.issue)throw Error(result.issue)
+  dress.added.push(book)
+  for(const [o,value] of [[sofa,[32,0,20,0]],[desk,920]])o.presets=[{name:'阅读',linked:true,value}]
+  palette(theme);inspect(sofa);$('poseLibrary').open=true
+  return book.z
+ }`,'')
+ await p.emulateMedia({reducedMotion:'reduce'})
+ const z=await p.evaluate(()=>mixedScene())
+ await p.getByText('联动 · 阅读',{exact:true}).click()
+ const data=await stored(p)
+ assert.ok(data,await p.innerText('#motorInfo'))
+ assert.deepEqual(data.items[0].recline,[32,0,20,0])
+ assert.equal(data.items[1].size[2],920)
+ assert.equal(data.dress.added[0].z,z+170)
+})
+test('P22.10 · 首屏光照网格的 69000 个采样点与房间边界完全一致',async t=>{
+ const p=await open(t,'window.sameGrid=()=>roomGrid.every((v,i)=>v===getRoom(i%300*50-500,Math.floor(i/300)*50-500))','')
+ assert.ok(await p.evaluate(()=>sameGrid()))
+})
+
+test('P22.10 · 两张对向沙发的脚托只在相互展开后碰撞',async t=>{
+ const p=await open(t,memoryFixture+`
+ window.opposed=()=>{
+  stage()
+  const a=items[0]
+  a.y=4260
+  a.presets=[{name:'观影',linked:true,value:[100,100,0,0]}]
+  items.push({...structuredClone(a),r:2,y:2500})
+  palette(theme);inspect(a);$('poseLibrary').open=true
+ }`,'')
+ await p.emulateMedia({reducedMotion:'reduce'})
+ await p.evaluate(()=>opposed())
+ await p.getByText('联动 · 观影',{exact:true}).click()
+ const info=await p.innerText('#motorLimit')
+ assert.match(info,/68%.*68%.*68%.*68%/)
+ assert.ok(await p.evaluate(()=>gapNow().blocked))
+ assert.equal(await stored(p),null)
+ await p.click('#useSafe')
+ assert.deepEqual((await stored(p)).items.map(o=>o.recline),[[68,68,0,0],[68,68,0,0]])
+})
+test('P22.10 · 场景运行时改动房间或朝向可中断，草稿不会被丢弃',async t=>{
+ const p=await linkedPage(t),before=await stored(p)
+ await p.emulateMedia({reducedMotion:'no-preference'})
+ await p.getByText('联动 · 站立',{exact:true}).click()
+ await motorInput(p,'propDegrees',90)
+ assert.equal((await p.evaluate(()=>motionSnapshot())).running,false)
+ assert.equal(await p.inputValue('#propDegrees'),'90')
+ assert.deepEqual(await stored(p),before)
+})

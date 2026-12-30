@@ -21,6 +21,9 @@ if(models.has('餐椅1')){
 if(detailed&&sofaAsset)models.set('沙发',sofaAsset.parts)
 return models
 }
+// GLB occlusion is normalized unsigned short. Share the transfer curve
+// across instances and preview rebuilds without retaining additional meshes.
+const contactGamma=new Float32Array(65536)
 function modelParts(models,colors,type,parts,o,decor,emit){
  const lamp=!o,k=decor?{x:0,y:0,z:0}:lamp?{x:8550,y:7520,z:1810}:kit.get(o.type)
  const base=type===vanity?299:type==='床头灯'?480:k.z
@@ -58,7 +61,8 @@ function modelParts(models,colors,type,parts,o,decor,emit){
    }
    if(type===vanity&&bowls.has(width)&&part.material==='Porcelain'&&Math.abs(p[0]-k.x)<320)
     p[0]=k.x+(p[0]-k.x)*bowls.get(width)*910/(570*width)
-   p.occlusion=Math.pow(contact[i*2]/65535,1/2.2)
+   const raw=contact[i*2]
+   p.occlusion=contactGamma[raw]||=Math.pow(raw/65535,1/2.2)
    // Rib vertices at both ends sit inside the frame. Interpolating their
    // unbounded contact darkening across the whole exposed span hides the slots.
    if(type===studyChair&&part.material==='Putty')p.occlusion=.72+.28*p.occlusion

@@ -11,14 +11,14 @@ body{margin:0;background:#151a21}
 .studio #viewLoad.switching{top:var(--top);background:#151a21e8}
 @media(prefers-reduced-motion:reduce){#viewLoad{--fade:0s}#viewLoad i:after{animation:none;width:100%}}
 </style>
-<link rel="stylesheet" href="app/workspace.css?v=8fa15c82d19bfad9">
+<link rel="stylesheet" href="app/workspace.css?v=2ab179a3e0193e89">
 <link rel="stylesheet" href="app/ui/controls.css?v=ca4bade04be4daa6">
 <script defer src="app/vendor/three.min.js?v=9f506fdbafaf0029"></script>
 <script defer src="app/house.js?v=a0c1ae76381a702c"></script>
 <script defer src="app/geometry.js?v=7a0b36ab53175b3b"></script>
 <script defer src="app/ui/controls.js?v=a0a93ab427d73c3f"></script>
-<script defer src="app/render/interior.js?v=5e4a9936a5b6b8a7"></script>
-<script defer src="app/studio.js?v=2f33a09c9c196e43"></script>
+<script defer src="app/render/interior.js?v=ccbe51dd3b54b6bd"></script>
+<script defer src="app/studio.js?v=f01bbe7867dc4417"></script>
 </head>
 <body>
 <div id="viewLoad" role="status" aria-busy="true">
@@ -137,6 +137,16 @@ body{margin:0;background:#151a21}
 <label id="liftControl" hidden>调节桌高 <output id="deskReadout"></output><input type="range" step="1" id="deskHeight" aria-label="桌高毫米"></label>
 </div>
 <div id="poseMemory" hidden></div>
+<details id="poseLibrary" hidden>
+<summary>自定义记忆与场景</summary>
+<div id="poseList"></div>
+<input id="poseName" maxlength="32" placeholder="输入名称，如晚间阅读" aria-label="记忆或场景名称">
+<div id="posePeers"></div>
+<div class="row"><button type="button" id="savePose">保存姿态</button><button type="button" id="saveLinked">保存联动场景</button></div>
+<small>保存当前目标和勾选家具已应用的姿态。同名覆盖。</small>
+</details>
+<small id="motorLimit" role="status" hidden></small>
+<button type="button" id="useSafe" hidden>应用安全位置</button>
 <small id="motorGap" hidden></small>
 <div id="motorStatus"><small id="motorInfo"></small><button type="button" id="stopMotor" hidden>停止</button></div>
 <div id="propStrip" hidden class="stripControls"></div>

@@ -140,7 +140,7 @@ function createPlate(canvas,gl){
    const tint=new T.Color().setRGB(...color.map(v=>v/255),T.SRGBColorSpace)
    for(const v of points){
     const ao=v.occlusion??1
-    xyz.push(...v);norm.push(...v.normal);style.push(texture,pitch,pitchY,rough)
+    xyz.push(v[0],v[1],v[2]);norm.push(v.normal[0],v.normal[1],v.normal[2]);style.push(texture,pitch,pitchY,rough)
     tints.push(tint.r*ao,tint.g*ao,tint.b*ao)
    }
    for(const n of index)indices.push(start+n)
@@ -219,6 +219,9 @@ function createPlate(canvas,gl){
   g.setIndex(indices)
   if(solid){world.remove(solid);solid.geometry.dispose()}
   solid=new T.Mesh(g,surface)
+  // One mesh contains the whole floor. Its static bounds also enclose
+  // moving furniture, so no full vertex scan on initial draw or picking.
+  g.boundingSphere=new T.Sphere(new T.Vector3(6900,5150,1200),16000)
   solid.castShadow=solid.receiveShadow=true
   world.add(solid)
   picks=ranges

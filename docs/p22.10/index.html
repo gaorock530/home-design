@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P22.10 家具与光影对比 · 牧云台</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px 4vw;max-width:1500px;color:#f6f3ed;background:#11151a;font:15px/1.65 system-ui}
+header,nav,section{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+h1{font-size:22px;margin:0}h2{font-size:18px}a{color:#96e1ce}nav{justify-content:start;margin:18px 0}
+button{font:inherit;padding:6px 16px;border:1px solid #49525b;border-radius:7px;color:inherit;background:none;cursor:pointer}
+button[aria-pressed=true]{background:#203d39;color:#9ae6d4;border-color:#659e95}
+figure{position:relative;margin:0;border:1px solid #49525b;--cut:50%;overflow:hidden;border-radius:10px}
+img{display:block;width:100%;height:auto}#after{position:absolute;inset:0;clip-path:inset(0 0 0 var(--cut))}
+figure:after{position:absolute;inset:0 auto 0 var(--cut);width:2px;background:#a5ecdb;content:"";pointer-events:none}
+figure input{position:absolute;inset:0;opacity:0;cursor:ew-resize;width:100%;height:100%;margin:0}
+figure:focus-within{outline:2px solid #eeca8e}section{margin:12px 0;color:#d1dde4}small,p{color:#b3bdc8}table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid #333d45;padding:9px 6px}th:first-child,td:first-child{text-align:left}tbody tr:nth-child(even){color:#9ae6d4}
+@media(max-width:640px){body{font-size:13px}button{padding:6px 10px}th,td{padding:5px 2px}}
+</style>
+<header><h1>牧云台　/　P22.10 家具与光影对比</h1><a href="../../">打开编辑器 ↗</a></header>
+<nav aria-label="对照场景">
+<button data-id="0" aria-pressed="true">皮革沙发</button>
+<button data-id="1" aria-pressed="false">桌架与台面</button>
+<button data-id="2" aria-pressed="false">嵌入式烤箱</button>
+<button data-id="sofa" aria-pressed="false">沙发展开</button>
+<button data-id="Wing" aria-pressed="false">桌面升高</button>
+</nav>
+<figure>
+<img id="before" width="1280" height="800" src="before-0.png" alt="P22.9 同机位画面">
+<img id="after" width="1280" height="800" src="after-0.png" alt="P22.10 同机位画面">
+<input type="range" aria-label="原版在画面中占比" min="0" max="100" value="50">
+</figure>
+<section><b>左侧　P22.9</b><span>拖动分界线或使用方向键</span><b>右侧　P22.10</b></section>
+<h2>漫游与首次加载</h2>
+<p>画面为本机 Chrome 静止渲染，尺寸 1280 × 800。GPU 计时采用 960 × 600 连续漫游，每版 240 帧。首屏统计 4 个全新浏览器上下文的中位数，单位均为毫秒，用时越短越好。</p>
+<table><thead><tr><th>版本</th><th>GPU 中位</th><th>GPU P95</th><th>帧间隔 P95</th><th>首次加载</th></tr></thead>
+<tbody><tr><td>P22.9</td><td>3.155</td><td>3.469</td><td>16.7</td><td>354.5</td></tr>
+<tr><td>P22.10</td><td>3.275</td><td>3.640</td><td>16.8</td><td>318.0</td></tr></tbody></table>
+<p><a href="gpu.json">漫游计时</a>　<a href="motor.txt">动画计时</a>　<a href="load.json">加载记录</a>　<a href="scene.png">联动停点</a></p>
+<script>
+const get=id=>document.getElementById(id)
+const slider=document.querySelector('input')
+slider.oninput=()=>slider.parentElement.style.setProperty('--cut',slider.value+'%')
+for(const b of document.querySelectorAll('button'))b.onclick=()=>{
+ for(const other of document.querySelectorAll('button'))other.setAttribute('aria-pressed',other===b)
+ for(const side of ['before','after'])get(side).src=b.dataset.id<3?side+'-'+b.dataset.id+'.png':b.dataset.id+'-'+(side==='before'?'before':'live')+'.png'
+}
+</script>
+</html>

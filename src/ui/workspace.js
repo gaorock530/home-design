@@ -215,7 +215,7 @@ function createWorkspace(){
   if(!canLeave())e.stopImmediatePropagation()
  },true)
  $('propReset').addEventListener('click',()=>{dirty=true})
- properties.addEventListener('input',e=>{if(!e.target.closest('#propStrip')&&e.target.id!=='faceSide')dirty=true})
+ properties.addEventListener('input',e=>{if(!e.target.closest('#propStrip,#poseLibrary')&&e.target.id!=='faceSide')dirty=true})
  properties.addEventListener('close',()=>{
   if(properties.open)return
   if(active)invalidate()

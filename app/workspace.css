@@ -144,7 +144,7 @@ body{font-size:13px}button,label,select{padding:6px 10px}#power{width:85px}#desc
 #property #reclineControls label{min-width:0;margin:0;font-size:13px}
 #reclineControls output{float:right;font-variant-numeric:tabular-nums}
 #property #reclineControls input{padding:0;accent-color:#38ae98;margin:0;height:29px}
-#motorStatus{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#motorStatus{scroll-margin-bottom:76px;display:flex;align-items:center;justify-content:space-between;gap:4px}
 #motorInfo:empty,#motorStatus button[hidden]{display:none}
 #property #motorInfo{margin:0 0 8px;padding:0}
 #property #motorStatus button{white-space:nowrap;padding:6px 10px}
@@ -154,6 +154,18 @@ body{font-size:13px}button,label,select{padding:6px 10px}#power{width:85px}#desc
 #property #poseMemory[hidden],#property #motorGap[hidden]{display:none}
 #property #motorGap{padding:7px 9px;margin:0 0 7px;border-left:3px solid #66d6bc;background:#143632;color:#d1fff5;font-variant-numeric:tabular-nums;line-height:1.5}
 #property #motorGap.blocked{border-color:#ff936e;color:#ffdfd0;background:#482d29}
+#property #poseLibrary{padding:9px 10px;margin:6px 0 9px;border:1px solid #435558;border-radius:9px}
+#poseLibrary summary{cursor:pointer;font-weight:600;color:#b1eadc}
+#property #poseName{box-sizing:border-box;width:100%;margin:8px 0}
+#poseList>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;margin-top:6px}
+#property #poseList button{text-align:left;white-space:normal;overflow-wrap:anywhere}
+#property #poseList button:last-child{background:transparent;color:#f8bdac}
+#posePeers{max-height:120px;overflow:auto}
+#property #posePeers label{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+#property #posePeers input{width:16px;height:16px;flex:none}
+#property #motorLimit{font-variant-numeric:tabular-nums;color:#a8ebdc;line-height:1.55;margin-bottom:5px}
+#property #useSafe{background:#9de8d7;color:#102827;margin-bottom:6px}
+#property :is(#motorLimit,#useSafe,#poseLibrary,#saveLinked)[hidden]{display:none}
 
 /* src/styles/network.css */
 #layoutEdit .editRow:has(#serviceCatalog) button{flex:0 0 auto}
