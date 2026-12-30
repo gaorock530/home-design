@@ -1,0 +1,40 @@
+<dialog id="layoutEdit" aria-label="家具布置">
+<header><b>家具布置</b><select id="zone" aria-label="查看房间"></select><button id="batchRoom">多选组合</button><button id="snapBoard"></button><button id="undoPiece">撤销</button><button id="redoPiece">重做</button><button class="primary" id="finishEdit">完成</button></header>
+<div class="editBody"><div class="sheet"><canvas id="floorEdit"></canvas><small id="editTip">拖动家具 · 碰墙自动停下 · 方向键微调</small></div>
+<div class="tools">
+<div id="editShortcuts"></div><div class="measures" data-view="Board"></div><b>家具与厨卫配套</b><select id="serviceList" aria-label="选择厨卫配套"></select>
+<div class="editRow"><select id="serviceCatalog" aria-label="厨卫型号"></select><button id="addService">新增</button><button id="replaceService">替换</button></div>
+<button id="openUtilities">管线与安装检查</button><small id="fitNotice" role="status"></small>
+<select id="pieceList"  aria-label="选择家具"></select>
+<div class="mountLine" id="itemLine"><span id="itemMount"></span><button id="attachItem">吸附关联</button></div>
+<div id="boardStrip" hidden class="stripControls"></div><small id="pieceSize"></small><small id="productSpec" hidden></small>
+<div class="editRow"><select id="moveAngle" aria-label="相对朝向"></select><input aria-label="朝向度数" type="number" id="moveDegrees" min="-360" max="360" step="any" required><select id="moveRoom" aria-label="放置房间"></select><button id="placePiece">放置</button></div>
+<button id="resizePiece">编辑尺寸与材质</button>
+<div id="wallGaps" title="从家具外沿量至投影范围内最近的落地实墙，忽略中间家具"></div><details id="roomChecks">
+<summary>开门与通道净距</summary>
+<div class="editRow"><label for="clearWidth">目标净宽</label><input id="clearWidth" type="number" min="1" max="14045" required value="800"> mm</div>
+<small>点空地测两个方向的净宽。红色为受阻、不足或待复核。目标仅供比较。</small>
+<p id="passageReport" role="status"></p>
+<div class="editRow"><button id="clearProbe">清除测点</button><button id="allDoors">查看全屋</button></div>
+<b>平开门 · 90° 扫掠</b>
+<small>默认方向为推定。上北下南，按图选择门轴和开向。</small>
+<div class="editRow"><select id="hingeDoor" aria-label="选择房门"></select><select id="swingDoor" aria-label="铰链和开向"></select></div>
+<div id="doorResults"></div>
+<small>按门扇宽度估算，未计把手、门套及同时开门。入户外开时，室外障碍待复核。</small>
+</details>
+
+<div id="hideCard" hidden style="font-size:12px;line-height:1.55;color:#564941">
+<b>原型 · 尊享版四人位</b>　2800 × 950 × 880 mm<br>
+原配 360° 全包 2.6 mm 真皮<br>130 mm 50D 高密度紫罗兰海绵 ＋ 30 mm 原浆乳胶
+<div id="hideTones" style="display:flex;gap:5px;margin:6px 0"></div></div>
+<div class="editRow"><button id="spinPiece">旋转 90°</button><button id="copyPiece">复制</button><button id="deletePiece">删除</button></div>
+<div class="editRow"><select id="finishPiece" aria-label="家具表面"><option>原有材质</option><option>实木</option><option>织物</option><option>皮革</option><option>磨砂金属</option><option>哑光烤漆</option></select><input type="color" id="tintPiece" aria-label="自定义家具颜色"><button id="clearPiece">原色</button></div>
+<div class="editRow" id="swatches"></div>
+<div class="editRow"><input type="number" id="stepPiece" aria-label="移动距离（毫米）" min="1" max="14045" value="10" required style="flex:0 0 68px">mm<button id="moveLeft" aria-label="向西移动">←</button><button id="moveUp" aria-label="向北移动">↑</button><button id="moveDown" aria-label="向南移动">↓</button><button id="moveRight" aria-label="向东移动">→</button></div>
+<small>输入距离后按箭头移动，遇阻时显示实际距离。</small><div id="editStatus" role="status"></div><hr>
+<b>添加家具与家电</b><select id="pieceType" aria-label="家具目录"></select><select id="seriesSize" aria-label="商品规格，宽深高毫米" hidden></select><label id="deskPair" hidden><input type="checkbox" id="withChair" checked>配舒背椅，自动组合</label>
+<select id="fridgeTone" aria-label="商品配色" hidden></select><div class="editRow">朝向 °<input type="number" step="any" min="-360" max="360" value="0" required aria-label="新增角度" id="addAngle"><button id="addPiece" class="primary">＋ 添加</button></div><small id="catalogSpec" hidden></small>
+<small>在上方切换房间，或选择全屋。长距离拖动请沿空地绕开墙体。厨卫配套可单独移动、删除。选择已有配套，再选型号替换。</small>
+<div class="editRow"><button id="resetPieces">恢复初始布置</button></div>
+<small data-storage role="status"></small>
+</div></div></dialog>

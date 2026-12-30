@@ -1,0 +1,265 @@
+// Dedicated orthographic pass. Only the decoded assets are shared with the walkthrough.
+let plate,plateFailed=false
+const detailedPlan=p=>({...p,fineRoom:true,fineSofa:true,fineSet:true})
+function plateAssets(plan){
+ const jobs=requiredBundles(plan).map(loadBundle)
+ for(const id of finishIDs(plan.materials))jobs.push(loadMap(id,false))
+ if(plan.visible.fur&&plan.items.some(o=>o.type==='沙发'))jobs.push(loadSofa())
+ return Promise.all(jobs)
+}
+function axon(pen,w,h,s,d,ca,sa,cp,sp){
+ const note=$('qualityNote')
+ try{
+  if(!plateFailed&&!plate){
+   const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{antialias:true,alpha:true})
+   if(gl&&window.THREE)plate=createPlate(canvas,gl)
+   else plateFailed=true
+  }
+  if(plate&&!plate.gl.isContextLost())return plate.paint(pen,w,h,s,d,ca,sa,cp,sp)
+ }catch(error){
+  console.warn('轴测精细绘制不可用',error)
+  plateFailed=true;plate=null
+ }
+ note.textContent='兼容轴测 · 简化模型'
+ return null
+}
+function createPlate(canvas,gl){
+ const T=THREE,renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true})
+ const world=new T.Scene(),camera=new T.OrthographicCamera(),ray=new T.Raycaster()
+ const sky=new T.HemisphereLight(0xfff7ed,0xd2bcae,1.85),key=new T.DirectionalLight(0xffedce,2)
+ sky.position.set(0,0,1)
+ key.target.position.set(6900,5150,0)
+ key.castShadow=true
+ key.shadow.mapSize.set(2048,2048)
+ Object.assign(key.shadow.camera,{left:-9200,right:9200,top:9200,bottom:-9200,near:100,far:44000})
+ key.shadow.camera.updateProjectionMatrix()
+ key.shadow.bias=-.00016;key.shadow.normalBias=10
+ renderer.debug.onShaderError=()=>{throw Error("轴测着色失败")}
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+ renderer.shadowMap.autoUpdate=false
+ world.add(sky,key,key.target)
+ const field=new T.DataTexture(new Uint8Array(300*230*4),300,230)
+ field.magFilter=field.minFilter=T.LinearFilter
+ const mask=document.createElement('canvas')
+ mask.width=300;mask.height=230
+ const brush=mask.getContext('2d',{willReadFrequently:true})
+ const surface=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide})
+ const uniforms={fieldMap:{value:field},power:{value:1},gloss:{value:1},finishMap:{value:[]},repeatMM:{value:[]}}
+ surface.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,uniforms)
+  shader.vertexShader='attribute vec4 finish; varying vec4 style; varying vec3 xyz; varying vec3 axis;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\nstyle=finish; xyz=position; axis=normal;')
+  shader.fragmentShader=`
+   varying vec4 style;
+   varying vec3 xyz,axis;
+   uniform sampler2D fieldMap,finishMap[4];
+   uniform vec3 repeatMM[4];
+   uniform float power,gloss;
+  `+shader.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec4 roomField=texture2D(fieldMap,(xyz.xy+525.)/vec2(15000.,11500.));
+   vec3 n=abs(axis);
+   vec2 plane=n.z>.68?xyz.xy:vec2(n.x>n.y?xyz.y:xyz.x,xyz.z);
+   float grain=1.;
+   ${[0,1,2,3].map(j=>`{
+    if(abs(style.x-float(${j}))<.4){
+     vec3 info=repeatMM[${j}];
+     vec3 texel=texture2D(finishMap[${j}],plane/info.xy).rgb;
+     grain=clamp(dot(texel,vec3(.299,.587,.114))*info.z,.56,1.45);
+    }
+   }`).join('')}
+   diffuseColor.rgb*=mix(1.,grain,style.x==1.?1.:.62);
+   if(style.y>0.){
+    vec2 gap=abs(fract(xyz.xy/style.yz+.5)-.5)*style.yz;
+    vec2 unit=max(fwidth(xyz.xy),vec2(1.));
+    diffuseColor.rgb*=1.-.23*(1.-smoothstep(1.,max(2.,.7*min(unit.x,unit.y)),min(gap.x,gap.y)));
+   }
+  `).replace('#include <roughnessmap_fragment>',`
+   #include <roughnessmap_fragment>
+   roughnessFactor=abs(style.w);
+  `).replace('#include <opaque_fragment>',`
+   vec3 light=roomField.rgb*2.;
+   float nearFloor=1.-smoothstep(20.,470.,xyz.z);
+   outgoingLight+=(gloss-1.)*reflectedLight.directSpecular;
+   outgoingLight*=light*light*mix(1.,roomField.a,nearFloor);
+   if(style.w<0.)outgoingLight+=diffuseColor.rgb*power;
+   #include <opaque_fragment>
+  `)
+ }
+ let solid,picks,boxes,stamp,loading,revision=-1,assets=0,cutAngle
+ const clips=[]
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();draw()})
+ canvas.addEventListener('webglcontextrestored',()=>{boxes=null;revision=-1;draw()})
+ function prepare(){
+  const plan=detailedPlan(snapshot())
+  const packs=requiredBundles(plan)
+  const sofa=plan.visible.fur&&items.some(o=>o.type==='沙发')
+  const patterns=finishIDs(pref)
+  const request=[...packs,sofa,...patterns].join('/')
+  if(request!==loading){
+   loading=request
+   plateAssets(plan).then(()=>{
+    if(request!==loading)return
+    assets++;if(!active&&mode!==1)draw()
+   })
+  }
+  $('qualityNote').textContent=packs.some(k=>bundles[k].failed)||sofa&&sofaFailed?'部分模型使用简化外形':
+    packs.some(k=>!bundles[k].asset)||sofa&&!sofaAsset?'正在载入精细模型…':
+    patterns.some(id=>!textureCache.get(id)?.images[0])?'部分纹理使用底色':''
+  return furnitureModels(plan)
+ }
+ function rebuild(){
+  const models=prepare(),palette=M.P.map(rgb)
+  clips.length=0;cutAngle=null
+  const xyz=[],norm=[],style=[],tints=[],indices=[],ranges=[]
+  const maps=patterns.map((_,i)=>patternAt(i))
+  uniforms.finishMap.value=maps.map(m=>textureCache.get(m.id)?.images[0]||null)
+  uniforms.repeatMM.value=maps.map(m=>new T.Vector3(m.width,m.height,255/m.mean))
+  brush.clearRect(0,0,300,230)
+  brush.shadowColor='#000';brush.shadowBlur=4
+  brush.fillStyle='#000'
+  function contact(ring){
+   brush.beginPath()
+   for(const [x,y] of ring)brush.lineTo((x+500)/50,(y+500)/50)
+   brush.closePath();brush.fill()
+  }
+  function batch(id,side,m,color,points,index,pitch=0,pitchY=0){
+   const start=xyz.length/3
+   const cloth=[8,11,13,32,38].includes(m),wood=[2,6,9,31].includes(m)
+   const map=wood?1:cloth?3:m===0?2:m===26||m===27||m===25&&!plainTile(pitch===tileSize(25)?25:pitch)?0:-1
+   const texture=uniforms.finishMap.value[map]?map:-1
+   const rough=m===16||m===46?-.5:[34,39,40,43,45,47].includes(m)?.23:cloth?.94:wood?.59:.72
+   const tint=new T.Color().setRGB(...color.map(v=>v/255),T.SRGBColorSpace)
+   for(const v of points){
+    const ao=v.occlusion??1
+    xyz.push(...v);norm.push(...v.normal);style.push(texture,pitch,pitchY,rough)
+    tints.push(tint.r*ao,tint.g*ao,tint.b*ao)
+   }
+   for(const n of index)indices.push(start+n)
+   ranges.push({end:indices.length/3,id,side})
+  }
+  const ids=new Map(M.B.map((b,i)=>[b,i]))
+  const modeled=new Set(),ornaments=new Set()
+  if($('fur').checked)for(const {o,boxes} of placed){
+   const parts=models.get(o.type)
+   if(!parts||!boxes.length||usesProxy(o)||!boxes.some(visible))continue
+   const id=ids.get(boxes.find(b=>!b.accessory)||boxes[0]),[sx,sy,sz]=scaleFactors(o)
+   modelParts(models,palette,o.type,parts,o,false,(points,index,tint,mat)=>{
+    for(const v of points){
+     ;[v[0],v[1]]=position(o,v[0],v[1])
+     v[2]=scaledZ(o,v[2],boxes[0].dz)
+     const [x,y,z]=v.normal
+     v.normal=[...turnVec(x/sx,y/sy,o.r),z/sz]
+    }
+    batch(id,0,mat,tint,points,index)
+   })
+   modeled.add(o)
+   if(elevation(o)<320)contact(outline(footprint(o)))
+  }
+  const order=[0,1,2,0,2,3]
+  M.B.forEach((b,id)=>{
+   let [name,,,z,,,top,m]=b
+   const wall=name.startsWith('墙体/'),floor=b.patch||name.startsWith('地面/')
+   if(!visible(b)||name.startsWith('房门/')&&!$('door').checked)return
+   if(modeled.has(b.owner)&&(!b.accessory||/枕|被|毯/.test(b.accessory))&&!(b.owner.type==='茶几'&&b.source[3]>=410))return
+   const value=b.customDecor&&accessories.get(b.accessory).value
+   if(value&&!value.replica&&models.has(value.type)){
+    if(!ornaments.has(b.accessory)){
+     ornaments.add(b.accessory)
+     const origin={x:0,y:0,z:0,value}
+     modelParts(models,palette,value.type,models.get(value.type),null,true,(points,index,tint,mat)=>{
+      for(const v of points){
+       ;[v[0],v[1],v[2]]=transformPoint(origin,...v)
+       ;[v.normal[0],v.normal[1]]=rotated(v.normal[0],v.normal[1],0,0,value.angle)
+      }
+      batch(id,0,mat===16&&!value.power?7:mat,tint,points,index)
+     })
+    }
+    return
+   }
+   const q=outline(b)
+   const cap=wall&&top>1500
+   const section=mode!==2&&(cap||/^(窗框|房门|玻璃)/.test(name)&&top>1500)
+   if(section)top=1500
+   if(/衣柜|移门柜|收纳柜|转角柜/.test(name))top=Math.min(top,1450)
+   if(z>=top||z>=2600&&!(mode===2&&wall))return
+   const start=xyz.length
+   if(!floor&&z<140&&top>160)contact(q)
+   function face(points,normal,side,cut=false){
+    const key=side?wallKey(b,sides[side-1]):floor&&normal[2]?name:null
+    const look=key&&surfaceCatalog.has(key)?surfaceLook(key):null
+    const tint=cut||floor&&normal[2]===0?[53,54,58]:look?rgb(look.color):palette[m]
+    const mat=cut?4:b.owner?.mat&&m>=29?30+b.owner.mat:m
+    for(const v of points)v.normal=normal
+    batch(id,side,mat,tint,points,order,look?.pitch,look?.pitchY)
+   }
+   face(q.map(p=>[...p,top]),[0,0,1],0,cap)
+   if(!b.patch&&m!==5)for(let j=0;j<4;j++){
+    const a=q[j],b=q[(j+1)%4],x=b[0]-a[0],y=b[1]-a[1],len=Math.hypot(x,y)||1
+    face([[...a,z],[...b,z],[...b,top],[...a,top]],[y/len,-x/len,0],wall?[1,4,2,3][j]:0)
+   }
+   if(section)for(let k=start+2;k<xyz.length;k+=3)if(xyz[k]===top)clips.push({k,z})
+  })
+  const g=new T.BufferGeometry()
+  for(const [name,data,size] of [['position',xyz,3],['normal',norm,3],['color',tints,3],['finish',style,4]])
+   g.setAttribute(name,new T.Float32BufferAttribute(data,size))
+  g.setIndex(indices)
+  if(solid){world.remove(solid);solid.geometry.dispose()}
+  solid=new T.Mesh(g,surface)
+  solid.castShadow=solid.receiveShadow=true
+  world.add(solid)
+  picks=ranges
+  boxes=M.B
+  revision=-1
+ }
+ // Update only the top edges on release. Keep the mesh stable during a drag.
+ function section(ca,sa){
+  if(cutAngle===a||drag&&cutAngle!==null)return
+  cutAngle=a
+  const position=solid.geometry.attributes.position
+  const v=position.array
+  for(const {k,z} of clips){
+   const depth=(v[k-2]-6900)*sa+(v[k-1]-5150)*ca
+   v[k]=Math.max(z,clamp(1210+depth*.092,760,1500))
+  }
+  position.needsUpdate=true
+  renderer.shadowMap.needsUpdate=true
+ }
+ function relight(){
+  const dst=field.image.data,ao=brush.getImageData(0,0,300,230).data
+  for(let i=0,k=0;i<dst.length;i+=4,k+=3){
+   for(let l=0;l<3;l++)dst[i+l]=Math.min(255,Math.round(127*grid[k+l]))
+   dst[i+3]=255-ao[i+3]*.54*(pref.contact??100)/100
+  }
+  field.needsUpdate=true
+  uniforms.power.value=+$('power').value/100
+  uniforms.gloss.value=(pref.reflection??100)/100
+  sky.intensity=1.37+.4*(pref.bounce??100)/100
+  key.position.copy(key.target.position).addScaledVector(new T.Vector3(sun.x,sun.y,Math.max(.32,sun.z)).normalize(),20000)
+  key.intensity=scene?.85:2.7*sun.day*sun.beam*(pref.daylight??100)/100
+  key.color.set(scene?0xffbd7a:0xfff1de)
+  renderer.shadowMap.needsUpdate=true
+  revision=lightRevision
+ }
+ function pick(x,y){
+  ray.setFromCamera({x,y},camera)
+  const [first]=ray.intersectObject(solid)
+  if(first)return picks.find(r=>r.end>first.faceIndex)
+ }
+ function paint(pen,w,h,s,d,ca,sa,cp,sp){
+  const next=JSON.stringify([mode,assets,surfaces,patterns.map((_,i)=>patternAt(i)),pref.pattern0,pref.hideRug,tileSize(25),tileSize(26),tileSize(25,'Y'),tileSize(26,'Y'),M.P,$('fur').checked,$('fixtures').checked,$('door').checked])
+  if(boxes!==M.B||stamp!==next){rebuild();stamp=next}
+  section(ca,sa)
+  if(revision!==lightRevision)relight()
+  if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false)
+  const center=new T.Vector3(6900,5150,600)
+  camera.position.copy(center).addScaledVector(new T.Vector3(-sa*cp,-ca*cp,sp),24000)
+  camera.up.set(sa*sp,ca*sp,cp);camera.lookAt(center)
+  Object.assign(camera,{left:(-w/2-dx*d)/s,right:(w/2-dx*d)/s,top:(h/2+dy*d)/s,bottom:(-h/2+dy*d)/s,near:10,far:48000})
+  camera.updateProjectionMatrix()
+  renderer.render(world,camera)
+  pen.drawImage(canvas,0,0)
+  return pick
+ }
+ return {gl,paint}
+}

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>天穹 · 户型工作区设计提案</title><link rel="icon" href="data:,"><link rel="stylesheet" href="studio.css"></head>
+<body>
+<header>
+ <h1><span data-icon="logo"></span>牧云台 <i>/</i> 天穹 <small>2F</small></h1>
+ <nav id="views" aria-label="视图"></nav>
+ <div class="review"><button data-act="previous"><span data-icon="compare"></span>看原版</button><button class="cta" data-act="brief">改造方案 <span data-icon="arrow"></span></button></div>
+</header>
+<main>
+ <nav id="tools" aria-label="设计工具"></nav>
+ <section id="workspace" aria-label="默认户型预览">
+  <div id="stage"><div id="canvas"></div></div>
+  <div id="cue"><small id="viewname"></small><strong id="focus"></strong></div>
+  <div id="north" aria-hidden="true">N<svg viewBox="0 0 40 40"><path d="M20 3L31 34L20 27 9 34Z" fill="#b1b8bd"/><path d="M20 3V27L9 34Z" fill="#fff"/></svg></div>
+  <div class="dock" id="dock"></div>
+  <button id="expand" data-act="expand" aria-label="切换专注看图" title="专注看图"><span data-icon="expand"></span></button>
+  <div id="hint" role="status"></div>
+ </section>
+ <aside aria-label="属性与选项"><div id="panel"></div></aside>
+</main>
+<dialog id="sheet" aria-label="设计评审"><button class="close" aria-label="关闭" data-act="close"><span data-icon="close"></span></button>
+ <article id="before" hidden><small>P21 / 当前界面</small><h2>户型总览</h2><img src="previous.png" alt="原有天穹总览，顶部和底部各有两排操作。"><p>现有总览上下各有两排操作。新版把视图放到顶栏，工具靠左，只有选中对象才展开属性。关闭此窗可回到同一户型的新布局。</p></article>
+ <article id="proposal" hidden>
+ <small>设计评审稿　 /　 2026.12.30</small><h2>把画布留给房子</h2>
+ <p>试用默认户型。点客餐厅，再切平面图选沙发。你可以查看尺寸、试配地面颜色、看管线分层。切换视图保留所选空间，按 Esc 逐层返回。</p>
+ <h3>01　先看空间，再做编辑</h3>
+ <p>用图 1 的左侧导航和右侧详情承接图 4 的暖光剖切。平面编辑取图 2 的线稿层级，强调色只标当前选择。尺寸默认收起，选中后再调出。漫游时收起两侧栏，保留视角和返回。</p>
+ <h3>02　菜单按任务重排</h3>
+ <dl><dt>顶部</dt><dd>平面、轴测、漫游固定位置。正式版右侧预留方案切换、撤销重做、保存状态与导出。</dd>
+ <dt>左侧</dt><dd>空间、结构、家具、选材、水电、光照。门窗归结构，饰品和组合归家具，灯具和日照归光照。</dd>
+ <dt>右侧</dt><dd>全屋时看面积与房间。选中物件后显示尺寸、材质和常用操作。高级参数折叠，删除与替换分开。</dd>
+ <dt>图内</dt><dd>按图 3 做尺寸与选材样本。图 5 的半透明只给看图工具，图 6 的轻微凹凸只给按下状态。施工图仍用白底。</dd></dl>
+ <h3>03　分三步落地</h3>
+ <ol><li>先迁移导航和属性面板，复用现有编辑命令。保留旧版入口，核对各方案的存档、撤销和导出。</li>
+ <li>再升级平面图、剖切视图与标注。切换视图时保持房间和物件选择。移动端改为底栏和可收起的详情抽屉。</li>
+ <li>最后接入漫游和工程工具。同机同路径复测 GPU 和帧间隔，检查窄屏、键盘与存档兼容后再替换原页面。</li></ol>
+ <p class="note">此页独立运行。轴测为 Blender 静帧，漫游为 P21 样片，平面和管线来自默认户型及示例图纸。选材只在平面试色。无实时漫游、施工计算或存档写入。</p>
+ <a href="workspace.drawio" download>下载可编辑流程图 ↗</a>
+ </article>
+</dialog>
+<script src="geometry.js"></script><script src="studio.js"></script></body></html>

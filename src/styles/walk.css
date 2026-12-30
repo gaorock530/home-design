@@ -1,0 +1,13 @@
+#tour{position:fixed;inset:0;z-index:99;background:#232d32;color:#fff;overflow:hidden;user-select:none;touch-action:none;--bg:rgba(18,34,34,.86);--line:1px solid #ffffff42}
+#tour[hidden]{display:none}#walkcanvas{position:absolute;inset:0;filter:none;cursor:grab}#walkcanvas:active{cursor:grabbing}
+#tour button,#tour select,#tour .glass{background:var(--bg);border:var(--line);color:white;border-radius:12px;padding:10px 13px;font:14px system-ui}
+#tour option{background:#213231;color:white}#tour button:hover,#tour button:active{background:#306e61}#tour #leave{background:#faf9f2;color:#203c36;font-weight:bold}
+#tour .top{position:absolute;inset:16px 18px auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}#tour .top>*{pointer-events:auto}
+#tour #mapbox{position:absolute;bottom:24px;right:20px;padding:9px;cursor:pointer;width:200px}#tour #mini{width:100%;height:auto;display:block;cursor:pointer;filter:none}#tour #loc{display:flex;align-items:center;justify-content:space-between;padding:4px 5px 1px}#tour small{color:#d6e2de;font-size:11px}
+#tour #how{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;font-size:12px;pointer-events:none}
+#pad{width:142px;height:142px;position:absolute;left:26px;bottom:26px;border-radius:50%;background:#13232370;border:var(--line);touch-action:none;cursor:move}
+#pad i{position:absolute;width:50px;height:50px;left:50%;top:50%;margin:-25px;border-radius:50%;background:#ffffffca;box-shadow:0 2px 6px #0003;pointer-events:none}
+#pad b{position:absolute;font-size:18px;color:white;pointer-events:none}#pad b:nth-child(1){top:4%;left:45%}#pad b:nth-child(2){bottom:4%;left:45%}#pad b:nth-child(3){top:40%;left:7%}#pad b:nth-child(4){top:40%;right:7%}
+#tour #aim{position:absolute;left:50%;top:50%;border-radius:50%;border:2px solid #fff;width:7px;height:7px;transform:translate(-50%,-50%);box-shadow:0 0 3px #000;pointer-events:none}
+#tour #more{margin-left:auto}#tour #opts{position:absolute;right:18px;top:74px;max-height:55vh;overflow:auto;touch-action:pan-y}#opts label{display:flex;align-items:center;justify-content:space-between;gap:10px;background:none;border:0;padding:4px}#opts input{width:110px}
+@media(max-width:850px),(max-height:520px){#tour #how{display:none}#tour .top{inset:8px 8px auto;gap:4px}#tour button,#tour select,#tour .glass{font-size:12px;padding:8px}#tour #mapbox{width:137px;bottom:12px;right:12px;padding:5px}#pad{width:110px;height:110px;left:15px;bottom:15px}#tour #opts{top:58px;right:10px}#tour #loc small{font-size:9px}}

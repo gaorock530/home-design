@@ -1,0 +1,189 @@
+#tour #roles{display:flex;background:#142a29de;border-radius:12px;padding:3px;gap:2px}
+#tour #roles button{background:transparent;border:0;padding:7px 12px;border-radius:9px}
+#roles span{font-size:11px;opacity:.8}
+#tour #roles .chosen{background:#c1f0d7;color:#193c30;font-weight:bold}
+#tour #eyeLabel{position:absolute;top:76px;left:18px;pointer-events:none;font:13px system-ui;color:white;background:#102822c9;padding:6px 12px;border-radius:20px}
+#tour #opts{z-index:3}
+@media(max-width:800px){#tour #eyeLabel{top:57px;left:9px}#roles span{display:none}#tour #roles button{padding:6px 9px}}
+@media(max-width:540px){#tour #roles{order:5}#tour #gotoActor{order:6}#tour .top:after{content:'';order:4;flex-basis:100%;height:0}#tour #eyeLabel{top:100px}#tour #opts{top:100px}}
+#tour{--bg:rgba(39,37,33,.82);--line:1px solid #ffffff30}
+#tour #roles .chosen{background:#f0debf;color:#443525}
+#tour #eyeLabel{background:#2b2722ac}
+#tour #aim{display:none}
+@media(max-width:850px) and (min-height:560px){
+ #tour #how{display:block;bottom:173px;font-size:0;padding:7px 12px}
+ #tour #how small{display:none}
+ #tour #how::before{content:'点墙面、地面或家具编辑 · 拖动环视';font-size:12px}
+}
+#tour #pad{background:#342c232c}
+#tour #how{animation:fadeHelp 1s 7s forwards}
+@keyframes fadeHelp{to{opacity:0}}
+@media(min-width:900px) and (pointer:fine){#tour #pad{opacity:.4}#tour #pad:hover{opacity:1}}
+#layoutEdit :is(#catalogSpec,#productSpec),#property #propProduct{background:#e6f0e9;color:#23473f;border-radius:9px;line-height:1.65;padding:9px;margin:6px 0;white-space:pre-line}
+#layoutEdit .tools [hidden],#property #propProduct[hidden]{display:none}
+#draft #roomInfo,#draft #setInfo{display:block;margin:4px 0 8px}
+#layoutEdit .tools #pieceType{min-width:0}
+#giInfo{display:block;margin-top:6px}
+/* Common controls for walkthrough, plan and furniture board. */
+:root{--ink:#183e36;--accent:#176352;--paper:#fcfbf7;--edge:#d4dfd8;accent-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #d39240;outline-offset:2px}
+body :is(#property,#draft,#schedule,#finishes,#layoutEdit){background:var(--paper);color:var(--ink);border-radius:16px}
+#tour{--bg:rgba(23,44,40,.91)}
+#tour .top{gap:5px;align-items:center}
+#tour .top button,#tour .top select,#tour #roles{font-size:13px;border-radius:10px;min-height:38px;padding:8px 12px}
+#tour #roles{background:var(--bg);display:flex;padding:3px}
+#tour #roles button{min-height:32px;padding:6px 10px}
+#tour #roles .chosen,#tour #matWalk{color:#193e34;background:#d9efe2}
+#tour #eyeLabel{background:var(--bg)}
+#tour #opts,#schedule{width:min(344px,calc(100vw - 24px));padding:16px;box-sizing:border-box;border:1px solid var(--edge);border-radius:16px;box-shadow:0 12px 40px #101e192b;background:var(--paper);color:var(--ink)}
+#tour #opts{max-height:calc(100dvh - 96px);right:16px;top:72px;overscroll-behavior:contain}
+#tour #opts .row,#schedule .row,.measures>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#tour #opts strong,#schedule h2{font-size:16px;margin:0}
+#tour #opts small,#schedule small{display:block;color:#4b625a;font-size:12px;line-height:1.55;letter-spacing:0;margin:6px 0}
+#tour #opts :is(button,select),#schedule :is(button,select,input),body .measures button{font:13px system-ui;background:white;border:1px solid #c5d4cc;color:var(--ink);border-radius:8px;padding:7px 9px}
+#tour #opts option{background:white;color:var(--ink)}
+#tour #opts #draftWalk{background:var(--accent);color:white;width:100%;max-width:none;padding:10px}
+#tour #sunPanel #solarOpen{width:100%;margin-top:6px;border-color:#85ac98;color:#154c3b}
+#tour #sunPanel .solarLine{display:flex;align-items:center;justify-content:space-between;font-size:11px}
+#tour #siteSun strong{font-size:12px}
+#siteSun .calendar,#siteSun #seasons,.siteGrid,.solarActions{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:6px;margin:8px 0}
+#siteSun #seasons{grid-template-columns:repeat(4,minmax(0,1fr))}
+#tour #siteSun #seasons button{font-size:12px;padding:6px 1px}
+#tour #siteSun #seasons button[aria-pressed=true]{background:#185544;color:#fff}
+#tour #siteSun .calendar input,#solarDialog input{font:14px system-ui;box-sizing:border-box;min-width:0;width:100%;padding:6px 4px;height:36px;border:1px solid #a9beb2;border-radius:7px;color:#143d34;background:#fff;cursor:text}
+#solarDialog{width:min(436px,95vw);max-height:91dvh;box-sizing:border-box;border:none;background:#fbfcf8;color:#183e35;padding:22px;border-radius:18px;font:14px/1.6 system-ui}
+#solarDialog::backdrop{background:#102b278c}
+#solarDialog h2{margin:0;font-size:19px}
+#solarDialog p{color:#466057;margin:10px 0;font-size:13px}
+#solarDialog label{display:grid;gap:4px;padding:0;font-size:13px}
+#solarDialog input{padding:6px 8px}
+.siteGrid,.solarActions{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.solarActions:last-child{border-top:1px solid #dbe4da;padding-top:16px;margin-bottom:0}
+#solarDialog button{color:#205547;padding:9px 5px;background:white;border:1px solid #bad0c4;border-radius:9px;font-size:14px}
+#solarDialog #solarApply{background:#165441;color:#fff;border-color:#165441}
+#solarDialog :focus-visible,#sunPanel :focus-visible{outline:3px solid #aa5917;outline-offset:2px}
+#sunPanel [hidden],#solarDialog [hidden]{display:none!important}
+.design{width:min(885px,96vw);max-height:92dvh;overflow:auto;overscroll-behavior:contain;margin:auto;background:#fbfbf6;color:#183d36;border:0;border-radius:18px;padding:20px;box-shadow:0 16px 70px #152b2844;font:14px/1.5 system-ui}
+.design::backdrop{background:#102b2799}
+.design [hidden],#propShell[hidden]{display:none!important}
+.design h2{font-size:20px;margin:0}
+.design p{font-size:13px;color:#425e55;margin:9px 0;line-height:1.6}
+.design .caution,.design [role=alert],.design .warning{color:#92401b}
+.design label{display:grid;gap:3px;min-width:0;padding:0;font-size:13px;margin:7px 0;background:none;border:none}
+.design input,.design select,.design button,#propShell{min-width:0;border:1px solid #bfcec4;background:#fff;color:#16453c;border-radius:8px;font:inherit;padding:8px 10px}
+.design button:disabled{opacity:.55;cursor:default}
+.design button.accent,.design button[aria-pressed=true]{color:white;background:#165441;border-color:#165441}
+.design button:hover:not(:disabled){border-color:#417362}
+.design :focus-visible{outline:3px solid #ac551b;outline-offset:2px}
+.dCols,.dFields{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(288px,1fr);gap:20px}
+.dFields{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.dRow{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0 12px;flex-wrap:wrap}
+.design canvas{position:static;display:block;width:100%;height:auto;filter:none;touch-action:pan-y;border-radius:12px;background:#edf1ea;cursor:crosshair}
+#siteMap{cursor:default}
+#blockList{max-height:52dvh;overflow:auto}
+#blockList article{padding:10px;margin-bottom:8px;background:#edf2ed;border-radius:12px}
+#blockList button{font-size:12px;padding:4px 8px}
+#blockList .dRow{margin:0}
+#blockList .dFields{grid-template-columns:repeat(3,minmax(0,1fr))}
+#blockList input{padding:6px 4px}
+.mountLine:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0;padding:5px 8px 5px 12px;border-radius:9px;background:#e7f1ed;color:#155552;font-size:13px}
+.mountLine span{overflow-wrap:anywhere}
+.mountLine button{flex:none;min-height:34px;font-size:13px}
+.mountLine[data-lost]{color:#852a10;background:#ffebdf}
+#shellFeedback{font-weight:600;color:#115b52;font-variant-numeric:tabular-nums}
+#shellFeedback:not(:empty){padding:6px 9px;border-radius:7px;background:#e2f2eb}
+#autoRun{margin:8px 0;border:1px solid #b9cec5;border-radius:8px;padding:8px}
+#autoRun summary{cursor:pointer;font-weight:600}
+#runList{display:grid;grid-template-columns:1fr 1fr;overflow:auto;max-height:145px}
+#shellDialog #runList input{display:inline;width:auto;margin-right:6px}
+#shellDialog #runList label{display:block;cursor:pointer}
+#shellDialog #cadPreview[aria-pressed=true],#shellDialog #endPlan[aria-pressed=true]{background:#166455;color:white}
+#shellFeedback[data-error],#decorHint[data-error]{color:#982f16;background:#ffede2}
+#dragHint[data-error]{color:#ffcca5}
+#wallPins,#dragGhost{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+#decorDialog .support{display:grid;grid-template-columns:minmax(110px,1fr) 1.7fr;gap:12px;margin:6px 0}
+#decorHint{font-size:13px;color:#155552;font-weight:600;line-height:1.5}
+#decorMap{touch-action:none;cursor:crosshair}
+#decorFilter{margin:0;justify-content:flex-start}
+#decorFilter button{font-size:13px;padding:7px 10px}
+#decorDialog .poseTools{margin-bottom:8px}
+#decorDialog .poseTools small{margin:0 0 0 4px}
+#areaList button:hover,#areaList button:focus-visible{background:#d2e7dc}
+#areaList button{display:flex;gap:4px;align-items:center;justify-content:space-between}
+#areaList button b{order:1;flex:none}
+@media(max-width:740px){#decorDialog .dRow:last-of-type{position:sticky;bottom:-13px;background:#fbfbf6;padding:6px 0}}
+.poseTools{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.poseTools button[aria-pressed=true]{background:#146657!important;color:white!important;box-shadow:inset 0 0 0 1px #91e1c6}
+#dragPanel:not([hidden])~#how{display:none}
+#dragPanel .poseTools{justify-content:center}
+#dragPanel #dragHint{display:block;text-align:center;margin-top:3px}
+#dragPanel{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);width:max-content;max-width:80vw;color:#fff;background:#13332fea;padding:6px 12px;border-radius:12px;font-size:13px}
+#tour #editDrag[aria-pressed=true],#shellDialog #snapPlan[aria-pressed=true],#layoutEdit #snapBoard[aria-pressed=true]{background:#166455;color:white}
+#layoutEdit #addAngle{flex:0 0 52px;width:52px}
+#shellMap{touch-action:none;cursor:grab}
+#areaList{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:5px;font-size:12px}
+#areaList button{text-align:left;border:0;padding:8px;background:#edf2ed;border-radius:6px;font-variant-numeric:tabular-nums}
+
+#decorDialog input,#decorDialog select,#shellDialog input,#shellDialog select{width:100%;box-sizing:border-box}
+#shellDialog .dFields label{margin:4px 0}
+#shellDialog .dRow button{padding:8px;font-size:14px}
+.design table{width:100%;border-collapse:collapse;font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.design td,.design th{padding:3px 5px;border-bottom:1px solid #d6ded7}
+.design td:first-child,.design th:first-child{text-align:left}
+.design progress{width:100%;accent-color:#176e57}
+.legend{height:10px;border-radius:4px;margin-top:12px;background:linear-gradient(90deg,#d9e6e7,#5ba6a6,#f9d173,#db5d30,#8c2434)}
+#tour #opts .studyLinks{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#tour #opts .studyLinks button,#propShell{flex:1 0 auto;background:#e5eee8;color:#16463b;padding:8px;white-space:nowrap;font-size:13px}
+@media(max-width:740px){.design{padding:13px}.dCols{grid-template-columns:minmax(0,1fr);gap:10px}.design canvas{max-width:390px;margin:auto}.design h2{font-size:17px}.design button{padding:7px 8px}#blockList{max-height:none}}
+#sunPanel{margin:8px 0 12px;padding:10px 12px 6px;background:#eef3eb;border-radius:10px}
+#tour #sunPanel label,#sunPanel .solarLine{display:flex;justify-content:space-between;color:var(--ink);font-size:13px;padding:0}
+#sunPanel output{font-weight:650;font-variant-numeric:tabular-nums}
+#tour #sunPanel input{width:100%;margin:3px 0;height:24px;accent-color:var(--accent);cursor:pointer}
+#sunPanel .solarLine{font-size:11px;color:#476353}
+#tour #opts .settings{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
+#tour #opts .settings label{color:inherit;display:flex;flex-wrap:wrap;font-size:13px;padding:0;gap:5px}
+#tour #opts .settings select,#tour #fov{width:100%;min-width:0;height:34px}
+body .measures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;min-width:0;padding:10px 0;border-block:1px solid var(--edge)}
+.measures>div{grid-column:1/-1}
+#tour #opts .measures strong,.measures strong{font-size:13px}
+body .measures label,#tour #opts .measures label,#layoutEdit .measures label{font:13px system-ui;display:flex;align-items:center;justify-content:center;gap:5px;margin:0;background:#edf1ec;color:var(--ink);padding:7px 3px;border-radius:7px;border:1px solid transparent;cursor:pointer}
+body .measures label:has(:checked),#tour #opts .measures label:has(:checked),#layoutEdit .measures label:has(:checked){background:#d8eee3;border-color:#86af9e}
+body .measures input,#layoutEdit .measures input,#tour #opts input[type=checkbox]{width:15px;height:15px;margin:0}
+body .measures [data-clear]{grid-column:1/-1}
+footer .measures{display:flex;flex-wrap:wrap;align-items:center;border:0;padding:0}
+#schedule{width:min(550px,95vw);padding:20px;max-height:94dvh}
+#schedule::backdrop{background:#10221ea6}
+#schedule .row{margin-bottom:12px;flex-wrap:nowrap}
+#schedule input{flex:1;min-width:0}
+#partRows{max-height:52dvh;overflow:auto;overscroll-behavior:contain}
+#partRows>div{display:grid;grid-template-columns:1fr 1.6fr;gap:2px 10px;align-items:center;padding:9px;border-top:1px solid var(--edge);font-size:13px}
+#partRows span{grid-row:span 2;text-align:right;font-variant-numeric:tabular-nums}
+#partRows small{margin:0}
+#draft fieldset label:has(select){display:block;font-size:13px;margin-bottom:8px}
+#draft fieldset label select{margin-top:4px}
+@media(max-width:940px){
+ #tour .top{inset:8px 8px auto;gap:4px}
+ #tour .top button,#tour .top select,#tour #roles button{padding:6px 8px;font-size:12px;min-height:34px}
+ #tour #roles span,#tour #eyeLabel{display:none}
+}
+@media(max-width:760px){
+ #tour #roles{order:1;min-height:0;margin-right:auto}
+ #tour .top:after{display:none}
+ #tour #more{order:2;margin:0}
+ #tour #opts{top:96px;right:10px;max-height:calc(100dvh - 104px)}
+}
+@media(max-width:540px){
+ #tour .top{display:grid;grid-template-columns:repeat(3,1fr)}
+ #tour #roles{order:0;grid-column:1/-1;width:100%;box-sizing:border-box}
+ #tour #roles button{flex:1}
+ #tour #jump{min-width:0;width:100%}
+ #tour #more{grid-area:1/3;order:0}
+ #tour #roles{grid-row:2}
+ #tour .top>button,#tour .top select{padding:6px 3px;white-space:nowrap}
+ #tour #opts{top:165px;max-height:calc(100dvh - 173px)}
+ #layoutEdit header{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ #layoutEdit #finishEdit{grid-row:1;grid-column:3}
+ #layoutEdit header button{padding:6px}
+ #layoutEdit header #zone{max-width:110px}
+ #dragPanel{bottom:25%}
+}

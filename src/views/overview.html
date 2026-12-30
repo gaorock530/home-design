@@ -1,0 +1,23 @@
+<div id="sourceControls" hidden>
+<span id="read"></span>
+<button id="decorPlan"></button>
+<button id="shellPlan"></button>
+<button id="arrangePlan"></button>
+<button id="netPlan"></button>
+<button id="batchPlan"></button>
+<button id="kidPlan"></button>
+<button id="matPlan"></button>
+<button id="enter"></button>
+<button id="iso"></button>
+<button id="plan"></button>
+<button id="full"></button>
+<button id="minus"></button>
+<button id="plus"></button>
+<button id="reset">复位</button>
+<select id="stylepick" aria-label="装修风格"><option>01　日式原木</option><option>02　法式奶油</option><option>03　现代深色</option></select><select id="scene" aria-label="光线场景"><option value="0">自然日光</option><option value="1">傍晚会客</option><option value="2">夜间休闲</option></select><label>灯光 <input type="range" id="power" min="0" max="150" value="90"><span id="powerText"></span></label><label><input type="checkbox" id="fixtures" checked>显示灯具</label><small id="desc"></small>
+<label><input id="persons" type="checkbox">人物</label><button id="p0">男 188 cm</button><button id="p1">女 165 cm</button><button id="p2">儿童 90 cm</button><button id="home">人物归位</button><small>选择人物后点地面放置，再点人物按钮取消选择</small>
+<label><input id="fur" type="checkbox" checked>家具柜体</label><div class="measures" data-view="Plan"></div><label><input id="tag" type="checkbox">空间名</label><label><input id="door" type="checkbox">门扇</label>
+<label>墙面 <input type="color" id="wc"></label><label>通铺 <input type="color" id="fc"></label><label>柜体 <input type="color" id="cc"></label>
+<button id="draftPlan"></button><button id="save"></button>
+</div>
+<main><canvas id="cv"></canvas></main>

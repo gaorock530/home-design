@@ -1,0 +1,57 @@
+<template id="workspaceTemplate">
+<div class="work" id="workTop">
+ <h1><button id="project" title="管理本地方案"><i data-glyph="logo"></i><span>牧云台 · 天穹</span><small id="activeName"></small><i data-glyph="next"></i></button></h1>
+ <nav id="viewTabs" aria-label="视图">
+  <button data-view-to="plan"><i data-glyph="flat"></i>平面</button><button data-view-to="iso"><i data-glyph="cube"></i>轴测</button><button data-view-to="enter"><i data-glyph="walk"></i>漫游</button>
+ </nav>
+ <div class="actions"><button id="workUndo" aria-label="撤销" title="撤销 Ctrl / ⌘ Z"><i data-glyph="undo"></i></button><button id="workRedo" aria-label="重做" title="重做 Ctrl / ⌘ Shift Z"><i data-glyph="redo"></i></button>
+ <button id="saveState" aria-live="polite"></button><button class="primary" id="workExport">导出<i data-glyph="export"></i></button></div>
+</div>
+<nav class="work" id="rail" aria-label="设计工具"></nav>
+<section class="work" id="workPanel" aria-label="属性与选项">
+ <div class="pair"><small id="workScope"></small><button id="collapsePanel" aria-label="收起面板"><i data-glyph="close"></i></button></div>
+ <h2 id="workTitle"></h2>
+ <div id="spacePane">
+  <div id="stats"></div>
+  <div class="group"><h3>空间导航</h3><div id="roomList"></div></div>
+  <div class="group"><h3>全屋选材</h3><div id="samples"></div></div>
+  <details><summary>人物与视图</summary><div class="stack" id="peopleTools"></div></details>
+  <details><summary>项目说明</summary><small>按 CAD 平面线重建 · 高度、门窗构造、家具为示意，施工前请复尺。灯光为近似效果，非照度计算。导出全高模型含门扇与可见分组，不含漫游软装细节与光效。</small></details>
+ </div>
+ <div id="roomPane"><div class="stack"><button id="roomFloor" class="primary">编辑地面</button><button id="allRooms">返回全屋</button></div><h3>房间家具 · mm</h3><div class="list" id="roomPieces"></div></div>
+ <div id="wallPane"><div class="stack">
+  <button data-command="shellPlan" class="primary">编辑墙体与门窗</button><div class="pair"><button id="batchWalls">批量拆墙</button><button data-command="cadSheet">核对 CAD 尺寸</button></div>
+  <button data-command="full" aria-pressed="false">查看完整墙高</button><button id="workSnap"></button><div id="doorTools"></div>
+ </div><small>选中墙面可直接改色。进入结构编辑可绘制墙体、批量拆改和调整门窗。</small></div>
+ <div id="furniturePane">
+  <div class="stack"><button data-command="arrangePlan" class="primary">添加与布置家具</button><div class="pair"><button data-command="decorPlan">饰品与灯光</button><button data-command="batchPlan">组合与模型库</button></div><button data-command="kidPlan">儿童房布局</button><div id="furTools"></div></div>
+  <input type="search" id="findFurniture" placeholder="搜索家具或房间 · 尺寸 mm" aria-label="搜索家具或房间" style="width:100%"><div class="list" id="workPieces"></div>
+ </div>
+ <div id="matPane"><div class="stack" id="finishStyle"></div><details><summary>自定义全屋颜色</summary><div id="customColors"></div></details></div>
+ <div id="pipePane"><div class="stack"><button data-command="netPlan" class="primary">绘制与编辑管线</button><button id="startWhole">全屋规划与施工图</button></div><div class="list" id="workChecks"></div></div>
+ <div id="sunPane"><div class="stack" id="sceneTools"></div><div class="stack">
+  <button data-command="decorPlan">布置灯具与饰品</button><button data-command="solarOpen">位置、朝向与日照</button><button data-command="envOpen">周边楼栋与玻璃</button><button data-command="heatOpen">全年日照分析</button>
+ </div><small id="sceneNote"></small></div>
+ <div id="dimPane"></div>
+ <div id="exportPane"><div class="stack"><button class="primary" data-command="backup">下载当前方案 JSON</button><button data-command="save">三维模型 DAE</button><button data-command="matCSV">材料清单 CSV</button><button id="exportHouse">施工图与预算</button><button data-command="draftPlan">管理方案与导入备份</button></div><small>JSON 只备份当前方案。模型按全高导出，详见项目说明。</small></div>
+</section>
+<div class="work" id="cue"><small id="workView"></small><strong id="workFocus"></strong><small id="qualityNote"></small><button id="returnCut" hidden>返回剖切视图</button><small id="personState" role="status"></small></div>
+<div class="work" id="dock" role="group" aria-label="看图工具">
+ <button data-command="minus" title="缩小" aria-label="缩小"><i data-glyph="minus"></i></button><button id="fitView" title="适配窗口并复位视角" ></button><button data-command="plus" title="放大" aria-label="放大"><i data-glyph="plus"></i></button>
+ <i class="sep"></i><button id="workTags" aria-label="空间名称" title="空间名称"><i data-glyph="tag"></i><span>名称</span></button><button id="workDims" aria-label="尺寸标注" title="尺寸标注"><i data-glyph="dim"></i><span>尺寸</span></button><button id="cycleScene" title="切换光线场景"></button>
+ <i class="sep"></i><button id="focusView" aria-label="专注看图" title="专注看图"><i data-glyph="expand"></i></button>
+</div>
+</template>
+<div id="directTools">
+ <button type="button" class="turnGrip" hidden title="拖动旋转 · Alt 自由旋转 · 方向键微调" aria-label="拖动旋转家具">
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 1 0-2 8M20 4v6h-6"/><circle cx="12" cy="12" r="1"/></svg>
+ </button>
+ <canvas hidden id="turnPreview"></canvas>
+</div>
+<form id="directSize" hidden novalidate>
+ <label for="measureValue"></label>
+ <div><input id="measureValue" type="number" step="any" min="1" inputmode="decimal" required aria-describedby="directError"> mm
+ <button type="submit">应用</button><button type="button">取消</button></div>
+ <small id="directError" role="alert"></small>
+</form>
+<output id="directStatus" role="status"></output>

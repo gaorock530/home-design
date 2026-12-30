@@ -1,0 +1,85 @@
+<dialog id="schedule" aria-labelledby="scheduleTitle">
+ <div class="row"><h2 id="scheduleTitle">尺寸清单</h2><button id="closeSchedule">关闭 ×</button></div>
+ <div class="row"><select id="category" aria-label="构件类别"></select><input id="findPart" type="search" placeholder="搜索名称、房间" aria-label="搜索名称、房间"></div>
+ <p id="countParts" role="status"></p>
+ <div id="partRows" tabindex="0" aria-label="尺寸明细" role="region"></div>
+ <small>单位 mm · 按当前方案模型取值，含未开启标注的构件。玻璃为单片示意尺寸，灯具取发光面和底标高。施工前请复尺。</small>
+</dialog>
+<dialog id="draft" aria-labelledby="draftTitle">
+<div class="row"><h2 id="draftTitle">本地方案 · 天穹 2 楼</h2><button id="draftClose">关闭</button></div>
+<p data-storage role="status"></p>
+<fieldset><legend id="currentName"></legend>
+<label for="planName">方案名称</label>
+<input type="text" id="planName" maxlength="32" placeholder="输入新名称">
+<div class="row"><button class="primary" id="duplicatePlan">另存为新方案</button><button id="renamePlan">重命名当前方案</button></div>
+</fieldset>
+<fieldset id="others"><legend>其他方案</legend>
+<select id="planList" aria-label="其他方案"></select>
+<div class="row"><button id="switchPlan">切换</button><button class="primary" id="comparePlan">同视角对比</button><button id="deletePlan">删除所选</button></div>
+</fieldset>
+<fieldset><legend>漫游 · 家具模型</legend>
+<label>沙发<select id="sofaMode" aria-label="当前方案的沙发模型"><option>轻量 · 程序化</option><option>精细 · Blender</option></select></label>
+<label>单椅、茶几、餐桌<select id="setMode"><option>轻量 · 程序化</option><option>精细 · Blender</option></select></label>
+<small id="setInfo" role="status"></small>
+<label>床、餐椅、玄关柜、电视柜与纸灯<select id="roomMode"><option>轻量 · 程序化</option><option>精细 · Blender</option></select></label>
+<small id="roomInfo" role="status"></small>
+<div class="row"><small id="sofaInfo" role="status"></small><button id="compareSofa">对比沙发</button></div>
+</fieldset>
+<small>另存后自动切到新方案。修改仅保存在本机浏览器，清理站点数据前请逐份备份。导入只替换当前方案。</small>
+<div class="row"><button class="primary" id="backup">下载 JSON 备份</button><button id="restoreFile">导入备份</button></div>
+<input type="file" id="planFile" accept=".json,application/json" hidden>
+<p role="alert" id="draftError" hidden></p>
+</dialog>
+<dialog id="compare" aria-label="同视角对比">
+<div class="row"><span id="compareA"></span><button id="compareClose">结束对比</button><span id="compareB"></span></div>
+<div id="pair"><canvas id="imageA"></canvas><canvas id="imageB"></canvas></div>
+<div class="row">A<input type="range" min="0" max="100" id="split" aria-label="拖动对比分界线">B</div>
+</dialog>
+<section id="finishes" hidden aria-label="装修材料清单">
+<div class="lineup"><h2>装修材料 <span style="color:#94754e;font-size:13px">／ 2 楼</span></h2><button id="matClose">收起 ×</button></div>
+<small>选材后即时预览。全屋从同一起点排砖，砖缝跨房间对齐。</small>
+<button id="showTextures" aria-expanded="false" aria-controls="textures">＋ 纹理、铺砖尺寸与光照</button>
+<div id="textures" hidden>
+<div id="textureSwatches"></div>
+<small>100% 为原始取样范围。纹理比例可调至 25%–400%，颜色沿用下方选材和单件设置。</small>
+<hr><div id="tileFields"></div>
+<small>东西 × 南北，含缝 150–3000 mm。局部指定砖型的区域沿用局部规格。</small>
+<hr><div id="lightFields"></div><small id="giInfo" role="status"></small>
+<small id="textureStatus" role="status"></small>
+</div>
+<div id="matRows"></div>
+<label class="area"><span>显示客厅地毯</span><input id="showRug" type="checkbox" checked></label>
+<details><summary>淋浴湿区范围 · 暂估，单位 mm</summary>
+<small>主卫按西北角划分，公卫按北端全宽划分。输入尺寸后按回车或点空白处更新。</small>
+<label class="area">主卫宽度<input id="wetW" type="number" min="500" max="1150" value="1000"></label>
+<label class="area">主卫进深<input id="wetH" type="number" min="500" max="900" value="850"></label>
+<label class="area">公卫进深<input id="wetP" type="number" min="500" max="1050" value="900"></label>
+</details>
+<small>砖缝按 2 mm 示意。型号与核样状态仅作记录，颜色请以实物为准。</small><small data-storage role="status"></small>
+<div class="actions"><button id="matReset">恢复默认</button><button id="matCSV">导出清单</button><button class="primary" id="matDone">完成</button></div>
+</section>
+<dialog id="kidLayout">
+<button style="float:right" id="kidClose">关闭</button>
+<h2>儿童房 · 家具与动线</h2><small>主体净尺寸 2575 × 2781 mm　北 ↑</small>
+<svg viewBox="0 0 2800 3580" xmlns="http://www.w3.org/2000/svg" font-size="105" text-anchor="middle" fill="#243d37">
+<path d="M1610 3425V2881H110V100H2685V3425H2605" stroke="#3b514b" fill="white" stroke-width="32"/>
+<path d="M1610 3425H1714 M695 100H2177" stroke="#73afa9" stroke-width="40"/>
+<text x="1436" y="65" font-size="76">北窗</text>
+<rect x="120" y="116" width="1035" height="600" rx="25" fill="#d7c4a3"/>
+<text x="637" y="465">床尾书格</text>
+<rect x="1155" y="116" width="1500" height="600" rx="25" fill="#ead9b9"/>
+<text x="1905" y="376">学习桌</text><text x="1905" y="523" font-size="88">1500 × 600</text>
+<rect x="120" y="776" width="950" height="2100" rx="55" fill="#d1dfd2"/>
+<rect x="245" y="2390" width="700" height="330" rx="86" fill="#fffaf1"/>
+<text x="595" y="1690">上翻储物床</text><text x="595" y="1840" font-size="88">床垫 900 × 2000</text>
+<rect x="2085" y="1326" width="600" height="1140" rx="20" fill="#ecd0ac"/>
+<text transform="translate(2385 1896) rotate(90)">移门衣柜</text>
+<g id="kidSeat"><rect x="1685" y="396" width="400" height="440" fill="#718777" rx="60"/><text x="1885" y="661" fill="white">椅</text></g>
+<path d="M2159 3460V2940Q2159 2680 1870 2680H1640Q1340 2680 1340 2410V1120M1340 2080H1080M1340 1660H2010" fill="none" stroke="#30887a" stroke-dasharray="50 30" stroke-width="26"/>
+<path d="M1075 2290H2080M1075 2230V2350M2080 2230V2350" stroke="#815632" stroke-width="12"/>
+<text x="1610" y="2210" font-size="88" fill="#815632">约 1015 净宽</text><text x="2390" y="3530">入口</text>
+</svg>
+<p id="kidState"></p><small data-storage role="status"></small>
+<p>床下上翻收纳，衣柜采用移门。虚线表示通行路线，房门开启方向待现场确认。</p>
+<button class="primary" id="kidToggle">拉出书椅</button> <button id="kidGo">进入儿童房</button>
+</dialog>

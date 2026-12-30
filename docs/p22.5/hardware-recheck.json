@@ -1,0 +1,188 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "chrome": "159.0.8154.113",
+  "order": "ABBA",
+  "rows": [
+    {
+      "view": "iso",
+      "version": "all-off",
+      "device": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) UHD Graphics 630, Unspecified Version)",
+      "camera": [
+        -0.53,
+        0.82,
+        1
+      ],
+      "size": [
+        1028,
+        830
+      ],
+      "frames": 240,
+      "fps": 60,
+      "frameP95": 16.8,
+      "gpuMedian": 7.8,
+      "gpuP95": 8.44,
+      "jsMedian": 2.5,
+      "jsP95": 3.3
+    },
+    {
+      "view": "iso",
+      "version": "all-on",
+      "device": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) UHD Graphics 630, Unspecified Version)",
+      "camera": [
+        -0.53,
+        0.82,
+        1
+      ],
+      "size": [
+        1028,
+        830
+      ],
+      "frames": 240,
+      "fps": 48.5,
+      "frameP95": 33.4,
+      "gpuMedian": 8.4,
+      "gpuP95": 9.75,
+      "jsMedian": 8,
+      "jsP95": 27.2
+    },
+    {
+      "view": "plan",
+      "version": "all-off",
+      "camera": [
+        0,
+        1.5707963267948966,
+        1
+      ],
+      "size": [
+        1028,
+        830
+      ],
+      "frames": 240,
+      "fps": 60,
+      "frameP95": 16.8,
+      "gpuMedian": null,
+      "gpuP95": null,
+      "jsMedian": 2.8,
+      "jsP95": 3.1
+    },
+    {
+      "view": "plan",
+      "version": "all-on",
+      "camera": [
+        0,
+        1.5707963267948966,
+        1
+      ],
+      "size": [
+        1028,
+        830
+      ],
+      "frames": 240,
+      "fps": 55.8,
+      "frameP95": 16.8,
+      "gpuMedian": null,
+      "gpuP95": null,
+      "jsMedian": 4.8,
+      "jsP95": 9.4
+    },
+    {
+      "view": "walk",
+      "version": "all-off",
+      "device": "ANGLE (AMD, ANGLE Metal Renderer: AMD Radeon Pro 555X, Unspecified Version)",
+      "camera": [
+        10040,
+        4370,
+        1550,
+        4.4505895925855405,
+        -0.34,
+        620000
+      ],
+      "size": [
+        1037,
+        598
+      ],
+      "frames": 240,
+      "fps": 60,
+      "frameP95": 16.8,
+      "gpuMedian": 3.77,
+      "gpuP95": 3.93,
+      "jsMedian": 0.4,
+      "jsP95": 0.5
+    },
+    {
+      "view": "walk",
+      "version": "all-on",
+      "device": "ANGLE (AMD, ANGLE Metal Renderer: AMD Radeon Pro 555X, Unspecified Version)",
+      "camera": [
+        10040,
+        4370,
+        1550,
+        4.4505895925855405,
+        -0.34,
+        620000
+      ],
+      "size": [
+        1037,
+        598
+      ],
+      "frames": 240,
+      "fps": 60,
+      "frameP95": 16.8,
+      "gpuMedian": 3.83,
+      "gpuP95": 3.99,
+      "jsMedian": 1.7,
+      "jsP95": 2.6
+    },
+    {
+      "view": "fine",
+      "version": "all-off",
+      "device": "ANGLE (AMD, ANGLE Metal Renderer: AMD Radeon Pro 555X, Unspecified Version)",
+      "camera": [
+        10040,
+        4370,
+        1550,
+        4.4505895925855405,
+        -0.34,
+        620000
+      ],
+      "size": [
+        1037,
+        598
+      ],
+      "frames": 240,
+      "fps": 59.8,
+      "frameP95": 16.7,
+      "gpuMedian": 4.3,
+      "gpuP95": 4.48,
+      "jsMedian": 0.3,
+      "jsP95": 0.4
+    },
+    {
+      "view": "fine",
+      "version": "all-on",
+      "device": "ANGLE (AMD, ANGLE Metal Renderer: AMD Radeon Pro 555X, Unspecified Version)",
+      "camera": [
+        10040,
+        4370,
+        1550,
+        4.4505895925855405,
+        -0.34,
+        620000
+      ],
+      "size": [
+        1037,
+        598
+      ],
+      "frames": 240,
+      "fps": 60,
+      "frameP95": 16.8,
+      "gpuMedian": 4.24,
+      "gpuP95": 4.46,
+      "jsMedian": 1.6,
+      "jsP95": 2
+    }
+  ]
+}

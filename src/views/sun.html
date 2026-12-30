@@ -1,0 +1,39 @@
+<dialog class="design" id="envDialog" aria-labelledby="envTitle">
+<form id="envForm">
+<div class="dRow"><h2 id="envTitle">周边环境与外窗</h2><button type="button" data-dismiss>关闭 ×</button></div>
+<div class="dCols">
+<div>
+<canvas width="960" height="760" id="siteMap" aria-label="周边楼栋与本户位置示意图"></canvas>
+<p>深绿为本户。以户型中心为原点，右为 +X，上为 +Y，朝阳台外为 −Y。楼栋填写中心坐标和地面以上总高度，单位米。</p>
+<div class="dFields">
+<label>本层地面离地 · m<input id="siteFloor" type="number" min="0" max="500" step="any" required></label>
+<label>天空云量 · %<input id="cloud" type="number" min="0" max="100" required></label>
+<label>客厅侧透光率 · %<input id="glass" type="number" min="0" max="100" required></label>
+<label>餐厅侧透光率 · %<input id="backGlass" type="number" min="0" max="100" required></label>
+</div>
+<p>分别作用于图下方、上方的各组外窗。餐厅开放阳台不经过玻璃。云量 0 为晴空，100 为阴天。</p>
+</div>
+<div>
+<div class="dRow"><strong id="blockCount"></strong><button type="button" id="addBlock">＋ 添加楼栋</button></div>
+<p>新增行预填示例，按现场数据修改。最多 8 栋，均与户型坐标轴平行。</p>
+<div id="blockList"></div>
+</div>
+</div>
+<small id="envError" role="alert"></small>
+<div class="dRow"><button type="button" id="envReset">恢复默认值</button><button class="accent" id="envApply">应用并保存</button></div>
+</form>
+</dialog>
+<dialog class="design" id="heatDialog" aria-labelledby="yearTitle">
+<div class="dRow"><h2 id="yearTitle">全年日照</h2><button data-dismiss>关闭 ×</button></div>
+<p id="yearStatus" role="status"></p><progress id="yearProgress" max="1" aria-label="计算进度"></progress>
+<div id="heatBody" hidden>
+<div class="dRow"><select id="heatMonth" aria-label="累计月份"><option value="0">全年累计</option></select><select id="heatKind" aria-label="统计类型"><option value="0">直射日照</option><option value="1">透光等效时长</option></select></div>
+<div class="dCols">
+<div><canvas id="heatMap" width="1120" height="840" aria-label="各区域累计日照热力图，数据见分区表"></canvas>
+<div class="legend"></div><div class="dRow"><span>0</span><span id="heatMid"></span><span id="heatPeak"></span></div>
+<strong id="heatValue" role="status"></strong></div>
+<div><table><thead><tr><th>分区</th><th>平均 h</th><th>最高 h</th></tr></thead><tbody id="heatRows"></tbody></table></div>
+</div>
+<p>计算所选年份的晴空潜力，采用固定 UTC 时差。计入外窗、楼栋、墙和可见家具包围盒。零透光率按遮挡处理。颜色按当前最高值的平方根比例显示。未计云量、散射光和实际天气，不能用于日照验收。</p>
+</div>
+</dialog>

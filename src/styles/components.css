@@ -1,0 +1,20 @@
+/* Shared editor controls and keyboard focus */
+.studio :is(dialog,#finishes,#opts) button{border-radius:8px;min-height:36px;font-weight:500}
+.studio dialog::backdrop{background:#090d14a8}
+.studio dialog:modal button.primary{background:var(--accent);color:white}
+.studio :focus-visible{outline:2px solid #e6ab5f;outline-offset:2px}
+.studio :is(.work,#property:not(:modal),#finishes){color:var(--fg);--ink:var(--fg);--edge:var(--line);--paper:var(--side);accent-color:var(--mint);color-scheme:dark}
+.studio :is(.work,#property:not(:modal),#finishes) small{font:12px/1.65 system-ui;color:var(--muted);letter-spacing:.2px}
+.studio :is(.work,#property:where(:not(:modal)),#finishes) :is(button,select,input:where(:not([type=checkbox],[type=range]))){background:var(--button);color:var(--fg);border:1px solid var(--line);border-radius:8px;font:500 13px system-ui;min-height:40px;padding:6px 10px;max-width:100%}
+.studio :is(.work,#property:not(:modal),#finishes) button:hover{background:#353e49}
+.studio .work button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.studio .work button:disabled{opacity:.42;cursor:default}
+.studio .work :is(button[aria-pressed=true],label:has(:checked)){color:var(--mint);background:#263d3d;border-color:#345252}
+.studio :is(.work,#property:not(:modal),#finishes) button.primary{background:var(--gold);color:#251d16;font-weight:650;border-color:transparent}
+.studio :is(.work,#property:not(:modal),#finishes) button.primary:hover{background:#ffdfaf}
+.studio .work .icon{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.studio #workPanel .pair,.studio #workPanel .entry{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.studio #workPanel .entry{width:100%;padding:7px 5px;font-weight:500;min-height:43px;text-align:left}
+.studio #workPanel .entry span{flex:1;overflow-wrap:anywhere}
+.studio #workPanel .entry .icon{width:16px;color:var(--muted)}
+.studio #workPanel .entry small{white-space:nowrap}

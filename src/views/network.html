@@ -1,0 +1,80 @@
+<dialog id="whole" aria-labelledby="houseTitle">
+<form id="wholeForm">
+<header><strong id="houseTitle">全屋布线</strong><button id="houseClose" type="button">返回</button></header>
+<div class="wholeBody">
+<div class="wholePlan">
+<div class="wholeRow"><select id="houseLayer" aria-label="图纸分层"><option value="">综合图</option><option>给排水</option><option>电气</option><option>燃气</option></select><span id="houseCount" role="status"></span></div>
+<div class="wholeRow" id="repairTools"><select id="repairIndex" aria-label="局部重排线路"></select><button type="button" id="repairRun">修复冲突</button><button type="button" id="repairBack" hidden>撤回</button></div>
+<div id="repairStatus" role="status"></div>
+<details id="houseIssues"><summary id="houseIssueCount">待复核</summary><div id="houseWarnings"></div></details>
+<div id="houseMap"></div>
+<div id="houseLegend"></div><p id="lineInfo"></p>
+</div>
+<section>
+<div class="wholeRow"><select id="wholeMode" aria-label="全屋走向"><option value="open">门洞优先</option><option value="cross">允许穿墙</option></select>
+<select id="wholeSlot" aria-label="上水和插座开槽"><option value="">不开槽</option><option value="floor">上水及插座走地</option><option value="mixed">上水及插座墙地联通</option></select></div>
+<p id="houseHelp"></p>
+<details id="panelSettings"><summary>配电箱与总开关</summary>
+<p>配电箱坐标在「入口与排放点」修改。容量按可用出线回路计。</p>
+<div class="wholeFields" id="boardInputs"></div></details>
+<details id="branches"><summary>各回路保护与线径</summary>
+<div class="wholeRow"><select id="branchName" aria-label="设置回路"></select><button id="inheritBranch" type="button">恢复共用</button></div>
+<p>选回路后修改，独立保存这一组参数。MCB 为断路器，RCBO 带漏电保护，RCCB 为独立漏保。下方按截面填修正载流量。</p>
+<div id="branchEdit" class="wholeFields"></div></details>
+<details id="wholeBudget"><summary>材料预算 · <span id="projectCost"></span></summary><p>按米或件填写人民币单价，空白待报价。原有单价随方案保留。</p><div id="lossInput"></div><div id="projectPrices"></div></details>
+<details><summary>入口与排放点 · mm</summary>
+<p>初始位置为示例，请按现场修改。原点在图纸左下方，X 向东，Y 向北，Z 为离地高度。修改后请重新试排。</p>
+<div id="ports"></div></details>
+<details><summary>排水与槽深限值</summary><p>填写项目设计值，留空会提示待核。全屋试排采用坡度下限，已有手绘线只校验。</p><div class="wholeFields" id="limits"></div></details>
+<details><summary>单相铜线 · 计算条件</summary>
+<p>初值用于试算。未单独设置的回路使用以下共用参数。</p>
+<div class="wholeFields" id="powerRules"></div><b>修正载流量 A</b><div class="wholeFields" id="capacities"></div></details>
+<details id="loads"><summary>设备输入功率 · W</summary><p>每件负载只填一次，空白表示未知，无独立负载填 0。回路名在单线属性编辑。</p><div id="loadRows"></div></details>
+<div id="boardStatus" role="status"></div><div id="circuitSummary" aria-live="polite"></div>
+<p>按回路总线长、同时用电估算。仅压降截面未校核载流量。未核验短路、保护配合、结构与燃气条件，图纸供专业复核。</p>
+</section>
+</div>
+<div id="houseMessage" role="alert"></div>
+<footer><button type="button" id="houseGenerate">试排全屋</button><button type="button" id="houseDownload">导出图纸与预算</button><button type="submit" class="primary" id="houseApply">应用并保存</button></footer>
+</form></dialog>
+<dialog id="utilities"  aria-label="管线与安装检查">
+<div class="netBar"><b>布线 · mm</b><button id="houseOpen">全屋规划</button><button id="netJump" type="button">参数</button><button id="netTotal" title="填单价、查看费用和导出 CSV">用量清单</button><button id="netUndo" title="撤销上一次布置操作">撤销</button><button id="netDiscard" hidden>取消修改</button><button class="primary" id="netClose">完成</button></div>
+<div class="netBody"><section>
+<div class="netBar" id="netTools"><button id="netScene" aria-pressed="false">三维视角</button>
+<button id="netDraw">新画</button><button id="netNext">接着画</button>
+<button id="netBranch">拉出分支</button><button id="netLook" hidden aria-pressed="false">拖动环视</button><button id="netDown" hidden>俯视</button><button id="netAim" hidden>定位管线</button></div>
+<canvas id="netMap" width="1440" height="1080" aria-label="点选坐标，也可在表单直接输入"></canvas>
+<p id="netHelp"></p><b id="netSummary"></b><div id="netWarnings" tabindex="0" role="region" aria-label="管线与安装提醒"></div>
+<small>橙圈标穿墙，红框标冲突。相交可能是预留接口。仅按录入的位置和外包尺寸估算，不判断接管可行性或施工合规。</small>
+</section><form id="netForm">
+<label>当前线路或面板<select id="netList"></select></label>
+<div class="netBar"><label style="flex:1">类别<select id="netType"></select></label><label style="flex:1">图上定位<select id="netEnd"><option value="">起点</option><option value="2">终点</option></select></label></div>
+<div id="routing">
+<div class="netBar"><label id="followRoute"><input type="checkbox" id="netAuto">自动规划</label><button type="button" id="netAutoNow">一键规划</button></div>
+<div class="netBar"><select id="pathMode" aria-label="跨房间走向"><option value="open">门洞优先</option><option value="cross">允许穿墙</option><option value="">原折线</option></select><select id="groove"  aria-label="开槽位置"><option value="">不开槽</option><option value="wall">墙面开槽</option><option value="floor">地面开槽</option><option value="mixed">墙地联通</option></select></div><label id="fallField" hidden>排水坡度 ‰ · 起点向终点下降<input id="netSlope" type="number" min="0" max="1000" step="any" placeholder="留空保留端点高度"></label><div><small id="routeInfo"></small></div>
+<div id="cutSize" hidden><label>槽宽<input id="grooveWidth" type="number" min="1" max="1000" required></label><label>槽深<input id="grooveDepth" type="number" min="1" max="1000" required></label></div>
+<canvas id="grooveSection" hidden width="560" height="128" aria-label="开槽截面预览"></canvas>
+<button type="button" id="netConnect">接入最近管线</button><button type="button" id="netDetach" hidden>脱离干线</button></div>
+<div class="netBar" id="circuitFields" hidden><label>回路名称<input list="circuitList" id="netCircuit" maxlength="24" placeholder="选用或新建回路"></label><datalist id="circuitList"></datalist><label id="loadField">功率 W<input type="number" min="0" max="1000000" step="any" id="netWatts" placeholder="待填"></label><label id="coreField">导线根数<input type="number" id="netCores" min="1" max="20" value="1" required></label></div>
+<div class="netFields" id="netStart"></div>
+<div class="netFields" id="netPipe"></div>
+<div class="netFields" id="netPlate"></div>
+<div class="netBar" id="netActions"><button id="netApply" class="primary">新增</button><button id="netDelete" type="button">删除</button><button id="netNew" type="button">＋ 新建</button></div>
+<div id="netLink"><button type="button" id="netServices">启用厨卫配套关联</button><label>关联家具或家电<select id="netHost"></select></label>
+<div class="netBar"><select id="netPort" aria-label="关联端点" style="flex:1"><option value="1">终点</option><option value="0">起点</option></select>
+<button type="button" id="netJoin">对接到设备</button></div>
+<small id="netGap"></small></div>
+<p id="netSaved" role="status"></p>
+<hr><b>安装余量 · 全方案</b>
+<p><small>随设备转向，前方 500 mm 为示例。填 0 取消。</small></p>
+<div id="netSpace" class="netFields"></div>
+<button type="button" id="netSet">保存余量</button>
+</form></div></dialog>
+<dialog id="bill" aria-label="材料用量">
+<div><strong>用量与费用</strong><button id="billClose">返回</button></div>
+<div class="billWrap" tabindex="0" role="region" aria-label="用量明细"><table id="netTable"><thead><tr><th>类别 mm</th><th>米 / 个</th><th>导线 m</th><th>弯头</th><th>三通</th><th>直通</th><th>墙槽 m</th><th>地槽 m</th><th>槽体 L</th></tr></thead><tbody id="netBill"></tbody></table></div>
+<h3 id="billCost" aria-live="polite"></h3>
+<p>填写单价后自动保存到本方案。空白项不计入小计，导线按长度 × 根数计价。</p>
+<div class="billWrap" tabindex="0" role="region" aria-label="分项报价"><table id="priceTable"><thead><tr><th>项目</th><th>用量</th><th>单价 ¥</th><th>金额 ¥</th></tr></thead><tbody></tbody></table></div>
+<p>按当前显示的路径中心线和矩形槽截面估算，含预览。管件按几何连接计，未扣除重叠和交汇，未计损耗。开槽仅为布置示意，未核验墙体结构或施工条件。</p>
+<button id="netCSV">导出 CSV</button></dialog>

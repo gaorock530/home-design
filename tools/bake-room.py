@@ -7,7 +7,7 @@ import numpy as np
 from mathutils import Vector
 
 root = Path(__file__).resolve().parents[1]
-boxes = json.JSONDecoder().raw_decode((root/'index.html').read_text().split('\nconst M=')[1])[0]['B']
+boxes = json.JSONDecoder().raw_decode((root/'app/house.js').read_text().split('const M=')[1])[0]['B']
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.engine = 'CYCLES'

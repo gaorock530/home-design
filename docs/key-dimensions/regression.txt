@@ -1,0 +1,26 @@
+✔ independent measurement controls follow the active plan across walkthrough, overview and board (5141.086969ms)
+✔ component schedules use CAD dimensions and the current light layout, with persistent filters (4186.942815ms)
+✔ P22.2 room labels avoid each other and the dock after a resize, pan and zoom (713.219253ms)
+✔ P22.4 projected dimensions connect real rotated corners, heights and short spans, never clipped values (477.428484ms)
+✔ P22.4 balcony appliance rotates and scales flush to the wall in walk mode, with persistence (3784.356741ms)
+✔ P22.5 plan · furniture dimensions and rotation handle share preview, cancel and persistence (2010.429422ms)
+✔ P22.5 iso · furniture dimensions and rotation handle share preview, cancel and persistence (2590.504011ms)
+✔ P22.5 enter · furniture dimensions and rotation handle share preview, cancel and persistence (5701.974648ms)
+✔ P22.5 all dimensions avoid labels and controls, wall links focus their field and clearing removes targets (1746.691295ms)
+✔ P22.5 projected labels preserve unsaved properties and never commit on pointer cancellation (847.378906ms)
+✔ P22.6 plan · resize with fixed far edge, preview cancel, exact gap and persistence (1636.771039ms)
+✔ P22.6 iso · resize with fixed far edge, preview cancel, exact gap and persistence (1996.809926ms)
+✔ P22.6 enter · resize with fixed far edge, preview cancel, exact gap and persistence (4517.103429ms)
+✔ P22.6 两个旧书签只显示统一工作区，不重建旧工具栏或写入方案 (1060.076706ms)
+✔ P22.6 plan · click clear span, reject crossing obstacles and move only the selected piece (935.583134ms)
+✔ P22.6 face snapping, Alt override, angled outlines and swept walls (452.436329ms)
+✔ P22.6 轴测可改高度、单独撤销，拖过墙面会取消 (1909.336526ms)
+✔ 关键尺寸 · 总览每类只取一处，选中家具只标自身长宽高 (2700.780619ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 43039.014749

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>户型视图对比 · 牧云台</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px 4vw;max-width:1500px;color:#f6f3ed;background:#11151a;font:15px/1.65 system-ui}
+header,nav,section{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+h1{font-size:22px;margin:0}h2{font-size:18px}a{color:#96e1ce}nav{justify-content:start;margin:18px 0}
+button{font:inherit;padding:6px 16px;border:1px solid #49525b;border-radius:7px;color:inherit;background:none;cursor:pointer}
+button[aria-pressed=true]{background:#203d39;color:#9ae6d4;border-color:#659e95}
+figure{position:relative;margin:0;border:1px solid #49525b;--cut:50%;overflow:hidden;border-radius:10px}
+img{display:block;width:100%;height:auto}#after{position:absolute;inset:0;clip-path:inset(0 0 0 var(--cut))}
+figure:after{position:absolute;inset:0 auto 0 var(--cut);width:2px;background:#a5ecdb;content:"";pointer-events:none}
+figure input{position:absolute;inset:0;opacity:0;cursor:ew-resize;width:100%;height:100%;margin:0}
+figure:focus-within{outline:2px solid #eeca8e}section{margin:12px 0;color:#d1dde4}small,p{color:#b3bdc8}table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid #333d45;padding:9px 6px}th:first-child,td:first-child{text-align:left}tbody tr:nth-child(even){color:#9ae6d4}
+@media(max-width:640px){body{font-size:13px}button{padding:6px 10px}th,td{padding:5px 2px}}
+</style>
+<header><h1>牧云台　/　户型视图对比</h1><a href="../../">打开编辑器 ↗</a></header>
+<nav aria-label="对照场景">
+<button data-id="day" aria-pressed="true">自然光</button><button data-id="warm" aria-pressed="false">傍晚暖光</button><button data-id="plan" aria-pressed="false">平面线稿</button><button data-id="dimensions" aria-pressed="false">尺寸标注</button>
+</nav>
+<figure>
+<img id="before" width="1440" height="900" src="day-before.png" alt="P22.1 原版">
+<img id="after" width="1440" height="900" src="day-after.png" alt="P22.2 新版">
+<input type="range" aria-label="原版在画面中占比" min="0" max="100" value="50">
+</figure>
+<section><b>左侧　P22.1</b><span>拖动分界线或使用方向键</span><b>右侧　P22.2</b></section>
+<h2>同机位实测</h2>
+<p>默认方案，1440 × 900 窗口。轴测旋转、平面平移和客厅漫游分别预热，按旧版、新版、新版、旧版顺序采样。帧率按浏览器动画帧间隔计算。GPU 用时只包含硬件计时器覆盖的 WebGL 命令。横线表示 Canvas 2D 路径没有该计时值。</p>
+<table><thead><tr><th>视图</th><th>版本</th><th>帧率</th><th>帧间隔 P95</th><th>GPU 中位</th><th>GPU P95</th></tr></thead><tbody></tbody></table>
+<p id="note">详见 <a href="hardware.json">原始测量记录</a>。从本地站点打开可自动载入表格。</p>
+<script>
+const get=id=>document.getElementById(id)
+const slider=document.querySelector('input')
+slider.oninput=()=>slider.parentElement.style.setProperty('--cut',slider.value+'%')
+for(const b of document.querySelectorAll('button'))b.onclick=()=>{
+ for(const other of document.querySelectorAll('button'))other.setAttribute('aria-pressed',other===b)
+ for(const side of ['before','after'])get(side).src=b.dataset.id+'-'+side+'.png'
+}
+if(location.protocol!=='file:')fetch('hardware.json').then(r=>r.json()).then(({rows,chrome})=>{
+ const units=t=>t==null?'—':t+' ms'
+ for(const r of rows){
+  const tr=document.querySelector('tbody').insertRow()
+  for(const v of [{walk:'漫游',fine:'精细漫游',plan:'平面',iso:'轴测'}[r.view],r.version,r.fps,units(r.frameP95),units(r.gpuMedian),units(r.gpuP95)])tr.insertCell().textContent=v
+ }
+ get('note').textContent='Chrome '+chrome+' · 每版每个场景 '+rows[0].frames+' 帧。'+[...new Set(rows.map(r=>r.device).filter(Boolean))].join(' / ')
+}).catch(()=>{})
+</script>
+</html>

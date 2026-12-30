@@ -1,0 +1,32 @@
+<dialog id="property" aria-labelledby="propTitle">
+<i id="pickDot" hidden></i>
+<div class="row"><h2 id="propTitle"></h2><button id="propClose">关闭 ×</button></div>
+<small id="propScope"></small><small id="propProduct" hidden></small>
+<form id="propForm">
+<div id="pieceFields">
+<div id="productTools" hidden>
+<select id="propSeries" aria-label="更换产品规格"></select>
+<select id="propTone" aria-label="更换产品配色"></select>
+<div class="row" id="footControls" hidden><button type="button" id="leftRest"></button><button type="button" id="rightRest"></button></div>
+<label id="liftControl" hidden>调节桌高 <output id="deskReadout"></output><input type="range" step="1" id="deskHeight" aria-label="桌高毫米"></label>
+</div>
+<div id="propStrip" hidden class="stripControls"></div>
+<div class="sizeFields">
+<label>宽 X · mm<input id="sizeX" type="number" min="1" max="14045" step="any" required></label>
+<label>深 Y · mm<input id="sizeY" type="number" min="1" max="14045" step="any" required></label>
+<label>高 · mm<input id="sizeZ" type="number" min="1" max="2800" step="any" required></label>
+</div>
+<small>宽深按原始方向填写。换房时自动寻找空位。</small>
+<div class="row"><label>朝向<select id="propAngle"></select></label><label>角度 °<input id="propDegrees" type="number" min="-360" max="360" step="any" required></label><label>放置房间<select id="propRoom"></select></label></div>
+<div id="propGaps"></div>
+</div>
+<label id="faceField">墙面朝向<select id="faceSide"></select></label>
+<label>材质<select id="propMaterial"></select></label>
+<label>颜色<input id="propColor" type="color"></label>
+<small id="propHint"></small>
+<div id="propError" role="alert"></div>
+<div class="row actions"><button id="propReset" type="button">还原到默认</button><button type="submit" class="primary" id="propApply">应用修改</button></div>
+</form>
+<button id="propShell" hidden>拆改墙体与门窗</button><button id="netFromPiece">连接管线</button><button id="propArrange">查看距墙与通道</button><button id="deleteService" hidden style="color:#9c3218">删除配套</button>
+<small id="propResult" role="status"></small><small data-storage></small>
+</dialog>

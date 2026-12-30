@@ -1,0 +1,8 @@
+#kidLayout{width:min(94vw,510px);max-height:90dvh;overflow:auto;border:0;border-radius:18px;padding:18px;background:#faf8f1;color:#263f38}
+#kidLayout::backdrop{background:#13202275}
+#kidLayout svg{width:100%;height:min(51dvh,460px);display:block;margin:8px auto}
+#kidLayout h2{font-size:18px;margin:4px 0}
+#kidLayout p{font-size:13px;margin:7px 0;line-height:1.55}
+#kidLayout button{padding:8px 12px}
+#tour #kidBtn{display:block;width:100%;margin-top:6px;background:#f1e3cd;color:#352c21;padding:6px}
+#tour #kidBtn[hidden]{display:none}

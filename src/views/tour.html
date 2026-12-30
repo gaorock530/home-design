@@ -1,0 +1,39 @@
+<section id="tour"  hidden>
+<canvas id="walkcanvas"></canvas><canvas id="measureWalk" hidden aria-label="尺寸标注"></canvas><canvas id="wallPins" aria-hidden="true" hidden></canvas><canvas id="dragGhost" hidden></canvas><div id="dragPanel" hidden><div class="poseTools"><button data-pose="move">移动</button><button data-pose="rotate" title="按住家具、灯具或饰品左右拖动">旋转</button><button data-pose="scale" title="左拖缩小，右拖放大，宽深高同步改变">等比缩放</button><button data-pose="end" title="拖动墙的 A 或 B 端，改变墙长和方向">调整墙端</button><button id="batchWalk">多选组合</button><button id="snapWalk"></button></div> <span id="dragHint" role="status"></span></div><div id="aim"></div><div id="eyeLabel">女人 · 视高 155 cm</div>
+<div class="top"><button id="leave">← 退出漫游</button><select id="jump" aria-label="快速到达"></select><div id="roles" aria-label="第一人称角色"><button id="role0">男人 <span>188</span></button><button id="role1" class="chosen">女人 <span>165</span></button><button id="role2">小孩 <span>90</span></button></div><button onclick="document.getElementById('cadSheet').showModal()">尺寸核对</button><button id="arrangeTour">家具布置</button><button id="netQuick">布线</button><button id="matWalk">装修材料</button><button id="editDrag" aria-pressed="false">拖动编辑</button><button id="more" aria-controls="opts">设置 · 尺寸</button></div>
+<div id="pad" aria-label="移动摇杆"><b>↑</b><b>↓</b><b>←</b><b>→</b><i id="stick"></i></div>
+<div class="glass" id="mapbox"><canvas id="mini" width="400" height="300"></canvas><div id="loc"><strong id="room"></strong><small id="northLabel">点图定位 ↑北</small></div><button id="kidBtn" hidden>儿童房布局</button></div>
+<div class="glass" id="how">W A S D 或摇杆移动　·　拖动环视 · 点墙面、地面或家具编辑<small>1 / 2 / 3 切换角色　 Shift 加速　 R 返回客厅</small></div>
+<div id="opts" class="glass" hidden><div class="row"><strong>漫游设置</strong><button id="closeOpts" aria-label="关闭漫游设置">关闭 ×</button></div><div class="settings"><label>装修<select id="ws"><option>日式原木</option><option>法式奶油</option><option>现代深色</option></select></label><label>光线<select id="wl"><option>自然日光</option><option>傍晚会客</option><option>夜间休闲</option></select></label><label>画质<select id="speed"><option>自动</option><option>流畅</option><option>清晰</option></select></label><label>开阔度<input type="range" id="fov" min="48" max="92" value="64"></label><label>人物<input type="checkbox" id="wp"></label><label>家具<input type="checkbox" id="wf"></label></div><div id="sunPanel">
+<div id="approxSun"><label for="sunHour">日照时刻 <output id="sunTime" for="sunHour"></output></label>
+<input id="sunHour" type="range" min="7" max="18" step="1" value="13" aria-describedby="sunHint">
+<div class="solarLine"><span>07:00</span><span>12:00</span><span>18:00</span></div>
+<small id="sunHint">估算模式 · 未设置地理位置</small></div>
+<div id="siteSun" hidden>
+<div class="solarLine"><strong id="siteTitle"></strong><span id="solarSide"></span></div>
+<div class="calendar"><input id="localDate" aria-label="日照日期" type="date" required min="1900-01-01" max="2100-12-31"><input id="localTime" aria-label="当地时间" type="time" required></div>
+<div id="seasons"><button data-md="03-20">3 月</button><button data-md="06-21">6 月</button><button data-md="09-23">9 月</button><button data-md="12-21">12 月</button></div>
+<input id="minuteBar" aria-label="全天日照时刻" type="range" min="0" max="1439" step="1">
+<div class="solarLine"><span>00:00</span><span>12:00</span><span>23:59</span></div>
+<small id="solarReadout"></small><small id="dayHours"></small>
+</div>
+<button id="solarOpen">设置位置与朝向</button>
+
+</div><div class="studyLinks"><button id="decorOpen">饰品与灯光</button><button id="netWalk">三维布线</button><button id="shellOpen">墙体与门窗</button><button id="envOpen">楼栋与玻璃</button><button id="heatOpen">全年日照</button></div><div class="measures" data-view="Walk"></div><small id="engine"></small><button id="draftWalk">本地方案</button><small data-storage></small><button id="gotoActor">到人物位置</button><button id="level">视线回正</button> <button id="backhome">返回客厅</button><small>内门敞开 · 视高为估计值<br>餐厅与阳台直通 · 主卧及东次卧窗前地面齐平</small></div>
+</section><dialog id="solarDialog" aria-labelledby="solarTitle">
+<form id="solarForm">
+<h2 id="solarTitle">房屋位置与日照</h2>
+<p>以站在客厅、面向阳台外的方向为准。方位角从真北顺时针量取，正东 90°，正南 180°。</p>
+<div class="siteGrid">
+<label>纬度 ° · 北正南负<input type="number" step="any" min="-90" max="90" required id="latitude"></label>
+<label>经度 ° · 东正西负<input type="number" step="any" min="-180" max="180" required id="longitude"></label>
+<label>阳台朝向 °<input type="number" min="0" max="360" required step="any" id="bearing" value="180"></label>
+<label>UTC 时差 · 小时<input type="number" min="-12" max="14" step=".25" required id="utc" value="8"></label>
+<label>当地日期<input type="date" min="1900-01-01" max="2100-12-31" required id="solarDate"></label>
+<label>当地时间<input type="time" required id="solarTime"></label>
+</div>
+<p>中国大陆填 +8。实行夏令时的地区请按所选日期调整时差。坐标只保存在本机方案中，导出 JSON 时会一并写入。</p>
+<div class="solarActions"><button type="button" id="sampleSite">填入上海示例</button><button type="button" id="solarOff">恢复估算</button></div>
+<div class="solarActions"><button type="button" id="solarCancel">取消</button><button type="submit" id="solarApply">应用并保存</button></div>
+</form>
+</dialog>

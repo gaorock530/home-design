@@ -1,0 +1,89 @@
+{
+  "contract": "../p22/brief.md",
+  "targetViewports": [
+    "1440x900",
+    "768x900",
+    "390x844"
+  ],
+  "renderedEvidence": [
+    {
+      "viewport": "1440x900",
+      "artifact": "desktop.png",
+      "observation": "轴测全屋、六个工具、房间净面积及全屋色样"
+    },
+    {
+      "viewport": "1440x900",
+      "artifact": "plan.png",
+      "observation": "客餐厅高亮和按房间筛选的家具列表"
+    },
+    {
+      "viewport": "1440x900",
+      "artifact": "sofa.png",
+      "observation": "单件轮廓与非模态尺寸和材质面板"
+    },
+    {
+      "viewport": "1440x900",
+      "artifact": "materials.png",
+      "observation": "切换选材后展开真实纹理参数"
+    },
+    {
+      "viewport": "768x900",
+      "artifact": "tablet.png",
+      "observation": "平板收起右栏，保留视图和工具"
+    },
+    {
+      "viewport": "390x844",
+      "artifact": "mobile.png",
+      "observation": "手机双行顶栏与底部菜单"
+    },
+    {
+      "viewport": "390x844",
+      "artifact": "selection.png",
+      "observation": "房间详情与缩小的可见画布"
+    },
+    {
+      "viewport": "390x844",
+      "artifact": "walk.png",
+      "observation": "第一人称全屏宽度与摇杆"
+    },
+    {
+      "viewport": "390x844",
+      "artifact": "settings.png",
+      "observation": "漫游设置抽屉"
+    }
+  ],
+  "accessibility": {
+    "status": "pass",
+    "evidence": "桌面全屋、单件、选材与手机首页、房间详情这 5 个状态的 axe-core 扫描未报告违规。Esc 收起属性已经浏览器用例覆盖。未进行读屏器人工测试。"
+  },
+  "responsive": {
+    "status": "pass",
+    "evidence": "1440、768、390 像素宽的页面无横向滚动。320、390 和 768 像素宽度验证顶部视图按钮不换行遮挡，测试使用浏览器模拟。"
+  },
+  "contentStates": {
+    "loading": {
+      "status": "pass",
+      "evidence": "首屏按需加载，仅请求两组样本，打开漫游后显示引擎状态。"
+    },
+    "empty": {
+      "status": "pass",
+      "evidence": "搜索无此家具，显示无匹配提示，可清空输入或进入添加。"
+    },
+    "error": {
+      "status": "pass",
+      "evidence": "其他标签页已写入时显示保存异常，原版本保留，当前内容可下载 JSON。"
+    },
+    "partial": {
+      "status": "pass",
+      "evidence": "缺少贴图仍可使用底色，原有缺失资源与轻量模型回退测试通过。"
+    },
+    "success": {
+      "status": "pass",
+      "evidence": "选沙发跨视图修改尺寸，撤销重做，再从另一个 HTML 入口恢复。"
+    },
+    "permission": {
+      "status": "pass",
+      "evidence": "禁止存储时仍可编辑并备份，原有浏览器拒写测试通过。"
+    }
+  }
+}

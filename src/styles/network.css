@@ -1,0 +1,139 @@
+#layoutEdit .editRow:has(#serviceCatalog) button{flex:0 0 auto}
+#layoutEdit #openUtilities{width:100%;background:#e6f0ea;color:#134c42}
+#layoutEdit #fitNotice{display:block;margin:5px 0 10px;color:#8a3618}
+.stripControls:not([hidden]){display:flex;gap:8px;align-items:center;padding:9px;margin:6px 0;background:#f1eee1;border-radius:10px}
+.stripControls input[type=range]{flex:1;min-width:36px;accent-color:#126052;margin:0}
+.stripControls output{min-width:40px;font-size:13px;text-align:right}
+.stripControls button[aria-pressed=true]{background:#15584a!important;color:white!important}
+#editShortcuts{display:flex;position:sticky;top:-16px;background:white;padding:8px 0;gap:6px;z-index:1}
+#editShortcuts button{flex:1}
+#bill{border:0;border-radius:16px;width:min(760px,92vw);color:#193e36;font:14px/1.6 system-ui}
+#bill::backdrop{background:#162b277d}
+#bill>div:first-child{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+#bill .billWrap{overflow:auto;max-height:52vh}
+#bill table{white-space:nowrap;width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse}
+#bill th,#bill td{text-align:right;padding:10px 7px;border-bottom:1px solid #dde4df}
+#bill th:first-child,#bill td:first-child{text-align:left}
+#bill th{background:#e4eee9}
+#bill button{background:#135c50;color:white;border-radius:8px;border:0;padding:9px 14px}
+#bill p{color:#4f655f;font-size:13px}
+#utilities #routing{background:#eaf2ee;padding:8px 10px;border-radius:10px;margin:0 0 8px}
+#utilities #netTotal{color:#15574b;background:#ecf5ef}
+#utilities #netAuto{width:auto;display:inline;margin:0 6px 0 0;accent-color:#165f51}
+#utilities #netAutoNow{margin-left:auto}
+#utilities #groove{width:110px;margin:5px 0 0}
+#utilities #cutSize:not([hidden]){display:flex;gap:12px;margin-top:6px}
+#utilities button:disabled{opacity:.56;cursor:default}
+#utilities .netFields input,#utilities select,#utilities .netBar button{padding:6px 8px}
+#utilities section{align-self:start}
+#utilities #grooveSection{cursor:default;margin:6px 0;background:#fffdf7}
+#utilities #grooveSection[hidden]{display:none}
+#netJump{display:none}
+#utilities #netSaved:empty{display:none}
+#utilities #netSaved{margin:6px 0}
+#utilities .netFields label,#utilities .netBar label,#utilities form>label{border:0;padding:0;box-shadow:none;background:none;min-width:0}
+#utilities input:read-only:not([type=checkbox]){color:#425f58;background:#edf3ef}#utilities #netForm label{line-height:1.45}
+#utilities #netApply{flex:1}
+#utilities #netForm .netFields input{margin:2px 0 5px}
+#utilities #netTools button{font-size:13px}
+@media(max-width:780px){
+ #utilities #netJump{display:inline-block}
+ #utilities .netBar>b{display:none}
+ #utilities>div:first-child{padding:6px 8px;gap:4px}
+ #utilities .netBar button{font-size:12px;padding:6px}
+ #utilities #netTotal{order:2;flex:1 0 100%}
+ #utilities #netClose{margin-left:auto}
+ #utilities #netWarnings{max-height:86px}
+ #utilities #netForm,#utilities section{scroll-margin-top:84px}
+}
+#utilities #netConnect,#utilities #netDetach{color:#115546;padding:5px 7px}
+#utilities #netWarnings:empty{display:none}
+@media(min-width:781px) and (min-height:631px){
+ #utilities .netBody{height:calc(94dvh - 66px);overflow:hidden}
+ #utilities .netBody form,#utilities .netBody section{height:100%;box-sizing:border-box;overflow:auto;position:static}
+ #utilities #netTools{position:sticky;top:-16px;padding:6px 0;background:#f6f6f0;z-index:1}
+}
+
+#utilities #netSaved{color:#175f52;font-size:13px}
+#utilities button:focus-visible,#bill button:focus-visible{outline:3px solid #ad601e}
+@media(max-width:780px),(max-height:630px){#utilities section{position:static}#editShortcuts{top:-6px}}
+#utilities{width:min(1120px,96vw);max-width:96vw;max-height:94dvh;padding:0;border:0;border-radius:16px;color:#163f39;background:#f6f6f0;font:14px system-ui}
+#utilities::backdrop{background:#10221eb8}
+#utilities .netBar{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#utilities .netBar b{margin-right:auto}
+#utilities>div:first-child{padding:12px 16px;background:white;border-bottom:1px solid #d9e1da;position:sticky;top:0;z-index:1}
+#utilities .netBody{display:grid;grid-template-columns:minmax(0,1fr) 340px}
+#utilities section,#utilities form{min-width:0;padding:16px}
+#utilities form{background:white}
+#utilities #netTools{margin-bottom:9px}
+#utilities button[aria-pressed=true]{background:#145b50;color:white}
+#utilities #netLink{padding:9px;background:#edf3ef;margin:6px 0 12px;border-radius:9px}
+#utilities canvas{display:block;touch-action:none;width:100%;height:auto;cursor:crosshair;background:#e7ebe4;border-radius:10px;filter:none}
+#utilities button,#utilities select,#utilities input{font:inherit;color:inherit;padding:8px 9px;border:1px solid #c9d6d0;border-radius:8px;min-width:0;max-width:100%;background:white}
+#utilities button{cursor:pointer}
+#utilities .primary{background:#135c50;color:white;border-color:#135c50}
+#utilities label{display:block;font-size:13px}
+#utilities select,#utilities input{display:block;width:100%;margin:4px 0 8px;font-size:14px;box-sizing:border-box}
+#utilities .netFields:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 7px}
+#utilities p{margin:8px 0;line-height:1.55}
+#utilities small{font-size:12px;color:#485e54}
+#utilities #netWarnings{max-height:145px;overflow:auto;color:#89391b}
+#utilities #netWarnings button{display:block;border:0;background:transparent;color:inherit;text-align:left;padding:4px 0}
+#utilities #netWarnings button:hover{text-decoration:underline}
+#utilities #netWarnings div{padding:4px 0}
+#utilities #netDelete{color:#a03b24}
+#utilities #netSaved{font-weight:600}
+@media(max-width:780px){#utilities .netBody{display:block}#utilities section{padding:10px}#utilities canvas{max-width:440px;margin:auto}}
+#utilities #pathMode,#utilities #groove{flex:1;margin:5px 0}
+#utilities label[hidden],#utilities #circuitFields[hidden]{display:none}
+#utilities #circuitFields label{flex:2}
+#utilities #circuitFields #coreField{flex:1}
+#utilities #routeInfo{display:block;line-height:1.6;margin-top:5px}
+#utilities #netActions{position:sticky;bottom:0;padding:6px 0;background:white}
+#utilities #netForm{scroll-padding-bottom:52px}
+#bill input{width:82px;color:#163f39;padding:7px;border:1px solid #9bb5ac;border-radius:6px;text-align:right;font:inherit}
+#bill h3{margin-bottom:0}
+#bill .billWrap{max-height:33vh}
+#whole{color:#153f38;background:#f6f7f3;font:14px/1.55 system-ui;border:0;border-radius:16px;width:min(1100px,96vw);max-width:96vw;max-height:94dvh;padding:0}
+#whole::backdrop{background:#10221eb8}
+#whole header,#whole footer,#whole .wholeRow,#houseLegend{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#whole header,#whole footer{background:white;padding:11px 16px;position:sticky;z-index:1}
+#whole header{top:0;justify-content:space-between;border-bottom:1px solid #dfe6de;font-size:17px}
+#whole footer{bottom:0;justify-content:flex-end;border-top:1px solid #dfe6de}
+#whole .wholeBody{display:grid;grid-template-columns:minmax(0,1fr) 370px}
+#whole section,#whole .wholePlan{padding:16px;min-width:0}
+#whole section{background:white}
+#whole button,#whole select,#whole input{font:inherit;font-size:14px;border:1px solid #bdcec7;border-radius:8px;background:white;color:inherit;padding:7px 9px;min-width:0;box-sizing:border-box;max-width:100%}
+#whole select{flex:1}
+#whole button,#whole summary{cursor:pointer}
+#whole .primary,#utilities #houseOpen{background:#165c50;color:white}
+#whole details{border-bottom:1px solid #dce6df;padding:10px 0}
+#whole summary{font-weight:650;padding:3px}
+#whole p{color:#435d54;font-size:13px;margin:9px 0}
+#whole input{width:100%}
+#whole .wholeFields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;font-size:13px}
+#whole #capacities{grid-template-columns:repeat(4,1fr)}
+#ports>div{display:grid;grid-template-columns:52px repeat(3,minmax(0,1fr));align-items:end;gap:5px;padding:4px 0}
+#whole label{display:block;border:0;background:none;padding:0;min-width:0;box-shadow:none}
+#whole #loadRows label,#whole #projectPrices label{display:grid;grid-template-columns:1fr 92px;gap:6px;align-items:center;margin:4px 0;font-size:13px}
+#repairTools{margin-top:8px}
+#whole #repairRun{color:white;background:#166555}
+#whole #repairBack[hidden],#whole details[hidden]{display:none}
+#whole #houseWarnings button{display:block;text-align:left;width:100%;font-size:13px;border:0;border-bottom:1px solid #edf1ec}
+#whole #houseWarnings button:hover{background:#fcf0df}
+#whole input:disabled,#whole select:disabled{opacity:.6}
+#whole #branchEdit input,#whole #branchName,#whole #boardWays{scroll-margin:84px 0}
+#whole #branchEdit select{width:100%;display:block}
+#boardStatus,#repairStatus:not(:empty){font-size:13px;margin-top:8px;padding:8px 10px;border-radius:7px;background:#e0eee9}
+#whole #houseIssues{padding:4px 0}
+#houseWarnings{max-height:180px;overflow:auto}
+#houseMap svg{width:100%;max-height:calc(94dvh - 365px);min-height:235px;display:block;background:white;margin:12px 0;border-radius:10px}
+#houseLegend span{border-left:8px solid;padding-left:5px;font-size:13px}
+#houseWarnings,#houseIssueCount,#houseMessage{color:#8d4219}
+#houseMessage:not(:empty){padding:10px 16px}
+#circuitSummary article{background:#ebf3ee;margin:10px 0;padding:10px 12px;border-radius:9px}
+#circuitSummary small{display:block;color:#823e18}
+#whole :focus-visible{outline:3px solid #b86120;outline-offset:2px}
+#utilities #circuitFields #loadField{flex:1}
+@media(min-width:781px){#whole section,#whole .wholePlan{max-height:calc(94dvh - 175px);overflow:auto}}
+@media(max-width:780px){#whole .wholeBody{display:block}#whole header,#whole footer{padding:8px}#whole footer{gap:4px;justify-content:space-between}#whole footer button{font-size:13px;padding:8px 6px}#whole .wholePlan,#whole section{padding:10px}#houseWarnings{max-height:220px;overflow:auto}#whole input{scroll-margin:75px 0}#utilities #houseOpen{padding:6px}}

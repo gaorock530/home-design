@@ -1,0 +1,53 @@
+#finishes{position:fixed;z-index:120;right:16px;top:78px;bottom:auto;left:auto;width:min(372px,calc(100vw - 24px));max-height:calc(100dvh - 95px);overflow:auto;overscroll-behavior:contain;padding:18px;color:#263c34;background:#fcfbf7;border:1px solid #deded3;border-radius:17px;box-shadow:0 16px 54px #1a201f38;touch-action:pan-y;box-sizing:border-box;font:13px/1.55 system-ui}
+#measureWalk{position:absolute;inset:0;pointer-events:none;z-index:1}
+#tour .top,#tour #eyeLabel,#tour #pad,#tour #mapbox,#tour #how{z-index:2}
+#finishes #showTextures{margin:10px 0;width:100%;text-align:left;color:#16483c;background:#e7eee6}
+#textures{padding:2px 10px 12px;border-radius:10px;background:#f1f3ec}
+#textures .piece{padding:8px 0;grid-template-columns:50px auto;gap:8px}
+#textures .sample{width:50px;height:50px;background-size:cover}
+#textures .pitch,#textures label{display:flex;align-items:center;gap:5px;padding:2px 0;background:none;border:none}
+#textures .pitch input:first-of-type,#textures label input:first-of-type{margin-left:auto}
+#textures input[type=number]{width:64px}
+#textures input[type=range]{width:42%;accent-color:#236358}
+#textures output{min-width:43px;text-align:right}
+#textures small{display:block;font-size:11px;color:#435e53}
+#textures hr{border:none;border-top:1px solid #cad6ca}
+#draft fieldset{border:1px solid #d8dfd6;margin:12px 0;padding:12px;border-radius:10px;min-width:0}
+#draft legend{max-width:100%;overflow-wrap:anywhere;font-weight:bold;padding:0 6px}
+#draft input[type=text],#draft select{display:block;width:100%;background:white;color:inherit;padding:9px;border:1px solid #bfccc4;border-radius:7px;margin:6px 0 10px;font-size:14px}
+#draftWalk,#draftPlan{max-width:15em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#draft .row{gap:6px}#draft button:disabled{opacity:.5;cursor:default}
+#draft small{letter-spacing:0;line-height:1.6}
+#compare{width:100vw;max-width:none;height:100dvh;max-height:none;background:#192421;color:white;border:none;padding:0}
+#compare[open]{display:flex;flex-direction:column}
+#compare .row{padding:10px 3%;flex-wrap:nowrap}
+#compare button{flex:none;color:#203d36}
+#draft label{padding:0;background:none;border:none}
+#draft>small{display:block;margin:10px 0}
+#compare input{width:100%;accent-color:#e8c99a;cursor:ew-resize}
+#compare span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#compareB{text-align:right}
+#pair{position:relative;min-height:0;flex:1;touch-action:none;cursor:ew-resize}
+#pair canvas{position:absolute;width:100%;height:100%;object-fit:contain;inset:0}
+#imageB{clip-path:inset(0 0 0 var(--split))}
+#pair:after{content:"";position:absolute;inset:0 auto 0 var(--split);width:2px;background:white;box-shadow:0 0 6px #0007;pointer-events:none}
+#draft{width:min(430px,94vw);padding:20px;border:none;border-radius:16px;color:#203d36;background:#fcfbf7}
+#draft::backdrop{background:#10221ea6}
+#draft p{line-height:1.65}#draft h2{margin:0;font-size:18px}
+#draft .row{justify-content:space-between}
+[data-storage]{letter-spacing:0;line-height:1.5}
+[data-storage].warning,#draftError{color:#9c3219}
+#opts [data-storage]{color:white}
+#finishes .spec{display:flex;align-items:center;gap:6px;margin-top:5px}
+#finishes .spec input[type=text]{min-width:0;flex:1;padding:6px;border:1px solid #cfd6ce;border-radius:6px;font:12px system-ui}
+#finishes .spec label{padding:4px;font-size:12px;white-space:nowrap}
+#finishes h2{margin:0;font-size:19px}#finishes small{font-size:12px;letter-spacing:0;line-height:1.55}
+#finishes .lineup{display:flex;align-items:center;justify-content:space-between;gap:7px}
+#finishes .piece{display:grid;grid-template-columns:42px 1fr;gap:12px;padding:10px 0;border:0;border-bottom:1px solid #e8e4d9;border-radius:0;background:transparent;align-items:center}
+#finishes .sample{width:42px;height:46px;border:1px solid #0002;border-radius:7px;background-image:linear-gradient(125deg,#ffffff38,transparent 66%,#0001)}
+#finishes select{width:100%;margin-top:3px;padding:5px 6px;font:13px system-ui}#finishes .piece>span{min-width:0}
+#finishes details{padding:10px 0}#finishes summary{cursor:pointer}#finishes input[type=number]{width:70px;padding:4px}
+#finishes .area{display:flex;align-items:center;justify-content:space-between;padding:6px 0;background:none;border:none}
+#finishes .actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}#finishes button{padding:6px 10px}
+#tour #matWalk{color:#332a1e;background:#f1e3cd}#tour #room:before{content:'2F · '}
+@media(max-width:800px){#finishes{top:auto;bottom:8px;right:12px;max-height:56dvh;padding:14px}#tour .top{gap:4px}#tour #eyeLabel{display:none}#tour #opts{top:125px}}

@@ -5,11 +5,12 @@ const fs=require('node:fs')
 const path=require('node:path')
 const root=process.argv[2],out='assets/materials'
 fs.mkdirSync(out,{recursive:true})
-const sources='marble_01 terrazzo_tiles oak_veneer_01 walnut_veneer white_plaster_02 white_plaster_rough_01 rough_linen poly_wool_herringbone'.split(' ')
+const sources='marble_01 marble_interior terrazzo_tiles oak_veneer_01 walnut_veneer white_plaster_02 white_plaster_rough_01 rough_linen poly_wool_herringbone'.split(' ')
 // Sample inside one tile. Do not bake the source grout into the CAD grid.
-const crop={marble_01:[350,732,256],terrazzo_tiles:[8,8,112]}
+const crop={marble_01:[350,732,256],marble_interior:[356,738,216],terrazzo_tiles:[8,8,112]}
 for(const id of sources){
- const file=type=>path.join(root,id+'_'+type+'_1k.jpg')
+ if(process.argv[3]&&id!==process.argv[3])continue
+ const file=type=>path.join(root,(id==='marble_interior'?'marble_01':id)+'_'+type+'_1k.jpg')
  const [x,y,w]=crop[id]||[0,0,1024]
  const height=({rough_linen:1026,poly_wool_herringbone:1045})[id]||1024
  const h=w===1024?height:w

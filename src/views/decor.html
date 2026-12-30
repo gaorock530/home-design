@@ -1,0 +1,20 @@
+<dialog class="design" id="decorDialog" aria-labelledby="decorTitle">
+<div class="dRow"><h2 id="decorTitle">饰品与灯光</h2><button data-dismiss>完成 ×</button></div>
+<div class="dCols"><div><div class="poseTools"><button data-pose="move">移动</button><button data-pose="rotate">旋转</button><button data-pose="scale">缩放</button><button id="snapDecor"></button></div><canvas width="1120" height="840" id="decorMap" aria-label="选择新增位置，亦可输入坐标"></canvas>
+<div class="dRow support"><label>放置方式<select id="supportMode"><option value="auto">自动吸附</option><option value="table">桌面</option><option value="wall">贴墙</option><option value="floor">地面</option><option value="manual">手动高度</option></select></label><span id="decorHint" role="status"></span></div><p id="decorSummary"></p><p>蓝点为饰品，金点为灯具。点空白定位，左右拖动可旋转或缩放。坐标从左下角起算，单位 mm。</p></div>
+<div><div class="dRow" id="decorFilter" role="group" aria-label="物件筛选"><button data-filter="all" aria-pressed="true">全部</button><button data-filter="item" aria-pressed="false">饰品</button><button data-filter="light" aria-pressed="false">灯具</button><button data-filter="removed" aria-pressed="false">已移除</button></div>
+<button id="batchDecor">多选组合</button><label>场景物件<select id="decorList"></select></label>
+<div class="mountLine" id="decorLine" hidden><span id="decorMount"></span><button id="detachDecor">解除关联</button></div>
+<form id="decorForm"  onsubmit="return false">
+<label>替换或新增款式<select id="decorType"></select></label><small id="decorSize"></small>
+<div class="dFields">
+<label>中心 X<input type="number" id="decx" min="0" max="14046" step="any" required></label>
+<label>中心 Y<input type="number" id="decy" min="0" max="10420" step="any" required></label>
+<label>底部离地<input type="number" id="decz" step="any" min="0" max="2800" required></label>
+<label>角度 °<input type="number" id="decangle" min="-360" max="360" step="any" required></label>
+<label>比例 %<input type="number" id="decscale" min="25" max="300" step="any" required></label>
+<label>灯光强度 %<input type="number" id="decpower" min="0" max="200" required></label>
+</div></form>
+<div class="dRow"><button id="decorDelete">删除</button><button id="decorReset">恢复原件</button><button id="decorReplace">替换</button><button id="decorAdd" class="accent">＋ 新增</button></div>
+</div></div><small data-storage></small>
+</dialog>

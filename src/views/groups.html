@@ -1,0 +1,39 @@
+<dialog id="batch" aria-labelledby="batchTitle">
+<header><h2 id="batchTitle">多选与组合</h2><button id="batchSnap"></button><button id="batchUndo">撤销</button><button id="batchRedo">重做</button><button id="batchDone" class="primary">完成</button></header>
+<div class="batchBody">
+<div class="batchStage"><div class="levelBar"><strong id="layerLabel"></strong><span id="layerInfo"></span><button id="layerFocus" aria-pressed="false">聚焦</button></div><canvas id="batchMap" width="1440" height="1080" aria-label="组合平面图，亦可通过右侧列表选择"></canvas>
+<p>点选增减 · 拖动选中项平移 · 空白处框选 · Alt 暂停吸附</p>
+<p>蓝色为饰品，金色为灯具，绿色为选中物件，十字为旋转中心</p>
+<div class="memberBar" id="memberBar" hidden><strong id="memberName"></strong>
+<label id="memberColorField">颜色<input id="memberColor" type="color"></label>
+<label id="memberPowerField">亮度 %<input id="memberPower" type="number" min="0" max="200" required></label>
+<button id="memberApply">应用到单件</button></div></div>
+<div class="batchPanel">
+<div class="batchRow"><strong id="batchCount"></strong><button id="batchClear">清空选择</button></div>
+<div class="batchRow"><input type="search" id="batchSearch" aria-label="搜索物件" placeholder="搜索名称、房间"><select id="batchKind" aria-label="筛选类别"><option>全部</option><option>家具</option><option>饰品</option><option>灯具</option><option>已选</option><option>已组合</option></select></div>
+<div id="batchList" aria-label="物件列表" role="group"></div>
+<div class="batchRow"><button id="layerBack">返回上层</button><button id="layerEnter">进入组内</button></div>
+<div class="batchRow"><button class="primary" id="batchJoin">组合</button><button id="batchSplit">解除本层</button></div>
+<div class="batchRow modes" role="group" aria-label="组合工具">
+<button id="toolMove" aria-pressed="true">变换</button><button id="toolLayout" aria-pressed="false">排列</button><button id="toolShelf" aria-pressed="false">模型库</button>
+</div>
+<div id="paneMove" class="toolPane">
+<div class="batchRow"><label>向东 mm<input id="batchX" type="number" min="-14045" max="14045" step="any" value="0" required></label><label>向北 mm<input id="batchY" type="number" min="-14045" max="14045" step="any" value="0" required></label><label>逆时针 °<input id="batchAngle" type="number" min="-360" max="360" step="any" value="0" required></label></div>
+<div class="batchRow"><button id="batchApply" class="primary">整体变换</button><button id="batchRotate">旋转 90°</button><button id="batchCopy">复制</button></div>
+<div class="batchRow"><label>等比缩放 %<input id="batchScale" type="number" min="1" max="1000" step="any" required value="100"></label><button id="applyScale">应用缩放</button></div>
+</div>
+<div id="paneLayout" class="toolPane" hidden>
+<div class="batchRow"><button data-align="xmin">左对齐</button><button data-align="xmid">水平居中</button><button data-align="xmax">右对齐</button></div>
+<div class="batchRow"><button data-align="ymax">顶对齐</button><button data-align="ymid">垂直居中</button><button data-align="ymin">底对齐</button></div>
+<div class="batchRow"><button data-align="xgap">水平等间距</button><button data-align="ygap">垂直等间距</button></div>
+<small>按旋转后的外边缘计算。子组整体排列，等间距至少需要三项。</small>
+</div>
+<div id="paneShelf" class="toolPane" hidden>
+<div class="batchRow"><input id="modelName" type="text" aria-label="模型名称" placeholder="输入组合名称" maxlength="32"><button id="saveModel">存入库</button></div>
+<select id="models" aria-label="本机自定义模型库"></select>
+<div class="batchRow"><button class="primary" id="placeModel" aria-pressed="false">点图放置</button><button id="autoModel">自动放置</button><button id="dropModel">删除</button></div>
+<small>本机所有方案共享。放入后独立编辑，删除库中模型不影响已放入的副本。</small>
+</div>
+
+<div role="status" id="batchStatus"></div>
+</div></div></dialog>

@@ -11,7 +11,7 @@ async function benchmark(){
  try{
   const page=await browser.newPage({viewport:{width:1100,height:780},deviceScaleFactor:1})
   page.on('pageerror',e=>errors.push(e.message))
-  const html=fs.readFileSync('index.html','utf8').replace("$('enter').click()\r\n})();",`
+  const patch=js=>js.replace("$('enter').click()",`
   window.bench={
    async load(){
     const t=performance.now()
@@ -57,15 +57,16 @@ async function benchmark(){
     return {actual:[...lo,...hi].map(Math.round),expected:[x,y,z,u,v,z+810]}
    }
   }
-  $('enter').click()
-})();`)
+  $('enter').click()`)
   await page.route('**/*',r=>{
+   const mod=require('./static.cjs')(r,patch,true)
+   if(mod)return mod
    const file=new URL(r.request().url()).pathname.slice(1)
    if(/^assets\/materials\/[a-z0-9_-]+\.webp$/.test(file))return r.fulfill({path:path.resolve(file)})
    if(r.request().url()==='http://home.test/'+asset)return r.fulfill({path:path.resolve(asset)})
-   return r.fulfill({contentType:'text/html',body:html})
+   return r.fulfill({contentType:'text/html',body:patch(fs.readFileSync('index.html','utf8'))})
   })
-  await page.goto('http://home.test/')
+  await page.goto('http://home.test/?classic')
   assert.match(await page.textContent('#engine'),/GPU/)
   const loadMs=await page.evaluate(()=>bench.load())
   const summary={version:browser.version(),loadMs,bytes:fs.statSync(asset).size}

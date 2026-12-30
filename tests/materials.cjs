@@ -49,18 +49,20 @@ async function run(){
   for(const file of files){
    const p=await browser.newPage({viewport:{width:1100,height:780},deviceScaleFactor:1})
    pages.push(p)
-   const html=fs.readFileSync(file,'utf8').replace("$('enter').click()\r\n})();",hooks+"\n$('enter').click()\n})();")
+   const patch=js=>js.replace("$('enter').click()",hooks+"\n$('enter').click()")
    let bytes=0
    p.on('pageerror',e=>errors.push(e.message))
    await p.route('**/*',r=>{
+    const mod=require('./static.cjs')(r,patch,true)
+    if(mod)return mod
     const asset=new URL(r.request().url()).pathname.slice(1)
     if(/^assets\/materials\/[a-z0-9_-]+\.webp$/.test(asset)){
      bytes+=fs.statSync(asset).size
      return r.fulfill({path:path.resolve(asset)})
     }
-    return r.fulfill({contentType:'text/html',body:html})
+    return r.fulfill({contentType:'text/html',body:patch(fs.readFileSync(file,'utf8'))})
    })
-   await p.goto('http://house.test/')
+   await p.goto('http://house.test/?classic')
    const camera=await p.evaluate(()=>captureTest.ready())
    records.push({camera,bytes,rows:[]})
   }

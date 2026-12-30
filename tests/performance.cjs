@@ -8,6 +8,8 @@ async function benchmark(){
   const p=await browser.newPage({viewport:{width:1440,height:900}})
   const file=path.resolve(process.argv[2]||'index.html')
   await p.route('**/*',r=>{
+   const mod=require('./static.cjs')(r,null,true)
+   if(mod)return mod
    const asset=new URL(r.request().url()).pathname.slice(1)
    return r.fulfill({path:/^assets\/materials\/[a-z0-9_-]+\.webp$/.test(asset)?path.resolve(asset):file})
   })
@@ -16,7 +18,7 @@ async function benchmark(){
    const raf=requestAnimationFrame
    window.requestAnimationFrame=f=>{window.framesRequested++;return raf(f)}
   })
-  await p.goto('http://house.test/index.html')
+  await p.goto('http://house.test/index.html?classic')
   await p.waitForTimeout(500)
   const n=await p.evaluate(()=>window.framesRequested)
   await p.waitForTimeout(1000)
