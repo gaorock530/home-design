@@ -307,7 +307,7 @@ function createWorkspace(){
  refreshPanel()
  const saved=document.querySelector('[data-storage]')
  status(saved.textContent,saved.classList.contains('warning'))
- return {axon,record,status,title,labels,hitLabel,showProperty,canLeave,clearDirty(){dirty=false},syncView,
+ return {axon,drawMotorGap,record,status,title,labels,hitLabel,showProperty,canLeave,clearDirty(){dirty=false},syncView,
   resetting(){if(!replaying)resetHistory()},
   left(){body.classList.remove('overlay');body.classList.toggle('panelOff',compact.matches);refreshPanel()},
   selection(){return zone},

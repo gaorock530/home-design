@@ -4,14 +4,18 @@ const illuminated=+$('power').value>0,plan=studio&&mode===1
 let fast=!!(drag||move||zooming||sliding),d=Math.min(1.65,devicePixelRatio,Math.sqrt((fast?240000:2310000)/(w*h)))
 let nw=Math.round(w*d),nh=Math.round(h*d)
 if(nw!==W||nh!==H){W=c.width=nw;H=c.height=nh}
-let cache=overviewBuffers[+fast]
-if(!cache||cache.w!==W||cache.h!==H)cache=overviewBuffers[+fast]={w:W,h:H,im:ctx.createImageData(W,H),z:new Float32Array(W*H),hit:new Int32Array(W*H),side:new Uint8Array(W*H)}
-let im=cache.im,pix=im.data,Z=cache.z;pix.fill(0);Z.fill(-1e6);ids=cache.hit;ids.fill(-1);hitSides=cache.side;ctx.clearRect(0,0,W,H)
+ctx.clearRect(0,0,W,H)
 let ca=Math.cos(a),sa=Math.sin(a),sp=Math.sin(p),cp=Math.cos(p),s=zoom*Math.min(W/(mode==1?15500:18600),H/(mode==1?12800:15700))
 function proj(x,y,z){x-=6900;y-=5150;z-=600;let r=x*sa+y*ca;return [W/2+dx*d+s*(x*ca-y*sa),H/2+dy*d-s*(r*sp+z*cp),z*sp-r*cp]}
 axonPick=studio&&mode!==1?studio.axon(ctx,W,H,s,d,ca,sa,cp,sp):null
 if(plan)linePlan(proj,d,s)
 const overlay=plan||axonPick
+// Plan and GPU picking need no CPU raster buffers unless people are shown.
+let cache=overviewBuffers[+fast],im,pix,Z
+if(!overlay||$('persons').checked){
+ if(!cache||cache.w!==W||cache.h!==H)cache=overviewBuffers[+fast]={w:W,h:H,im:ctx.createImageData(W,H),z:new Float32Array(W*H),hit:new Int32Array(W*H),side:new Uint8Array(W*H)}
+ im=cache.im;pix=im.data;Z=cache.z;pix.fill(0);Z.fill(-1e6);ids=cache.hit;ids.fill(-1);hitSides=cache.side
+}else{ids=[];hitSides={}}
 function face(A,B,C,rgb,shade,id,mat,side=0,triangle=false){
 let tile=(mat===25||mat===26)&&shade===1?tileSize(mat):0,pitchY=tile?tileSize(mat,'Y'):0
 if(side||tile){
@@ -127,6 +131,7 @@ let [i,j]=proj(x,y,600),r=ctx.measureText(name).width/2+6*d
 ctx.fillStyle='#fffefaec';ctx.beginPath();ctx.roundRect(i-r,j-font*.8,r*2,font*1.6,5*d);ctx.fill();ctx.fillStyle='#30463e';ctx.fillText(name,i,j)}
 if(!fast)sizeLabels(ctx,proj,W,H,d,-1,reserved)
 else directEdit?.clear()
+studio?.drawMotorGap(ctx,proj,d)
 ;['iso','plan','full'].forEach((id,i)=>$(id).classList.toggle('on',mode===i))
 if(!studio){
  $('full').textContent=mode===2?'返回原视图':'完整墙高'

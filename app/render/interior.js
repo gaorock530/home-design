@@ -43,7 +43,7 @@ vec3 atmosphere(vec3 d){
 
 float directSun(vec3 pos,vec3 normal){
  if(sunlight.z<=0.||dot(normal,sunlight.xyz)<=.001)return 0.;
- vec3 q=(lightView*vec4(pos+normal*11.,1.)).xyz*.5+.5;
+ vec3 q=(lightView*vec4(pos+normal*(6.+5.*(1.-dot(normal,sunlight.xyz))),1.)).xyz*.5+.5;
  if(max(abs(q.x-.5),abs(q.y-.5))>.5)return 0.;
  float d=q.z-.00024;
  float beam=weather.y*glazing(pos,sunlight.xyz);
@@ -57,7 +57,7 @@ float directSun(vec3 pos,vec3 normal){
  float nearDepth=min(min(texture2D(sunDepth,q.xy-probe).r,texture2D(sunDepth,q.xy+probe).r),
                      min(texture2D(sunDepth,q.xy-probe.yx).r,texture2D(sunDepth,q.xy+probe.yx).r));
  float separation=max(0.,d-min(blocker,nearDepth));
- float penumbra=.52+2.82*sqrt(smoothstep(.0006,.085,separation));
+ float penumbra=.48+3.14*sqrt(smoothstep(.0008,.096,separation));
  vec2 offset=vec2(.84,.54)*penumbra*(1.+.48*(1.-max(0.,dot(normal,sunlight.xyz))))/2048.;
  vec2 crossOffset=vec2(-offset.y,offset.x);
  vec2 diag=(offset+crossOffset)*.74;
@@ -300,7 +300,7 @@ void main(){
    float fresnel=pow(1.-clamp(dot(n,view),0.,1.),5.);
    vec3 reflected=blurred(floorMirror,screen+offset,1.+rough*rough*(39.-16.*rim));
    // Broaden and attenuate the reflected image on satin finishes.
-   float amount=effects.z*(.067+.64*fresnel)*(1.-smoothstep(.28,.76,rough));
+   float amount=effects.z*(.06+.67*fresnel)*(1.-smoothstep(.28,.76,rough));
    vec2 edge=min(screen,1.-screen);
    amount*=smoothstep(0.,.034,min(edge.x,edge.y))*(1.-effects.y*min(.74,spill.a*.72+tableShade*.35));
    rgb=mix(rgb,reflected,amount);
@@ -351,6 +351,9 @@ void main(){
    rgb+=effects.z*sky*reflected*facingPane*(.073+.16*rim)*vec3(.83,.91,1.);
    rgb+=effects.z*sky*(.06+.17*rim)*(window+.87*edge)*vec3(.81,.89,1.)*weather.z;
    rgb+=effects.z*sunlit*sky*pow(max(0.,dot(r,sun)),18.)*.16*tone;
+   // Warm indirect light on leather facing the floor, cooler glazing above.
+   float lower=1.-smoothstep(-.62,.14,r.z);
+   rgb+=lower*(.08*gi.x*c*spill.rgb+.052*effects.z*rim*lux*vec3(1.,.79,.58));
    rgb*=1.+.08*fine*pores;
   }
   rgb=rgb*(1.+.064*pores*fine)+effects.z*(.096*rim+(.135+.055*pores)*sheen)*min(lux+sky*.34,vec3(1.35));
@@ -373,7 +376,8 @@ void main(){
   float lobe=band(r.z,.09,.68,.31);
   float panel=band(r.x,-.4,.1,.22)*band(r.z,-.2,.72,.3);
   float sheen=band(r.x,.12,.17,.10)*band(r.z,-.28,.66,.32);
-  rgb+=effects.z*(.04+.08*rim)*sheen*lux;
+  rgb+=effects.z*(.055+.09*rim)*sheen*lux;
+  rgb+=effects.z*.09*sky*panel*(weather.z*max(0.,-r.y)+weather.w*max(0.,r.y))*vec3(.76,.87,1.);
   rgb+=effects.z*(.05+.14*rim)*panel*vec3(.9,.94,1.)*lux;
   rgb=rgb*(1.+fine*.037*brushed)+effects.z*(.045+.15*rim+.079*lobe)*lux*vec3(.87,.92,1.);
  }

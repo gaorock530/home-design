@@ -1,6 +1,6 @@
 // Share one small offscreen renderer between the catalogue and property sheet.
 // No animation loop: revision checks discard late results after a selection change.
-let productRenderer,previewScene,previewObject
+let productRenderer,previewScene,previewObject,previewCamera
 function previewCanvas(id,before){
  const el=document.createElement('canvas')
  el.style.cssText='position:static;width:100%;height:auto;filter:none'
@@ -118,6 +118,21 @@ function productPreview(el,o){
      roughness:mat===33?.43:mat===47?.24:.39,emissive:mat===46?new T.Color(...color.map(v=>v/255)):0})
     previewObject.add(new T.Mesh(geo,material))
    },lifting)
+   // Avoid waiting on a second WebGL program in the first motor frame.
+   if(productRenderer.compileAsync&&(sofa||lifting)){
+    previewObject.warming=productRenderer.compileAsync(previewScene,new T.Camera())
+     .catch(()=>{ /* synchronous render remains available */ })
+   }
+  }
+  if(previewObject.warming){
+   const object=previewObject
+   ctx.fillStyle='#eff6f4';ctx.font='24px sans-serif';ctx.textAlign='center'
+   ctx.fillText('准备模型预览…',288,145)
+   object.warming.then(()=>{
+    object.warming=null
+    if(token===el.revision&&object===previewObject)el.paint()
+   })
+   return
   }
   if(sofa&&previewObject.pose!==paint){
    const rig=sofaRig(o),v=[],n=[]
@@ -143,7 +158,8 @@ function productPreview(el,o){
    previewObject.height=h
   }
   previewObject.rotation.y=el.turn
-  const camera=new T.OrthographicCamera(-288,288,144,-144,1,span*6)
+  const camera=previewCamera??=new T.OrthographicCamera(-288,288,144,-144,1,span*6)
+  camera.far=span*6
   camera.zoom=scale;camera.updateProjectionMatrix()
   camera.position.set(0,span*3*Math.sin(tilt),span*3*Math.cos(tilt));camera.lookAt(0,0,0)
   productRenderer.render(previewScene,camera)

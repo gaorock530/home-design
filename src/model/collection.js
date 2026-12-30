@@ -78,3 +78,12 @@ function pieceParts(o,k){
  }
  return parts
 }
+
+// Two optional slots on each instance. Store only the actuator coordinates.
+function validMemories(o){
+ const slots=o.memories
+ if(slots===undefined)return true
+ const range=products.get(o.type)?.rise
+ return (o.type===g513||!!range)&&Array.isArray(slots)&&slots.length===2&&slots.every(v=>
+  v===null||(range?integer(v,...range):Array.isArray(v)&&v.length===4&&v.every(x=>integer(x,0,100))))
+}

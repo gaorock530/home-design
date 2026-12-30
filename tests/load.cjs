@@ -6,6 +6,8 @@ const {once}=require('node:events')
 const {writeFileSync}=require('node:fs')
 const assert=require('node:assert/strict')
 
+// Optional first argument is a built P22.8 archive for the same-policy comparison.
+const baseline=process.argv[2]
 const servers=String.raw`import gzip
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -23,8 +25,10 @@ with TemporaryDirectory() as tmp:
     (roots[0]/"index.html").write_bytes(gzip.decompress(Path("tests/fixtures/p22.3.html.gz").read_bytes()))
     for file in ["app", "index.html"]:
         (roots[1]/file).symlink_to(Path(file).resolve())
+    if len(sys.argv)>1:
+        roots[0]=Path(sys.argv[1]).resolve()
     servers = []
-    for root, handler in zip(roots, [SimpleHTTPRequestHandler, Viewer]):
+    for root, handler in zip(roots, [Viewer if len(sys.argv)>1 else SimpleHTTPRequestHandler, Viewer]):
         http = ThreadingHTTPServer(("127.0.0.1", 0), partial(handler, directory=str(root)))
         Thread(target=http.serve_forever, daemon=True).start()
         servers.append(http)
@@ -35,7 +39,7 @@ with TemporaryDirectory() as tmp:
         s.server_close()
 `
 async function main(){
- const server=spawn('python3',['-B','-c',servers],{stdio:['pipe','pipe','inherit']})
+ const server=spawn('python3',['-B','-c',servers,...(baseline?[baseline]:[])],{stdio:['pipe','pipe','inherit']})
  let browser
  try{
   const [chunk]=await once(server.stdout,'data')
@@ -66,14 +70,14 @@ async function main(){
       requests:files.length,transfer:files.reduce((n,r)=>n+r.transferSize,0),storage:localStorage.length}
     })
     assert.equal(sample.storage,0)
-    assert.equal(sample.requests,i?9:1)
-    samples.push({version:i?'P22.4':'P22.3',visit,...sample})
+    assert.equal(sample.requests,i||baseline?9:1)
+    samples.push({version:baseline?(i?'P22.9':'P22.8'):(i?'P22.4':'P22.3'),visit,...sample})
     await page.waitForLoadState('networkidle')
    }
    assert.deepEqual(errors,[])
    await page.close()
   }
-  writeFileSync('docs/p22.4/load.json',JSON.stringify({chrome:browser.version(),viewport,samples},null,2)+'\n')
+  writeFileSync(process.argv[3]||(baseline?'docs/p22.9/load.json':'docs/p22.4/load.json'),JSON.stringify({chrome:browser.version(),viewport,samples},null,2)+'\n')
   console.table(samples)
  }finally{
   server.stdin.end()

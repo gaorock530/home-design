@@ -127,7 +127,7 @@ function validLinks(plan){
  return true
 }
 function validItems(list){
- return Array.isArray(list)&&list.length<=200&&list.every(o=>o&&kit.has(o.type)&&validRecline(o)&&(o.rests===undefined||o.type===g513&&integer(o.rests,0,3))&&(o.strip===undefined||hasStrip(o)&&integer(o.strip,0,100))&&validMount(o.mount)&&
+ return Array.isArray(list)&&list.length<=200&&list.every(o=>o&&kit.has(o.type)&&validRecline(o)&&validMemories(o)&&(o.rests===undefined||o.type===g513&&integer(o.rests,0,3))&&(o.strip===undefined||hasStrip(o)&&integer(o.strip,0,100))&&validMount(o.mount)&&
   Number.isFinite(o.x)&&Number.isFinite(o.y)&&getRoom(o.x,o.y)>=0&&
   (o.lift===undefined||Number.isFinite(o.lift)&&o.lift>=0&&o.lift<=1550)&&(o.decor===undefined||validOverrides(o.decor))&&(o.size===undefined||validSize(o.size))&&Number.isFinite(o.r)&&o.r>=0&&o.r<4&&integer(o.mat,0,5)&&(o.tint==null||colorCode(o.tint)))
 }
@@ -148,7 +148,7 @@ function restorePlan(p,keepView=false){
  fineSofa=!!p.fineSofa;fineSet=!!p.fineSet;fineRoom=!!p.fineRoom
  measurements=readMeasures(p.measurements);syncMeasures()
  surfaces={...p.surfaces};swings=p.swings||{};clearance=p.clearance??800;probe=p.probe??null
- pref=p.materials;items=p.items.map(({type,x,y,r,mat,tint,size,decor,lift,mount,group,inside,strip,rests,recline})=>({type,x,y,r,mat,tint:tint??null,...(rests==null?{}:{rests}),...(recline?{recline:recline.slice()}:{}),...(strip==null?{}:{strip}),...(group?{group}:{}),...(inside?{inside:[...inside]}:{}),...(mount?{mount:{...mount}}:{}),...(lift?{lift}:{}),...(decor?{decor:structuredClone(decor)}:{}),...(size?{size}:{})}))
+ pref=p.materials;items=p.items.map(({type,x,y,r,mat,tint,size,decor,lift,mount,group,inside,strip,rests,recline,memories})=>({type,x,y,r,mat,tint:tint??null,...(rests==null?{}:{rests}),...(recline?{recline:recline.slice()}:{}),...(memories?{memories:structuredClone(memories)}:{}),...(strip==null?{}:{strip}),...(group?{group}:{}),...(inside?{inside:[...inside]}:{}),...(mount?{mount:{...mount}}:{}),...(lift?{lift}:{}),...(decor?{decor:structuredClone(decor)}:{}),...(size?{size}:{})}))
  people.forEach((q,i)=>{[q[2],q[3]]=p.people[i]})
  for(let id of toggles)$(id).checked=p.visible[id]
  $('stylepick').selectedIndex=p.theme;$('scene').selectedIndex=p.scene;$('power').value=p.power

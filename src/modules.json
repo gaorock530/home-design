@@ -42,6 +42,8 @@
     "ui/property",
     "ui/products",
     "ui/motor",
+    "ui/memory",
+    "ui/motor-gap",
     "layout/rooms",
     "layout/mounts",
     "layout/collision",

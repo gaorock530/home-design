@@ -1,0 +1,23 @@
+<mxfile host="app.diagrams.net"><diagram id="memory" name="P22.9 姿态记忆与安全切换"><mxGraphModel pageWidth="900" pageHeight="810"><root>
+<mxCell id="0"/><mxCell id="1" parent="0"/>
+<mxCell id="select" value="选中 G513 或升降桌&lt;br&gt;读取当前方案的家具实例" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#32665f;fillColor=#eef4fa;" vertex="1" parent="1"><mxGeometry x="30" y="50" width="220" height="74" as="geometry"/></mxCell>
+<mxCell id="target" value="调节滑块或点记忆 1 / 2&lt;br&gt;确定目标行程" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#32665f;fillColor=#eef4fa;" vertex="1" parent="1"><mxGeometry x="320" y="50" width="220" height="74" as="geometry"/></mxCell>
+<mxCell id="save" value="保存或覆盖本件家具记忆&lt;br&gt;只写入目标值，支持撤销" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#32665f;fillColor=#d7f6e9;" vertex="1" parent="1"><mxGeometry x="625" y="50" width="240" height="74" as="geometry"/></mxCell>
+<mxCell id="scene" value="计算座架方向或桌面挂接链&lt;br&gt;准备本次运动的障碍列表" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#32665f;fillColor=#eef4fa;" vertex="1" parent="1"><mxGeometry x="320" y="186" width="220" height="82" as="geometry"/></mxCell>
+<mxCell id="frame" value="缓动插值与扫掠检查&lt;br&gt;桌板、桌上物与分侧包络" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#32665f;fillColor=#eef4fa;" vertex="1" parent="1"><mxGeometry x="320" y="333" width="220" height="88" as="geometry"/></mxCell>
+<mxCell id="block" value="遇阻后细分定位首次接触&lt;br&gt;标红并停在上一安全姿态&lt;br&gt;不提交目标" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#32665f;fillColor=#ffe3d6;" vertex="1" parent="1"><mxGeometry x="625" y="333" width="240" height="88" as="geometry"/></mxCell>
+<mxCell id="preview" value="更新主体和挂接顶点&lt;br&gt;绘制净距线及毫米数" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#32665f;fillColor=#eef4fa;" vertex="1" parent="1"><mxGeometry x="320" y="484" width="220" height="82" as="geometry"/></mxCell>
+<mxCell id="cancel" value="取消或关闭&lt;br&gt;恢复初始姿态与物品高度" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#32665f;fillColor=#eef4fa;" vertex="1" parent="1"><mxGeometry x="30" y="484" width="220" height="82" as="geometry"/></mxCell>
+<mxCell id="commit" value="记忆到位自动应用&lt;br&gt;手动调节或有其他草稿时&lt;br&gt;点「应用修改」" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#32665f;fillColor=#eef4fa;" vertex="1" parent="1"><mxGeometry x="320" y="637" width="220" height="98" as="geometry"/></mxCell>
+<mxCell id="plan" value="复核行程、表面挂接与碰撞&lt;br&gt;通过后更新当前本地方案&lt;br&gt;其他方案不变" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#32665f;fillColor=#d7f6e9;" vertex="1" parent="1"><mxGeometry x="625" y="637" width="240" height="98" as="geometry"/></mxCell>
+<mxCell id="edge0" value="" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;html=1;" edge="1" parent="1" source="select" target="target"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="edge1" value="保存" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;html=1;" edge="1" parent="1" source="target" target="save"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="edge2" value="" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;html=1;" edge="1" parent="1" source="target" target="scene"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="edge3" value="" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;html=1;" edge="1" parent="1" source="scene" target="frame"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="edge4" value="碰撞" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;html=1;" edge="1" parent="1" source="frame" target="block"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="edge5" value="安全" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;html=1;" edge="1" parent="1" source="frame" target="preview"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="edge6" value="下一帧" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;html=1;exitX=0.92;exitY=0;entryX=0.92;entryY=1;" edge="1" parent="1" source="preview" target="frame"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="edge7" value="" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;html=1;" edge="1" parent="1" source="preview" target="cancel"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="edge8" value="到位" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;html=1;" edge="1" parent="1" source="preview" target="commit"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="edge9" value="" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;html=1;" edge="1" parent="1" source="commit" target="plan"><mxGeometry relative="1" as="geometry"/></mxCell>
+</root></mxGraphModel></diagram></mxfile>

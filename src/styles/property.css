@@ -53,3 +53,9 @@
 #motorInfo:empty,#motorStatus button[hidden]{display:none}
 #property #motorInfo{margin:0 0 8px;padding:0}
 #property #motorStatus button{white-space:nowrap;padding:6px 10px}
+#property #poseMemory{display:grid;grid-template-columns:1fr auto 1fr auto;gap:4px;margin:5px 0 9px}
+#property #poseMemory button{min-width:0;padding:6px 3px;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+#property #poseMemory button:nth-child(even){background:transparent;color:#99e4d1}
+#property #poseMemory[hidden],#property #motorGap[hidden]{display:none}
+#property #motorGap{padding:7px 9px;margin:0 0 7px;border-left:3px solid #66d6bc;background:#143632;color:#d1fff5;font-variant-numeric:tabular-nums;line-height:1.5}
+#property #motorGap.blocked{border-color:#ff936e;color:#ffdfd0;background:#482d29}

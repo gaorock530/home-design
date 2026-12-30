@@ -81,8 +81,45 @@ function writeMotor(ranges,o,geo){
   packed.addUpdateRange(begin*packed.stride,(end+1-begin)*packed.stride)
   packed.needsUpdate=true
  }else{
+  pos.addUpdateRange(3*begin,3*(end+1-begin))
   pos.needsUpdate=true
-  if(rig)dir.needsUpdate=true
+  if(rig){
+   dir.addUpdateRange(3*begin,3*(end+1-begin))
+   dir.needsUpdate=true
+  }
  }
+ return true
+}
+
+// Store original Z once per uploaded vertex. Successive slider moves and
+// cancellation always use the same reference, including nested mount links.
+function motorHost(owner,accessory){
+ let p=accessories.get(accessory)?.value
+ if(!p?.mount)p=owner
+ for(let n=0;n<items.length&&p?.mount?.kind==='table';n++){
+  p=items[p.mount.host]
+  if(products.get(p?.type)?.rise)return p
+ }
+}
+function loadRange(map,host,first,end){
+ if(!host||first===end)return
+ if(!map.has(host))map.set(host,[])
+ const spans=map.get(host),last=spans.at(-1)
+ if(last?.end===first)last.end=end
+ else spans.push({first,end})
+}
+function moveLoads(map,owner,draft,geo){
+ const spans=map.get(owner)
+ if(!spans||!geo)return false
+ const dz=dimensions(draft)[2]-dimensions(owner)[2],pos=geo.attributes.position
+ for(const span of spans){
+  const {first,end}=span
+  span.z??=Float32Array.from({length:end-first},(_,i)=>pos.getZ(first+i))
+  for(let i=first;i<end;i++)pos.setZ(i,span.z[i-first]+dz)
+  const data=pos.data
+  if(data)data.addUpdateRange(first*data.stride,(end-first)*data.stride)
+  else pos.addUpdateRange(first*3,(end-first)*3)
+ }
+ pos.needsUpdate=true
  return true
 }

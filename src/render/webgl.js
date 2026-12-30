@@ -107,7 +107,7 @@ const shadowSize=2048
 const shadowTarget=new T.WebGLRenderTarget(shadowSize,shadowSize,{depthTexture:new T.DepthTexture(shadowSize,shadowSize,T.UnsignedIntType)})
 const shadowCam=new T.OrthographicCamera(-9150,9150,9150,-9150,500,21000)
 const shadowCenter=new T.Vector3(7023,5210,1400)
-let shadowKey
+let shadowKey,lastMotorShadow=-Infinity
 function updateShadow(){
  if(sun.z<=0)return
  const key=sun.key+'/'+role
@@ -284,13 +284,15 @@ const motion=new T.RawShaderMaterial({uniforms:U,vertexShader:material.vertexSha
  fragmentShader:material.fragmentShader,defines:{MOVING:1},
  depthWrite:false,depthFunc:T.EqualDepth})
 const movingMaterials=[motion,windowMaterial],stillMaterials=[material,windowMaterial]
-let combined=null,retired=false
+const loads=new Map()
+let combined=null,retired=false,warmed=false
 el.style.cssText='position:absolute;inset:0;pointer-events:none;filter:none'
 cv.after(el)
 function discard(){if(retired)return;retired=true;el.remove();if(combined)combined.geometry.dispose();lightTex.dispose();diffuseTex.dispose();liveAtlas.dispose();shadowTarget.dispose();caster.dispose();windowMaterial.dispose();mirror.dispose();floorMirror.dispose();caseMirror.dispose();material.dispose();motion.dispose();depthOnly.dispose();renderer.dispose()}
 el.addEventListener('webglcontextlost',()=>{gpu=null;el.remove();$('engine').textContent='兼容渲染';invalidate()})
 renderer.debug.onShaderError=()=>{throw Error('Three shader compilation failed')}
 return {canvas:el,bind:bindTextures,upload(){
+loads.clear()
 reflective=items.filter(o=>o.type===piano||o.type===vanity)
 U.grainMap.value=sofaAsset?.grain||null;U.clothMap.value=sofaAsset?.twill||null
 const stride=13,indices=new Uint32Array(mesh.reduce((n,f)=>n+f[0].length-2,0)*3)
@@ -299,6 +301,7 @@ const buf=new Float32Array(indices.length*stride),shared=new Map()
 mesh.sort((a,b)=>(a[6]===5)-(b[6]===5))
 let offset=0,cursor=0,glassStart=indices.length
 for(let [V,c,x,y,z,kind,m,owner,accessory] of mesh){
+const firstSlot=offset/stride
 // A prop must not receive its own tabletop shadow on its upper face.
 if(kind===0&&(accessory||owner?.lift))kind=-1
 if(m===5&&cursor<glassStart)glassStart=cursor
@@ -332,6 +335,7 @@ for(let i=1;i<V.length-1;i++)for(let k=0;k<3;k++){
  if(pt.uv)buf.set(pt.uv,offset+11)
  offset+=stride
 }
+if(owner?.mount||accessory)loadRange(loads,motorHost(owner,accessory),firstSlot,offset/stride)
 }
 const geo=new T.BufferGeometry(),packed=new T.InterleavedBuffer(buf.subarray(0,offset),stride)
 geo.setIndex(new T.BufferAttribute(indices,1))
@@ -342,9 +346,12 @@ if(combined){world.remove(combined);combined.geometry.dispose()}
 shadowKey=null
 combined=new T.Mesh(geo,material);combined.frustumCulled=false;world.add(combined)
 this.light()
-},pose(owner,draft){
+},pose(owner,draft,running){
  if(!writeMotor(walkMotors.get(owner),draft,combined?.geometry))return false
- shadowKey=null;invalidate()
+ moveLoads(loads,owner,draft,combined.geometry)
+ const now=performance.now()
+ if(!running||now-lastMotorShadow>=45){shadowKey=null;lastMotorShadow=now}
+ invalidate()
  return true
 },recolor(changed){
  const {col,info}=combined.geometry.attributes,packed=col.data
@@ -401,5 +408,15 @@ if(moving){
  renderer.autoClear=false;combined.material=movingMaterials
 }else combined.material=stillMaterials
 renderer.render(world,cam);renderer.autoClear=true
+// Compile the movement and depth programs while the first static view is idle.
+if(!warmed&&renderer.compileAsync){
+ warmed=true
+ if(!moving){
+  const saved=combined.material
+  combined.material=[motion,depthOnly]
+  renderer.compileAsync(world,cam).catch(()=>{ /* normal render retries on demand */ })
+  combined.material=saved
+ }
+}
 },discard}
 }

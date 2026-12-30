@@ -4153,13 +4153,18 @@ test('P22.8 · 升降桌双向穿越薄搁板均被拦截，停止保留当前�
  const h=await p.evaluate(()=>{
   const e=document.getElementById('deskHeight')
   e.value=1210;e.dispatchEvent(new Event('input',{bubbles:true}))
-  return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
-   const v=motionSnapshot().height
-   document.getElementById('stopMotor').click()
-   resolve(v)
-  })))
+  // The first two frames may still round to 750 mm, which the plan omits.
+  return new Promise(resolve=>{
+   function stopAfterTravel(){
+    const {height,running}=motionSnapshot()
+    if(running&&height<751)return requestAnimationFrame(stopAfterTravel)
+    document.getElementById('stopMotor').click()
+    resolve(height)
+   }
+   requestAnimationFrame(stopAfterTravel)
+  })
  })
- assert.ok(h>750&&h<1210,h)
+ assert.ok(h>=751&&h<1210,h)
  assert.equal(+(await p.inputValue('#sizeZ')),Math.round(h))
  assert.equal(await stored(p),null)
  await p.click('#propApply')
@@ -4214,4 +4219,163 @@ test('P22.8 · 转向后单侧连续伸缩不移动底座，收拢后回到原�
   assert.ok(Math.abs(o.size[1]-1030-5.3*leg-1.85*back)<.001)
   assert.deepEqual(o.recline,leg?[0,leg,back,0]:undefined)
  }
+})
+
+const memoryFixture=motorFixture+`
+window.gapNow=()=>motorMark
+window.shelf=()=>M.B.push(['家具/搁板',8300,3520,897,9100,3560,899,10])
+window.bookOnDesk=()=>{
+ const book={type:'书籍',x:8750,y:3800,z:0,angle:0,power:100}
+ const issue=fitOrnament(book,null,'table').issue
+ dress.added.push(book)
+ palette(theme);inspect(items[0])
+ return {issue,book}
+}
+window.overBook=()=>{
+ const loads=motionScene(items[0]).loads
+ const top=Math.max(...loads.map(b=>b[6]))
+ M.B.push(['家具/灯架',8720,3780,top+100,8780,3820,top+102,10])
+ return top
+}
+window.spinGap=r=>{
+ const o={...items[0],r}
+ const obstacle=partBox(o,['家具/挡板',-830,-905,0,-470,-635,350,10])
+ const measure=sofaClearances(o,o,{obs:[obstacle]},[1,0,0,0])
+ const mark=measure(motionPose(o,o,[10,0,0,0]))
+ const scene={obs:[obstacle],loads:[]}
+ motionIssue(o,o,motionPose(o,o,[30,0,0,0]),scene)
+ return {gap:mark?.gap,hit:scene.hit}
+}
+`
+async function memoryPage(t){
+ const p=await open(t,memoryFixture,'')
+ await p.emulateMedia({reducedMotion:'reduce'})
+ return p
+}
+test('P22.9 · 沙发双记忆位独立保存、重载、切换及撤销',async t=>{
+ const p=await memoryPage(t)
+ await p.evaluate(()=>stage())
+ const slots=p.locator('#poseMemory button')
+ assert.equal(await slots.first().isDisabled(),true)
+ await slots.nth(1).click()
+ for(const [id,v] of [['legL',65],['legR',10],['backL',41],['backR',55]])await motorInput(p,id,v)
+ await slots.nth(3).click()
+ const first=await stored(p)
+ assert.deepEqual(first.items[0].memories,[[0,0,0,0],[65,10,41,55]])
+ assert.equal(first.items[0].recline,undefined)
+ await p.click('#propClose')
+ await p.reload()
+ await p.evaluate(()=>inspectSofa())
+ await slots.nth(2).click()
+ const opened=await stored(p)
+ assert.deepEqual(opened.items[0].recline,[65,10,41,55],await p.innerText('#motorInfo'))
+ await p.evaluate(()=>inspectSofa())
+ await slots.first().click()
+ assert.equal((await stored(p)).items[0].size[1],1030)
+ await p.click('#workUndo')
+ assert.deepEqual(await stored(p),opened)
+ assert.ok(await p.evaluate(()=>{
+  const plan=structuredClone(snapshot())
+  return [1,[],[null,3],[[0,101,0,0],null],[[0,0,0],null]].every(v=>{
+   plan.items[0].memories=v
+   return !validPlan(plan)
+  })
+ }))
+})
+test('P22.9 · 旋转后净距仍按座架计算，记忆目标遇阻标点且不提交',async t=>{
+ const p=await memoryPage(t)
+ await p.evaluate(()=>stage('sofa',true))
+ for(const r of [0,.5,1,2,3]){
+  const state=await p.evaluate(r=>spinGap(r),r)
+  assert.ok(Math.abs(state.gap-67)<.001,JSON.stringify(state))
+  assert.ok(state.hit.blocked&&state.hit.to.every(Number.isFinite))
+ }
+ await motorInput(p,'legL',10)
+ assert.match(await p.innerText('#motorGap'),/净距 67 mm.*左脚托.*茶几/)
+ await motorInput(p,'legL',100)
+ await p.locator('#poseMemory button').nth(1).click()
+ const saved=await stored(p)
+ await motorInput(p,'legL',0)
+ await p.locator('#poseMemory button').first().click()
+ assert.match(await p.innerText('#motorGap'),/碰撞 0 mm.*茶几.*XYZ/)
+ assert.deepEqual(await stored(p),saved)
+ assert.ok(Math.abs((await p.evaluate(()=>gapNow().to))[1]-3165)<.1)
+ if(process.env.POSE_CAPTURE)await p.screenshot({path:process.env.POSE_CAPTURE})
+ await p.click('#propClose')
+ await p.waitForFunction(()=>!gapNow())
+})
+test('P22.9 · 桌高记忆带动书籍，撤销及重载保持挂接',async t=>{
+ const p=await memoryPage(t)
+ await p.evaluate(()=>stage('ChillDesk'))
+ const {issue,book}=await p.evaluate(()=>bookOnDesk())
+ assert.ok(!issue,issue)
+ assert.equal(book.mount.host,0)
+ await motorInput(p,'deskHeight',990)
+ await p.locator('#poseMemory button').nth(1).click()
+ const saved=await stored(p)
+ assert.equal(saved.items[0].size[2],750)
+ await p.reload()
+ await p.evaluate(()=>inspectSofa())
+ await p.locator('#poseMemory button').first().click()
+ const lifted=await stored(p)
+ assert.equal(lifted.items[0].size[2],990,await p.innerText('#motorInfo'))
+ assert.equal(lifted.dress.added[0].z,book.z+240)
+ assert.deepEqual(lifted.dress.added[0].mount,book.mount)
+ await p.click('#workUndo')
+ assert.deepEqual(await stored(p),saved)
+ await p.reload()
+ assert.deepEqual(await current(p),saved)
+})
+test('P22.9 · 桌板对薄搁板的净距与碰撞点，独立草稿不被自动覆盖',async t=>{
+ const p=await memoryPage(t)
+ await p.evaluate(()=>{stage('ChillDesk');shelf()})
+ await motorInput(p,'deskHeight',811)
+ assert.match(await p.innerText('#motorGap'),/净距 86 mm.*搁板/)
+ await p.locator('#poseMemory button').nth(1).click()
+ await motorInput(p,'deskHeight',1150)
+ const hit=await p.evaluate(()=>gapNow())
+ assert.ok(hit.blocked&&hit.to[2]>=897&&hit.to[2]<=899)
+ const saved=await stored(p)
+ await motorInput(p,'sizeX',1420)
+ await p.locator('#poseMemory button').first().click()
+ assert.deepEqual(await stored(p),saved)
+ assert.match(await p.innerText('#motorInfo'),/其他修改/)
+})
+
+test('P22.9 · 书籍先接触障碍，桌板仍有余量也不能穿越',async t=>{
+ const p=await memoryPage(t)
+ await p.evaluate(()=>{stage('ChillDesk');bookOnDesk()})
+ const top=await p.evaluate(()=>overBook())
+ assert.ok(top>750)
+ await motorInput(p,'deskHeight',810)
+ assert.match(await p.innerText('#motorGap'),/净距 40 mm.*桌上物品.*灯架/)
+ await motorInput(p,'deskHeight',859)
+ assert.match(await p.innerText('#motorInfo'),/停止.*灯架/)
+ assert.ok(Math.abs(await p.evaluate(()=>gapNow().to[2])-top-100)<.1)
+ await p.click('#propApply')
+ assert.equal(await stored(p),null)
+})
+test('P22.9 · 升降桌快速切换记忆再关闭，取消未完成行程',async t=>{
+ const p=await memoryPage(t)
+ await p.evaluate(()=>stage('Wing'))
+ const slots=p.locator('#poseMemory button')
+ for(const [i,v] of [[1,1220],[3,680]]){
+  await motorInput(p,'deskHeight',v)
+  await slots.nth(i).click()
+ }
+ const saved=await stored(p)
+ assert.deepEqual(saved.items[0].memories,[1220,680])
+ await motorInput(p,'deskHeight',800)
+ await p.emulateMedia({reducedMotion:'no-preference'})
+ const moving=await p.evaluate(()=>{
+  const controls=document.querySelectorAll('#poseMemory button')
+  controls[0].click()
+  controls[2].click()
+  const moving=motionSnapshot().running
+  document.getElementById('propClose').click()
+  return moving
+ })
+ assert.ok(moving)
+ await p.waitForFunction(()=>!motionSnapshot().running)
+ assert.deepEqual(await stored(p),saved)
 })

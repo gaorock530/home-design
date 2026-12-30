@@ -12,7 +12,11 @@ function axon(pen,w,h,s,d,ca,sa,cp,sp){
  try{
   if(!plateFailed&&!plate){
    const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{antialias:true,alpha:true})
-   if(gl&&window.THREE)plate=createPlate(canvas,gl)
+   if(gl&&window.THREE){
+    // Start fetching the active plan before allocating the shadow map and renderer.
+    plateAssets(detailedPlan(snapshot()))
+    plate=createPlate(canvas,gl)
+   }
    else plateFailed=true
   }
   if(plate&&!plate.gl.isContextLost())return plate.paint(pen,w,h,s,d,ca,sa,cp,sp)
@@ -26,14 +30,14 @@ function axon(pen,w,h,s,d,ca,sa,cp,sp){
 function createPlate(canvas,gl){
  const T=THREE,renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true})
  const world=new T.Scene(),camera=new T.OrthographicCamera(),ray=new T.Raycaster()
- const sky=new T.HemisphereLight(0xfff7ed,0xd2bcae,1.85),key=new T.DirectionalLight(0xffedce,2)
+ const sky=new T.HemisphereLight(0xfff9f4,0xdfbea2,1.85),key=new T.DirectionalLight(0xffedce,2)
  sky.position.set(0,0,1)
  key.target.position.set(6900,5150,0)
  key.castShadow=true
  key.shadow.mapSize.set(2048,2048)
  Object.assign(key.shadow.camera,{left:-9200,right:9200,top:9200,bottom:-9200,near:100,far:44000})
  key.shadow.camera.updateProjectionMatrix()
- key.shadow.bias=-.00016;key.shadow.normalBias=10
+ key.shadow.bias=-.00016;key.shadow.normalBias=7
  renderer.debug.onShaderError=()=>{throw Error("轴测着色失败")}
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.shadowMap.autoUpdate=false
@@ -81,7 +85,7 @@ function createPlate(canvas,gl){
    vec3 light=roomField.rgb*2.;
    float nearFloor=1.-smoothstep(20.,470.,xyz.z);
    outgoingLight+=(gloss-1.)*reflectedLight.directSpecular;
-   outgoingLight*=light*light*mix(1.,roomField.a,nearFloor);
+   outgoingLight*=light*light*mix(1.,roomField.a,nearFloor*(.8+.2*abs(axis.z)));
    if(style.w<0.)outgoingLight+=diffuseColor.rgb*power;
    #include <opaque_fragment>
   `)
@@ -98,7 +102,8 @@ function createPlate(canvas,gl){
   const request=[...packs,sofa,...patterns].join('/')
   if(request!==loading){
    loading=request
-   plateAssets(plan).then(()=>{
+   const missing=packs.some(k=>!bundles[k].asset)||sofa&&!sofaAsset||patterns.some(id=>!textureCache.get(id)?.images[0])
+   if(missing)plateAssets(plan).then(()=>{
     if(request!==loading)return
     assets++;if(!active&&mode!==1)draw()
    })
@@ -108,9 +113,9 @@ function createPlate(canvas,gl){
     patterns.some(id=>!textureCache.get(id)?.images[0])?'部分纹理使用底色':''
   return furnitureModels(plan)
  }
- const motors=new Map()
+ const motors=new Map(),loads=new Map()
  function rebuild(){
-  motors.clear()
+  motors.clear();loads.clear()
   const models=prepare(),palette=M.P.map(rgb)
   clips.length=0;cutAngle=null
   const xyz=[],norm=[],style=[],tints=[],indices=[],ranges=[]
@@ -126,11 +131,12 @@ function createPlate(canvas,gl){
    brush.closePath();brush.fill()
   }
   function batch(id,side,m,color,points,index,pitch=0,pitchY=0){
-   const start=xyz.length/3
+   const start=xyz.length/3,b=M.B[id]
+   if(b?.owner?.mount||b?.accessory)loadRange(loads,motorHost(b.owner,b.accessory),start,start+points.length)
    const cloth=[8,11,13,32,38].includes(m),wood=[2,6,9,31].includes(m)
    const map=wood?1:cloth?3:m===0?2:m===26||m===27||m===25&&!plainTile(pitch===tileSize(25)?25:pitch)?0:-1
    const texture=uniforms.finishMap.value[map]?map:-1
-   const rough=m===16||m===46?-.5:[34,39,40,43,45,47].includes(m)?.23:cloth?.94:wood?.59:.72
+   const rough=m===16||m===46?-.5:[34,39,40,43,45,47].includes(m)?.23:m===44?.27:m===33||m===36?.44:cloth?.94:wood?.57:.72
    const tint=new T.Color().setRGB(...color.map(v=>v/255),T.SRGBColorSpace)
    for(const v of points){
     const ao=v.occlusion??1
@@ -268,9 +274,15 @@ function createPlate(canvas,gl){
   pen.drawImage(canvas,0,0)
   return pick
  }
- return {gl,paint,pose(owner,draft){
+ let lastMotorShadow=-Infinity
+ return {gl,paint,pose(owner,draft,running){
   if(!writeMotor(motors.get(owner),draft,solid?.geometry))return false
-  renderer.shadowMap.needsUpdate=true;draw()
+  moveLoads(loads,owner,draft,solid.geometry)
+  const now=performance.now()
+  if(!running||now-lastMotorShadow>=45){
+   renderer.shadowMap.needsUpdate=true;lastMotorShadow=now
+  }
+  draw()
   return true
  }}
 }

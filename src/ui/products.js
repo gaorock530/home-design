@@ -18,7 +18,7 @@ function seriesOptions(type,field){
  }))
  field.hidden=!sizes.length
 }
-function updateSample(){
+function updateSample(recall=false){
  if(!products.has(picked?.type))return
  const size=Array.from('XYZ',k=>+$('size'+k).value)
  if(!validSize(size))return
@@ -49,10 +49,11 @@ function updateSample(){
   field.options[0].text=solo?size[0]+' mm · '+(footrests(o)===1?'左':'右')+'脚托 '+Math.max(...sofaPose(o).slice(0,2))+'%':'自定规格'
   field.value=i<0||solo?'':String(i)
  }
- motorPreview(o)
+ motorPreview(o,recall===true)
 }
 function productControls(o){
  cancelMotor()
+ memoryControls(o)
  pendingPose=o?.recline?.slice()
  const product=products.get(o?.type)
  if(!product){productPreview(selectedView,null);$('productTools').hidden=true;return}

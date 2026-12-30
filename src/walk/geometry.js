@@ -1,5 +1,6 @@
 const walkMotors=new Map()
 function build(){
+if(furnitureFrame){cancelAnimationFrame(furnitureFrame);furnitureFrame=0}
 walkMotors.clear()
 if(jump.dataset.key!==zoneStamp){
  jump.dataset.key=zoneStamp

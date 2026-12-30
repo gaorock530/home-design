@@ -99,6 +99,15 @@ def desk(kind, w, d):
     box('Glass', (w/2-228, 5-d/2, 709), (52, 3, 23), 1)
     for i in range(4):
         box('Keys', (w/2-245+i*24, 3-d/2, 709), (13, 2, 4), .7)
+    # Controller bezel, cord strain relief and fasteners on the upper shoes.
+    for side in (-1, 1):
+        bx = side*(w/2-(180 if wood else 120 if wing else 100))
+        for by in (-253, 253):
+            post('Trim', (bx, by, 681), (bx, by, 693), 13, 13)
+            post('Black', (bx, by, 680), (bx, by, 683), 6, 6)
+        tube('Black', [(bx, -143, 675), (bx-side*24, -162, 666),
+                       (bx-side*64, -91, 674), (bx-side*90, -32, 691)], 4)
+    box('Trim', (w/2-200, 7-d/2, 695), (116, 4, 3), 1)
     # Recessed motor housings with end caps, mounting bolts and thrust collars.
     for sign in (-1, 1):
         x = sign*(w/2-(180 if wood else 120 if wing else 100))
@@ -244,6 +253,10 @@ for x in (-248, 248):
     box('Steel', (x, -280, 80), (53, 8, 6), 2)
     for i in (-14, 0, 14):
         box('Black', (x+i, -264, 54), (8, 3, 36), 1)
+box('Black', (0, -292, 687), (570, 3, 4), .6)
+box('Steel', (0, -292, 95), (568, 2, 3), .5)
+for s in (-1, 1):
+    box('Trim', (s*291, -292, 362), (3, 2, 502), .5)
 complete((598, 585, 775))
 
 m.prefix = 'Oven'
@@ -268,6 +281,14 @@ for j in range(12):
 for z in (136, 188, 240):
     box('Trim', (-175, -254, z), (65, 4, 3), 1)
 box('Trim', (0, -257, 126), (414, 8, 16), 3)
+# Folded front edge of the baking tray, wire shelf and runners.
+box('Steel', (0, -262, 133), (411, 4, 3), .8)
+for s in (-1, 1):
+    box('Steel', (s*206, -255, 166), (3, 3, 134), .7)
+    box('Black', (s*223, -255, 182), (6, 8, 193), 1)
+for x in range(-195, 196, 26):
+    box('Trim', (x, -257, 107), (2, 4, 11), .5)
+box('Steel', (0, -258, 102), (410, 3, 2), .5)
 for s in (-1, 1):
     box('Trim', (222*s, -260, 324), (25, 35, 19), 4)
 box('Steel', (0, -275, 324), (494, 18, 18), 5)
@@ -428,12 +449,18 @@ def sofa(count, wide, extended):
             box('Steel', (x+s*171, b-184, 419), (4, 11, 10), 1)
     for j in range(count):
         x = (j-(count-1)/2)*seat
+        # A recessed plinth and a leather bead along the seat front.
+        box('Black', (x, 56, 80), (seat-32, 744, 42), 7)
+        tube('Nappa', [(x+u*seat, -498+68*u*u, 384-55*u*u)
+                       for u in (-.43, -.31, 0, .31, .43)], 2.4)
         box('Pad', (x, 50, 182), (seat-4, 831, 255), 36)
         pillow((x, -164, 362), (seat, 196, 686), -pi/2, True)
         back = len(m.parts)
         box('Nappa', (x, 361, 474), (seat-6, 246, 812), 78, -.085)
         pillow((x, 211, 587), (seat, 303, 405), -.34, True)
         pillow((x, 316, 851), (seat-3, 320, 238), -.17)
+        for side in (-1, 1):
+            post('Trim', (x+seat*side*.32, 306, 691), (x+seat*side*.32, 295, 785), 10, 10)
         # Welt follows the moving headrest. The centre seats stay upright.
         tube('Nappa', [(x+u*seat, 194-31*cos(pi*u), 762+22*u*u)
                        for u in (-.45, -.36, -.21, 0, .21, .36, .45)], 3)
@@ -447,6 +474,10 @@ def sofa(count, wide, extended):
                 post('Black', (x+s*seat*.39, -327, 258), (x+s*seat*.39, -743, 173), 14, 14)
                 post('Steel', (x+s*seat*.38, -491, 169), (x+s*seat*.38, -663, 240), 10, 10)
                 post('Trim', (x+s*seat*.39-17, -521, 191), (x+s*seat*.39+17, -521, 191), 20, 20)
+                vx = x+s*seat*.39
+                for vy, vz in ((-337, 123), (-733, 181)):
+                    post('Steel', (vx-19, vy, vz), (vx+19, vy, vz), 13, 13)
+                    post('Black', (vx-21, vy, vz), (vx+21, vy, vz), 7, 7)
                 post('Steel', (x+s*seat*.39, -402, 149), (x+s*seat*.39, -601, 207), 12, 12)
                 post('Black', (x+s*seat*.39, -388, 145), (x+s*seat*.39, -501, 178), 20, 20)
             pillow((x, -763, 321), (seat-9, 156, 538), -1.27, True)

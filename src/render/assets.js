@@ -64,7 +64,8 @@ async function decodeFurniture(buffer,pack=null){
   const material=doc.materials[p.material],tag=tags[material.name],a=p.attributes
   const contact=array(a.COLOR_0,4),pos=array(a.POSITION,3),norm=array(a.NORMAL,3),index=array(p.indices,1)
   const uv=a.TEXCOORD_0==null?null:array(a.TEXCOORD_0,2)
-  if(!tag||index.length%3||norm.length!==pos.length||index.some(i=>3*i>=pos.length)||
+  for(let i=0;i<index.length;i++)if(3*index[i]>=pos.length)throw Error('primitive')
+  if(!tag||index.length%3||norm.length!==pos.length||
     ((tag===36||tag===38)&&uv?.length!==pos.length*2/3))throw Error('primitive')
   const color=(material.pbrMetallicRoughness.baseColorFactor||[1,1,1]).slice(0,3).map(v=>255*v**(1/2.2))
   const rest=name.endsWith('-Left')?1:name.endsWith('-Right')?2:0
@@ -73,7 +74,8 @@ async function decodeFurniture(buffer,pack=null){
  })
  if(pack){
   const types=Object.values(pack)
-  const groups=new Map(types.map(type=>[type,parts.filter(p=>p.type===type)]))
+  const groups=new Map(types.map(type=>[type,[]]))
+  for(const part of parts)groups.get(part.type)?.push(part)
   if(types.some(type=>!groups.get(type).length))throw Error('Incomplete furniture pack')
   return groups
  }
@@ -94,6 +96,15 @@ function sofaStatus(){
   (gpu?'精细模型已就绪':'精细网格 · 兼容材质'):sofaFailed?'模型不可用，已回退轻量版。请检查本机站点和 GLB 文件。':'正在加载精细模型…'
  if(active&&visible&&fineSofa&&sofaFailed)$('engine').textContent='沙发加载失败 · 已回退轻量版'
 }
+// Several packs can finish in the same frame on local storage.
+let furnitureFrame
+function refreshFurniture(){
+ if(furnitureFrame)return
+ furnitureFrame=requestAnimationFrame(()=>{
+  furnitureFrame=0
+  if(active)build()
+ })
+}
 function loadSofa(){
  if(!sofaRequest){
   sofaFailed=false;sofaStatus()
@@ -102,7 +113,7 @@ function loadSofa(){
    return r.arrayBuffer()
   }).then(decodeFurniture).then(asset=>{
    sofaAsset=asset
-   if(active&&fineSofa)build()
+   if(active&&fineSofa)refreshFurniture()
   },()=>{sofaFailed=true}).finally(sofaStatus)
  }
  return sofaRequest
@@ -127,7 +138,7 @@ function loadBundle(key){
    return r.arrayBuffer()
   }).then(buffer=>decodeFurniture(buffer,pack.names)).then(asset=>{
    pack.asset=asset
-   if(active&&requiredBundles(snapshot()).includes(key))build()
+   if(active&&requiredBundles(snapshot()).includes(key))refreshFurniture()
   },()=>{pack.failed=true}).finally(setStatus)
  }
  return pack.request

@@ -706,7 +706,7 @@ function validLinks(plan){
  return true
 }
 function validItems(list){
- return Array.isArray(list)&&list.length<=200&&list.every(o=>o&&kit.has(o.type)&&validRecline(o)&&(o.rests===undefined||o.type===g513&&integer(o.rests,0,3))&&(o.strip===undefined||hasStrip(o)&&integer(o.strip,0,100))&&validMount(o.mount)&&
+ return Array.isArray(list)&&list.length<=200&&list.every(o=>o&&kit.has(o.type)&&validRecline(o)&&validMemories(o)&&(o.rests===undefined||o.type===g513&&integer(o.rests,0,3))&&(o.strip===undefined||hasStrip(o)&&integer(o.strip,0,100))&&validMount(o.mount)&&
   Number.isFinite(o.x)&&Number.isFinite(o.y)&&getRoom(o.x,o.y)>=0&&
   (o.lift===undefined||Number.isFinite(o.lift)&&o.lift>=0&&o.lift<=1550)&&(o.decor===undefined||validOverrides(o.decor))&&(o.size===undefined||validSize(o.size))&&Number.isFinite(o.r)&&o.r>=0&&o.r<4&&integer(o.mat,0,5)&&(o.tint==null||colorCode(o.tint)))
 }
@@ -727,7 +727,7 @@ function restorePlan(p,keepView=false){
  fineSofa=!!p.fineSofa;fineSet=!!p.fineSet;fineRoom=!!p.fineRoom
  measurements=readMeasures(p.measurements);syncMeasures()
  surfaces={...p.surfaces};swings=p.swings||{};clearance=p.clearance??800;probe=p.probe??null
- pref=p.materials;items=p.items.map(({type,x,y,r,mat,tint,size,decor,lift,mount,group,inside,strip,rests,recline})=>({type,x,y,r,mat,tint:tint??null,...(rests==null?{}:{rests}),...(recline?{recline:recline.slice()}:{}),...(strip==null?{}:{strip}),...(group?{group}:{}),...(inside?{inside:[...inside]}:{}),...(mount?{mount:{...mount}}:{}),...(lift?{lift}:{}),...(decor?{decor:structuredClone(decor)}:{}),...(size?{size}:{})}))
+ pref=p.materials;items=p.items.map(({type,x,y,r,mat,tint,size,decor,lift,mount,group,inside,strip,rests,recline,memories})=>({type,x,y,r,mat,tint:tint??null,...(rests==null?{}:{rests}),...(recline?{recline:recline.slice()}:{}),...(memories?{memories:structuredClone(memories)}:{}),...(strip==null?{}:{strip}),...(group?{group}:{}),...(inside?{inside:[...inside]}:{}),...(mount?{mount:{...mount}}:{}),...(lift?{lift}:{}),...(decor?{decor:structuredClone(decor)}:{}),...(size?{size}:{})}))
  people.forEach((q,i)=>{[q[2],q[3]]=p.people[i]})
  for(let id of toggles)$(id).checked=p.visible[id]
  $('stylepick').selectedIndex=p.theme;$('scene').selectedIndex=p.scene;$('power').value=p.power
@@ -1089,6 +1089,15 @@ function pieceParts(o,k){
   if(p[i+2])parts.push(['家具/'+g513,x,y(515),350,x+span,y(515+backTravel(p[i+2])),970,10])
  }
  return parts
+}
+
+// Two optional slots on each instance. Store only the actuator coordinates.
+function validMemories(o){
+ const slots=o.memories
+ if(slots===undefined)return true
+ const range=products.get(o.type)?.rise
+ return (o.type===g513||!!range)&&Array.isArray(slots)&&slots.length===2&&slots.every(v=>
+  v===null||(range?integer(v,...range):Array.isArray(v)&&v.length===4&&v.every(x=>integer(x,0,100))))
 }
 
 ;
@@ -2227,14 +2236,18 @@ const illuminated=+$('power').value>0,plan=studio&&mode===1
 let fast=!!(drag||move||zooming||sliding),d=Math.min(1.65,devicePixelRatio,Math.sqrt((fast?240000:2310000)/(w*h)))
 let nw=Math.round(w*d),nh=Math.round(h*d)
 if(nw!==W||nh!==H){W=c.width=nw;H=c.height=nh}
-let cache=overviewBuffers[+fast]
-if(!cache||cache.w!==W||cache.h!==H)cache=overviewBuffers[+fast]={w:W,h:H,im:ctx.createImageData(W,H),z:new Float32Array(W*H),hit:new Int32Array(W*H),side:new Uint8Array(W*H)}
-let im=cache.im,pix=im.data,Z=cache.z;pix.fill(0);Z.fill(-1e6);ids=cache.hit;ids.fill(-1);hitSides=cache.side;ctx.clearRect(0,0,W,H)
+ctx.clearRect(0,0,W,H)
 let ca=Math.cos(a),sa=Math.sin(a),sp=Math.sin(p),cp=Math.cos(p),s=zoom*Math.min(W/(mode==1?15500:18600),H/(mode==1?12800:15700))
 function proj(x,y,z){x-=6900;y-=5150;z-=600;let r=x*sa+y*ca;return [W/2+dx*d+s*(x*ca-y*sa),H/2+dy*d-s*(r*sp+z*cp),z*sp-r*cp]}
 axonPick=studio&&mode!==1?studio.axon(ctx,W,H,s,d,ca,sa,cp,sp):null
 if(plan)linePlan(proj,d,s)
 const overlay=plan||axonPick
+// Plan and GPU picking need no CPU raster buffers unless people are shown.
+let cache=overviewBuffers[+fast],im,pix,Z
+if(!overlay||$('persons').checked){
+ if(!cache||cache.w!==W||cache.h!==H)cache=overviewBuffers[+fast]={w:W,h:H,im:ctx.createImageData(W,H),z:new Float32Array(W*H),hit:new Int32Array(W*H),side:new Uint8Array(W*H)}
+ im=cache.im;pix=im.data;Z=cache.z;pix.fill(0);Z.fill(-1e6);ids=cache.hit;ids.fill(-1);hitSides=cache.side
+}else{ids=[];hitSides={}}
 function face(A,B,C,rgb,shade,id,mat,side=0,triangle=false){
 let tile=(mat===25||mat===26)&&shade===1?tileSize(mat):0,pitchY=tile?tileSize(mat,'Y'):0
 if(side||tile){
@@ -2350,6 +2363,7 @@ let [i,j]=proj(x,y,600),r=ctx.measureText(name).width/2+6*d
 ctx.fillStyle='#fffefaec';ctx.beginPath();ctx.roundRect(i-r,j-font*.8,r*2,font*1.6,5*d);ctx.fill();ctx.fillStyle='#30463e';ctx.fillText(name,i,j)}
 if(!fast)sizeLabels(ctx,proj,W,H,d,-1,reserved)
 else directEdit?.clear()
+studio?.drawMotorGap(ctx,proj,d)
 ;['iso','plan','full'].forEach((id,i)=>$(id).classList.toggle('on',mode===i))
 if(!studio){
  $('full').textContent=mode===2?'返回原视图':'完整墙高'
@@ -2560,7 +2574,8 @@ async function decodeFurniture(buffer,pack=null){
   const material=doc.materials[p.material],tag=tags[material.name],a=p.attributes
   const contact=array(a.COLOR_0,4),pos=array(a.POSITION,3),norm=array(a.NORMAL,3),index=array(p.indices,1)
   const uv=a.TEXCOORD_0==null?null:array(a.TEXCOORD_0,2)
-  if(!tag||index.length%3||norm.length!==pos.length||index.some(i=>3*i>=pos.length)||
+  for(let i=0;i<index.length;i++)if(3*index[i]>=pos.length)throw Error('primitive')
+  if(!tag||index.length%3||norm.length!==pos.length||
     ((tag===36||tag===38)&&uv?.length!==pos.length*2/3))throw Error('primitive')
   const color=(material.pbrMetallicRoughness.baseColorFactor||[1,1,1]).slice(0,3).map(v=>255*v**(1/2.2))
   const rest=name.endsWith('-Left')?1:name.endsWith('-Right')?2:0
@@ -2569,7 +2584,8 @@ async function decodeFurniture(buffer,pack=null){
  })
  if(pack){
   const types=Object.values(pack)
-  const groups=new Map(types.map(type=>[type,parts.filter(p=>p.type===type)]))
+  const groups=new Map(types.map(type=>[type,[]]))
+  for(const part of parts)groups.get(part.type)?.push(part)
   if(types.some(type=>!groups.get(type).length))throw Error('Incomplete furniture pack')
   return groups
  }
@@ -2590,6 +2606,15 @@ function sofaStatus(){
   (gpu?'精细模型已就绪':'精细网格 · 兼容材质'):sofaFailed?'模型不可用，已回退轻量版。请检查本机站点和 GLB 文件。':'正在加载精细模型…'
  if(active&&visible&&fineSofa&&sofaFailed)$('engine').textContent='沙发加载失败 · 已回退轻量版'
 }
+// Several packs can finish in the same frame on local storage.
+let furnitureFrame
+function refreshFurniture(){
+ if(furnitureFrame)return
+ furnitureFrame=requestAnimationFrame(()=>{
+  furnitureFrame=0
+  if(active)build()
+ })
+}
 function loadSofa(){
  if(!sofaRequest){
   sofaFailed=false;sofaStatus()
@@ -2598,7 +2623,7 @@ function loadSofa(){
    return r.arrayBuffer()
   }).then(decodeFurniture).then(asset=>{
    sofaAsset=asset
-   if(active&&fineSofa)build()
+   if(active&&fineSofa)refreshFurniture()
   },()=>{sofaFailed=true}).finally(sofaStatus)
  }
  return sofaRequest
@@ -2623,7 +2648,7 @@ function loadBundle(key){
    return r.arrayBuffer()
   }).then(buffer=>decodeFurniture(buffer,pack.names)).then(asset=>{
    pack.asset=asset
-   if(active&&requiredBundles(snapshot()).includes(key))build()
+   if(active&&requiredBundles(snapshot()).includes(key))refreshFurniture()
   },()=>{pack.failed=true}).finally(setStatus)
  }
  return pack.request
@@ -2959,7 +2984,7 @@ const shadowSize=2048
 const shadowTarget=new T.WebGLRenderTarget(shadowSize,shadowSize,{depthTexture:new T.DepthTexture(shadowSize,shadowSize,T.UnsignedIntType)})
 const shadowCam=new T.OrthographicCamera(-9150,9150,9150,-9150,500,21000)
 const shadowCenter=new T.Vector3(7023,5210,1400)
-let shadowKey
+let shadowKey,lastMotorShadow=-Infinity
 function updateShadow(){
  if(sun.z<=0)return
  const key=sun.key+'/'+role
@@ -3136,13 +3161,15 @@ const motion=new T.RawShaderMaterial({uniforms:U,vertexShader:material.vertexSha
  fragmentShader:material.fragmentShader,defines:{MOVING:1},
  depthWrite:false,depthFunc:T.EqualDepth})
 const movingMaterials=[motion,windowMaterial],stillMaterials=[material,windowMaterial]
-let combined=null,retired=false
+const loads=new Map()
+let combined=null,retired=false,warmed=false
 el.style.cssText='position:absolute;inset:0;pointer-events:none;filter:none'
 cv.after(el)
 function discard(){if(retired)return;retired=true;el.remove();if(combined)combined.geometry.dispose();lightTex.dispose();diffuseTex.dispose();liveAtlas.dispose();shadowTarget.dispose();caster.dispose();windowMaterial.dispose();mirror.dispose();floorMirror.dispose();caseMirror.dispose();material.dispose();motion.dispose();depthOnly.dispose();renderer.dispose()}
 el.addEventListener('webglcontextlost',()=>{gpu=null;el.remove();$('engine').textContent='兼容渲染';invalidate()})
 renderer.debug.onShaderError=()=>{throw Error('Three shader compilation failed')}
 return {canvas:el,bind:bindTextures,upload(){
+loads.clear()
 reflective=items.filter(o=>o.type===piano||o.type===vanity)
 U.grainMap.value=sofaAsset?.grain||null;U.clothMap.value=sofaAsset?.twill||null
 const stride=13,indices=new Uint32Array(mesh.reduce((n,f)=>n+f[0].length-2,0)*3)
@@ -3151,6 +3178,7 @@ const buf=new Float32Array(indices.length*stride),shared=new Map()
 mesh.sort((a,b)=>(a[6]===5)-(b[6]===5))
 let offset=0,cursor=0,glassStart=indices.length
 for(let [V,c,x,y,z,kind,m,owner,accessory] of mesh){
+const firstSlot=offset/stride
 // A prop must not receive its own tabletop shadow on its upper face.
 if(kind===0&&(accessory||owner?.lift))kind=-1
 if(m===5&&cursor<glassStart)glassStart=cursor
@@ -3184,6 +3212,7 @@ for(let i=1;i<V.length-1;i++)for(let k=0;k<3;k++){
  if(pt.uv)buf.set(pt.uv,offset+11)
  offset+=stride
 }
+if(owner?.mount||accessory)loadRange(loads,motorHost(owner,accessory),firstSlot,offset/stride)
 }
 const geo=new T.BufferGeometry(),packed=new T.InterleavedBuffer(buf.subarray(0,offset),stride)
 geo.setIndex(new T.BufferAttribute(indices,1))
@@ -3194,9 +3223,12 @@ if(combined){world.remove(combined);combined.geometry.dispose()}
 shadowKey=null
 combined=new T.Mesh(geo,material);combined.frustumCulled=false;world.add(combined)
 this.light()
-},pose(owner,draft){
+},pose(owner,draft,running){
  if(!writeMotor(walkMotors.get(owner),draft,combined?.geometry))return false
- shadowKey=null;invalidate()
+ moveLoads(loads,owner,draft,combined.geometry)
+ const now=performance.now()
+ if(!running||now-lastMotorShadow>=45){shadowKey=null;lastMotorShadow=now}
+ invalidate()
  return true
 },recolor(changed){
  const {col,info}=combined.geometry.attributes,packed=col.data
@@ -3253,6 +3285,16 @@ if(moving){
  renderer.autoClear=false;combined.material=movingMaterials
 }else combined.material=stillMaterials
 renderer.render(world,cam);renderer.autoClear=true
+// Compile the movement and depth programs while the first static view is idle.
+if(!warmed&&renderer.compileAsync){
+ warmed=true
+ if(!moving){
+  const saved=combined.material
+  combined.material=[motion,depthOnly]
+  renderer.compileAsync(world,cam).catch(()=>{ /* normal render retries on demand */ })
+  combined.material=saved
+ }
+}
 },discard}
 }
 
@@ -3565,9 +3607,46 @@ function writeMotor(ranges,o,geo){
   packed.addUpdateRange(begin*packed.stride,(end+1-begin)*packed.stride)
   packed.needsUpdate=true
  }else{
+  pos.addUpdateRange(3*begin,3*(end+1-begin))
   pos.needsUpdate=true
-  if(rig)dir.needsUpdate=true
+  if(rig){
+   dir.addUpdateRange(3*begin,3*(end+1-begin))
+   dir.needsUpdate=true
+  }
  }
+ return true
+}
+
+// Store original Z once per uploaded vertex. Successive slider moves and
+// cancellation always use the same reference, including nested mount links.
+function motorHost(owner,accessory){
+ let p=accessories.get(accessory)?.value
+ if(!p?.mount)p=owner
+ for(let n=0;n<items.length&&p?.mount?.kind==='table';n++){
+  p=items[p.mount.host]
+  if(products.get(p?.type)?.rise)return p
+ }
+}
+function loadRange(map,host,first,end){
+ if(!host||first===end)return
+ if(!map.has(host))map.set(host,[])
+ const spans=map.get(host),last=spans.at(-1)
+ if(last?.end===first)last.end=end
+ else spans.push({first,end})
+}
+function moveLoads(map,owner,draft,geo){
+ const spans=map.get(owner)
+ if(!spans||!geo)return false
+ const dz=dimensions(draft)[2]-dimensions(owner)[2],pos=geo.attributes.position
+ for(const span of spans){
+  const {first,end}=span
+  span.z??=Float32Array.from({length:end-first},(_,i)=>pos.getZ(first+i))
+  for(let i=first;i<end;i++)pos.setZ(i,span.z[i-first]+dz)
+  const data=pos.data
+  if(data)data.addUpdateRange(first*data.stride,(end-first)*data.stride)
+  else pos.addUpdateRange(first*3,(end-first)*3)
+ }
+ pos.needsUpdate=true
  return true
 }
 
@@ -3672,7 +3751,7 @@ const usesProxy=o=>o.decor&&Object.keys(o.decor).some(k=>/枕|被|毯/.test(k))
 /* src/render/preview.js */
 // Share one small offscreen renderer between the catalogue and property sheet.
 // No animation loop: revision checks discard late results after a selection change.
-let productRenderer,previewScene,previewObject
+let productRenderer,previewScene,previewObject,previewCamera
 function previewCanvas(id,before){
  const el=document.createElement('canvas')
  el.style.cssText='position:static;width:100%;height:auto;filter:none'
@@ -3790,6 +3869,21 @@ function productPreview(el,o){
      roughness:mat===33?.43:mat===47?.24:.39,emissive:mat===46?new T.Color(...color.map(v=>v/255)):0})
     previewObject.add(new T.Mesh(geo,material))
    },lifting)
+   // Avoid waiting on a second WebGL program in the first motor frame.
+   if(productRenderer.compileAsync&&(sofa||lifting)){
+    previewObject.warming=productRenderer.compileAsync(previewScene,new T.Camera())
+     .catch(()=>{ /* synchronous render remains available */ })
+   }
+  }
+  if(previewObject.warming){
+   const object=previewObject
+   ctx.fillStyle='#eff6f4';ctx.font='24px sans-serif';ctx.textAlign='center'
+   ctx.fillText('准备模型预览…',288,145)
+   object.warming.then(()=>{
+    object.warming=null
+    if(token===el.revision&&object===previewObject)el.paint()
+   })
+   return
   }
   if(sofa&&previewObject.pose!==paint){
    const rig=sofaRig(o),v=[],n=[]
@@ -3815,7 +3909,8 @@ function productPreview(el,o){
    previewObject.height=h
   }
   previewObject.rotation.y=el.turn
-  const camera=new T.OrthographicCamera(-288,288,144,-144,1,span*6)
+  const camera=previewCamera??=new T.OrthographicCamera(-288,288,144,-144,1,span*6)
+  camera.far=span*6
   camera.zoom=scale;camera.updateProjectionMatrix()
   camera.position.set(0,span*3*Math.sin(tilt),span*3*Math.cos(tilt));camera.lookAt(0,0,0)
   productRenderer.render(previewScene,camera)
@@ -3841,7 +3936,11 @@ function axon(pen,w,h,s,d,ca,sa,cp,sp){
  try{
   if(!plateFailed&&!plate){
    const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{antialias:true,alpha:true})
-   if(gl&&window.THREE)plate=createPlate(canvas,gl)
+   if(gl&&window.THREE){
+    // Start fetching the active plan before allocating the shadow map and renderer.
+    plateAssets(detailedPlan(snapshot()))
+    plate=createPlate(canvas,gl)
+   }
    else plateFailed=true
   }
   if(plate&&!plate.gl.isContextLost())return plate.paint(pen,w,h,s,d,ca,sa,cp,sp)
@@ -3855,14 +3954,14 @@ function axon(pen,w,h,s,d,ca,sa,cp,sp){
 function createPlate(canvas,gl){
  const T=THREE,renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true})
  const world=new T.Scene(),camera=new T.OrthographicCamera(),ray=new T.Raycaster()
- const sky=new T.HemisphereLight(0xfff7ed,0xd2bcae,1.85),key=new T.DirectionalLight(0xffedce,2)
+ const sky=new T.HemisphereLight(0xfff9f4,0xdfbea2,1.85),key=new T.DirectionalLight(0xffedce,2)
  sky.position.set(0,0,1)
  key.target.position.set(6900,5150,0)
  key.castShadow=true
  key.shadow.mapSize.set(2048,2048)
  Object.assign(key.shadow.camera,{left:-9200,right:9200,top:9200,bottom:-9200,near:100,far:44000})
  key.shadow.camera.updateProjectionMatrix()
- key.shadow.bias=-.00016;key.shadow.normalBias=10
+ key.shadow.bias=-.00016;key.shadow.normalBias=7
  renderer.debug.onShaderError=()=>{throw Error("轴测着色失败")}
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.shadowMap.autoUpdate=false
@@ -3910,7 +4009,7 @@ function createPlate(canvas,gl){
    vec3 light=roomField.rgb*2.;
    float nearFloor=1.-smoothstep(20.,470.,xyz.z);
    outgoingLight+=(gloss-1.)*reflectedLight.directSpecular;
-   outgoingLight*=light*light*mix(1.,roomField.a,nearFloor);
+   outgoingLight*=light*light*mix(1.,roomField.a,nearFloor*(.8+.2*abs(axis.z)));
    if(style.w<0.)outgoingLight+=diffuseColor.rgb*power;
    #include <opaque_fragment>
   `)
@@ -3927,7 +4026,8 @@ function createPlate(canvas,gl){
   const request=[...packs,sofa,...patterns].join('/')
   if(request!==loading){
    loading=request
-   plateAssets(plan).then(()=>{
+   const missing=packs.some(k=>!bundles[k].asset)||sofa&&!sofaAsset||patterns.some(id=>!textureCache.get(id)?.images[0])
+   if(missing)plateAssets(plan).then(()=>{
     if(request!==loading)return
     assets++;if(!active&&mode!==1)draw()
    })
@@ -3937,9 +4037,9 @@ function createPlate(canvas,gl){
     patterns.some(id=>!textureCache.get(id)?.images[0])?'部分纹理使用底色':''
   return furnitureModels(plan)
  }
- const motors=new Map()
+ const motors=new Map(),loads=new Map()
  function rebuild(){
-  motors.clear()
+  motors.clear();loads.clear()
   const models=prepare(),palette=M.P.map(rgb)
   clips.length=0;cutAngle=null
   const xyz=[],norm=[],style=[],tints=[],indices=[],ranges=[]
@@ -3955,11 +4055,12 @@ function createPlate(canvas,gl){
    brush.closePath();brush.fill()
   }
   function batch(id,side,m,color,points,index,pitch=0,pitchY=0){
-   const start=xyz.length/3
+   const start=xyz.length/3,b=M.B[id]
+   if(b?.owner?.mount||b?.accessory)loadRange(loads,motorHost(b.owner,b.accessory),start,start+points.length)
    const cloth=[8,11,13,32,38].includes(m),wood=[2,6,9,31].includes(m)
    const map=wood?1:cloth?3:m===0?2:m===26||m===27||m===25&&!plainTile(pitch===tileSize(25)?25:pitch)?0:-1
    const texture=uniforms.finishMap.value[map]?map:-1
-   const rough=m===16||m===46?-.5:[34,39,40,43,45,47].includes(m)?.23:cloth?.94:wood?.59:.72
+   const rough=m===16||m===46?-.5:[34,39,40,43,45,47].includes(m)?.23:m===44?.27:m===33||m===36?.44:cloth?.94:wood?.57:.72
    const tint=new T.Color().setRGB(...color.map(v=>v/255),T.SRGBColorSpace)
    for(const v of points){
     const ao=v.occlusion??1
@@ -4097,9 +4198,15 @@ function createPlate(canvas,gl){
   pen.drawImage(canvas,0,0)
   return pick
  }
- return {gl,paint,pose(owner,draft){
+ let lastMotorShadow=-Infinity
+ return {gl,paint,pose(owner,draft,running){
   if(!writeMotor(motors.get(owner),draft,solid?.geometry))return false
-  renderer.shadowMap.needsUpdate=true;draw()
+  moveLoads(loads,owner,draft,solid.geometry)
+  const now=performance.now()
+  if(!running||now-lastMotorShadow>=45){
+   renderer.shadowMap.needsUpdate=true;lastMotorShadow=now
+  }
+  draw()
   return true
  }}
 }
@@ -4108,6 +4215,7 @@ function createPlate(canvas,gl){
 /* src/walk/geometry.js */
 const walkMotors=new Map()
 function build(){
+if(furnitureFrame){cancelAnimationFrame(furnitureFrame);furnitureFrame=0}
 walkMotors.clear()
 if(jump.dataset.key!==zoneStamp){
  jump.dataset.key=zoneStamp
@@ -4557,7 +4665,7 @@ if($('room').textContent!==room){$('room').textContent=room;$('kidBtn').hidden=i
 }
 function measureWalk(){
  let canvas=$('measureWalk')
- const hidden=!studio?.piece()&&!measureKeys.some(k=>measurements[k])
+ const hidden=!motorMark&&!studio?.piece()&&!measureKeys.some(k=>measurements[k])
  if(canvas.hidden!==hidden)canvas.hidden=hidden
  if(hidden){directEdit.clear();return}
  let d=Math.min(2,devicePixelRatio),w=Math.round(cv.clientWidth*d),h=Math.round(cv.clientHeight*d)
@@ -4566,11 +4674,13 @@ function measureWalk(){
  pen.clearRect(0,0,w,h)
  let f=Math.max(h,w*.58)*.5/Math.tan(+$('fov').value*PI/360)
  const sa=Math.sin(yaw),ca=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch)
- sizeLabels(pen,(x,y,z)=>{
+ const project=(x,y,z)=>{
   x-=X;y-=Y;z-=Z
   let forward=x*sa+y*ca,depth=forward*cp+z*sp
   return [w/2+f*(x*ca-y*sa)/depth,h/2-f*(z*cp-forward*sp)/depth,depth]
- },w,h,d,getRoom(X,Y))
+ }
+ sizeLabels(pen,project,w,h,d,getRoom(X,Y))
+ drawMotorGap(pen,project,d)
 }
 function changeMeasurements(){
  syncMeasures();savePlan()
@@ -5439,7 +5549,7 @@ function seriesOptions(type,field){
  }))
  field.hidden=!sizes.length
 }
-function updateSample(){
+function updateSample(recall=false){
  if(!products.has(picked?.type))return
  const size=Array.from('XYZ',k=>+$('size'+k).value)
  if(!validSize(size))return
@@ -5470,10 +5580,11 @@ function updateSample(){
   field.options[0].text=solo?size[0]+' mm · '+(footrests(o)===1?'左':'右')+'脚托 '+Math.max(...sofaPose(o).slice(0,2))+'%':'自定规格'
   field.value=i<0||solo?'':String(i)
  }
- motorPreview(o)
+ motorPreview(o,recall===true)
 }
 function productControls(o){
  cancelMotor()
+ memoryControls(o)
  pendingPose=o?.recline?.slice()
  const product=products.get(o?.type)
  if(!product){productPreview(selectedView,null);$('productTools').hidden=true;return}
@@ -5537,6 +5648,7 @@ function restoreMotor(){
 }
 const motorFields=['legL','legR','backL','backR']
 function cancelMotor(){
+ showMotorGap(null)
  restoreMotor()
  cancelAnimationFrame(motorFrame)
  motorFrame=0;motorSample=null
@@ -5570,7 +5682,7 @@ function motionIssue(host,from,to,scene){
   const end=sofaPose(to),max=sofaPose(from).map((v,i)=>Math.max(v,end[i]))
   const whole=motionPose(host,to,max)
   volumes=solids(whole)
-  if(!supported(whole))return '超出地面'
+  if(!supported(whole)){scene.hit=null;return '超出地面'}
  }else{
   const a=dimensions(from)[2],b=dimensions(to)[2],origin=dimensions(host)[2]
   const initial=solids({...to,size:[to.size[0],to.size[1],a]})
@@ -5586,9 +5698,16 @@ function motionIssue(host,from,to,scene){
   }
  }
  for(const box of volumes){
-  if(box[6]>2800.001)return '超过层高'
+  if(box[6]>2800.001){
+   const at=[(box[1]+box[4])/2,(box[2]+box[5])/2,2800]
+   scene.hit={from:at,to:at,gap:0,label:'顶面',blocked:true}
+   return '超过层高'
+  }
   const hit=obs.find(b=>collides(box,b))
-  if(hit)return '碰到'+(hit.owner?.type||hit[0].split('/').pop())
+  if(hit){
+   scene.hit=contactMark(box,hit)
+   return '碰到'+obstacleName(hit)
+  }
  }
  return ''
 }
@@ -5597,7 +5716,7 @@ function deskDuration(o,travel){
  const speed=o.type===activeNames.Wing?36:o.type===activeNames.XD?(o.size[0]===1400?20:28):25
  return Math.abs(travel)*100/speed
 }
-function motorPreview(o){
+function motorPreview(o,recall){
  const sofa=o.type===g513,info=$('motorInfo')
  if(!sofa&&!products.get(o.type).rise)return productPreview(selectedView,o)
  cancelAnimationFrame(motorFrame)
@@ -5606,36 +5725,62 @@ function motorPreview(o){
  const b=sofa?sofaPose(o):[o.size[2]]
  const delta=b.map((v,i)=>v-a[i])
  const duration=sofa?Math.max(...delta.map((v,i)=>Math.abs(v)*(i<2?17:21))):deskDuration(o,delta[0])
- const scene=duration&&motionScene(picked)
+ const scene=motionScene(picked)
+ const clearance=sofa?sofaClearances(picked,o,scene,delta):deskClearances(picked,o,scene,delta[0]>=0)
+ const owner=picked
+ let previewTime=-Infinity
  const changed=sofa?sofaPose(picked).some((v,i)=>v!==b[i]):dimensions(picked)[2]!==b[0]
  const first=performance.now()
  let previous=first,elapsed=0
  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches
  const last=()=>{motorFrame=0;$('stopMotor').hidden=true}
  function tick(now){
-  if(picked.type!==o.type||!properties.open&&now>first)return cancelMotor()
+  if(picked!==owner||!properties.open&&now>first)return cancelMotor()
   // Limit catch-up after a hidden tab or a slow initial shader compilation.
   elapsed+=clamp(now-previous,0,75)
   previous=Math.max(now,previous)
   const t=!duration||reduce?1:Math.min(1,elapsed/duration)
   const f=t*t*(3-2*t)
   const pos=a.map((v,i)=>t===1?b[i]:v+f*delta[i])
-  const next=sofa?motionPose(picked,o,pos):{...o,size:[o.size[0],o.size[1],pos[0]]}
-  const issue=duration&&motionIssue(picked,motorSample||start,next,scene)
+  const at=values=>sofa?motionPose(picked,o,values):{...o,size:[o.size[0],o.size[1],values[0]]}
+  const next=at(pos),from=motorSample||start
+  let issue=duration&&motionIssue(picked,from,next,scene)
   if(issue){
+   // Refine the first contact even when reduced motion skips the whole stroke.
+   const initial=sofa?sofaPose(from):[dimensions(from)[2]]
+   let lo=0,hi=1
+   for(let i=0;i<12;i++){
+    const mid=(lo+hi)/2
+    const probe=at(initial.map((x,j)=>x+mid*(pos[j]-x)))
+    const error=motionIssue(picked,from,probe,scene)
+    if(error){hi=mid;issue=error}
+    else lo=mid
+   }
+   showMotorGap(scene.hit)
+   if(active)invalidate();else draw()
    last();info.textContent='已停止 · '+issue+'，请回调或移动障碍物'
    return
   }
+  showMotorGap(clearance(next))
   const view=active?gpu:mode!==1&&plate
   if((duration||changed)&&!editing&&view&&dimensions(picked)[0]===next.size[0]&&
     (sofa||dimensions(picked)[1]===next.size[1])){
    if(active)settle=now+120
-   if(view.pose(picked,next))sceneMotor={view,owner:picked}
+   if(view.pose(picked,next,t<1))sceneMotor={view,owner:picked}
   }else if(!duration&&sceneMotor)restoreMotor()
   motorSample=next
-  productPreview(selectedView,next)
+  if(!sceneMotor&&duration){if(active)invalidate();else draw()}
+  // Keep the 3D scene at display cadence. Throttle the smaller duplicate preview.
+  if(t===1||now-previewTime>=(sceneMotor?64:32)){
+   previewTime=now
+   productPreview(selectedView,next)
+  }
   if(t===1){
    last();info.textContent=duration?'预览完成 · 点应用修改保存':''
+   if(recall){
+    if(canApplyMemory(o))$('propForm').requestSubmit()
+    else info.textContent='已调到记忆姿态 · 其他修改需一起应用'
+   }
   }else{
    info.textContent=sofa?'电机运行 · '+Math.round(100*t)+'%':'升降演示 10× · '+Math.round(pos[0])+' mm'
    $('stopMotor').hidden=false
@@ -5657,6 +5802,189 @@ $('stopMotor').onclick=()=>{
  $('motorInfo').textContent='已停止 · 点应用修改保存'
 }
 motorFields.forEach((id,i)=>$(id).oninput=e=>changeChannel(i,+e.target.value))
+
+;
+/* src/ui/memory.js */
+function memoryControls(o){
+ const row=$('poseMemory'),sofa=o?.type===g513
+ row.hidden=!sofa&&!products.get(o?.type)?.rise
+ row.replaceChildren()
+ if(row.hidden)return
+ for(const i of [0,1]){
+  const pose=picked.memories?.[i],name='记忆 '+(i+1)
+  const recall=document.createElement('button'),save=document.createElement('button')
+  recall.type=save.type='button'
+  recall.disabled=pose==null
+  recall.textContent=pose==null?name:sofa?'记忆 '+(i+1)+' ✓':'M'+(i+1)+' · '+pose+' mm'
+  recall.title=pose==null?'空记忆位':name+' · '+(sofa?'左右脚托、左右靠背 '+pose.join('% / ')+'%':pose+' mm')+' · 切换并应用'
+  recall.setAttribute('aria-label',name+' · '+recall.title)
+  save.textContent=pose==null?'保存':'覆盖'
+  save.setAttribute('aria-label',save.textContent+name)
+  save.onclick=()=>{
+   const v=sofa?motorFields.map(id=>+$(id).value):+$('sizeZ').value
+   const range=!sofa&&deskRange(picked.type,+$('sizeX').value)
+   if(range&&!integer(v,...range)){$('motorInfo').textContent='请将桌高调到升降范围内';return}
+   const old=picked.memories,slots=old?old.slice():[null,null]
+   slots[i]=v
+   const before=copyState()
+   picked.memories=slots
+   if(!savePlan()){
+    if(old)picked.memories=old
+    else delete picked.memories
+    $('motorInfo').textContent='记忆保存失败，请检查本地存储'
+    return
+   }
+   if(editing)checkpoint(before)
+   memoryControls(picked)
+   $('motorInfo').textContent='已保存目标到'+name
+  }
+  recall.onclick=()=>{
+   if(sofa){
+    const depth=$('sizeY'),p=motorFields.map(id=>+$(id).value)
+    depth.value=+(+depth.value*sofaSpan(pose).depth/sofaSpan(p).depth).toFixed(4)
+    pendingPose=pose.slice();pendingRests=restMask(pose)
+   }else{
+    const range=deskRange(picked.type,+$('sizeX').value)
+    if(!integer(pose,...range)){$('motorInfo').textContent='该记忆高度超出当前规格';return}
+    $('sizeZ').value=pose
+   }
+   $('propError').textContent=''
+   updateSample(true)
+  }
+  row.append(recall,save)
+ }
+}
+// Never silently apply an unrelated colour, room, rotation or size draft.
+function canApplyMemory(o){
+ const [w,d,h]=dimensions(picked)
+ return o.mat===picked.mat&&(o.tint||null)===(picked.tint||null)&&o.size[0]===w&&
+  (o.type===g513?o.size[2]===h&&Math.abs(o.size[1]/sofaSpan(sofaPose(o)).depth-d/sofaSpan(sofaPose(picked)).depth)<1e-6:o.size[1]===d)&&
+  +$('propRoom').value===roomOf(picked)&&wrapAngle(+$('propDegrees').value)===picked.r*90
+}
+
+;
+/* src/ui/motor-gap.js */
+// Distances use the same oriented solids as the swept collision check.
+let motorMark
+const obstacleName=b=>b.owner?.type||b[0].split('/').pop()
+function contactXY(a,b){
+ if(!a.quad&&!b.quad)return [1,2].map(i=>(Math.max(a[i],b[i])+Math.min(a[i+3],b[i+3]))/2)
+ let poly=outline(a)
+ const q=outline(b)
+ for(let i=0;i<4;i++){
+  const next=[]
+  for(let j=0;j<poly.length;j++){
+   const p=poly[j],r=poly[(j+1)%poly.length]
+   const u=cross2(q[i],q[(i+1)%4],p),v=cross2(q[i],q[(i+1)%4],r)
+   if(u>=0)next.push(p)
+   if((u<0)!==(v<0))next.push(p.map((x,k)=>x+(r[k]-x)*u/(u-v)))
+  }
+  poly=next
+ }
+ return [0,1].map(i=>poly.reduce((sum,p)=>sum+p[i],0)/poly.length)
+}
+function contactMark(a,b){
+ const at=[...contactXY(a,b),(Math.max(a[3],b[3])+Math.min(a[6],b[6]))/2]
+ return {from:at,to:at,gap:0,label:obstacleName(b),blocked:true}
+}
+// The XY overlap and the nearest overhead / lower obstacle are constant
+// during a lift. Only the vertical separation changes between frames.
+function deskClearances(host,target,scene,up){
+ const dz=dimensions(target)[2]-dimensions(host)[2]
+ const parts=solids(target),n=parts.length
+ const start=solids({...target,size:[target.size[0],target.size[1],dimensions(host)[2]]})
+ const measures=[]
+ for(const [i,a] of parts.concat(scene.loads).entries()){
+  const face=up?6:3
+  if(i<n&&a[face]===start[i][face]&&dz)continue
+  const z=i<n?start[i][face]:a[face]
+  let dest=up?2800:0,hit
+  for(const b of scene.obs){
+   const edge=b[up?3:6]
+   if((up?edge>=z&&edge<dest:edge<=z&&edge>dest)&&planarOverlap(a,b)){dest=edge;hit=b}
+  }
+  const xy=hit?contactXY(a,hit):[(a[1]+a[4])/2,(a[2]+a[5])/2]
+  measures.push({xy,dest,i,label:(i>=n?'桌上物品':i?'桌架':'桌板')+' → '+(hit?obstacleName(hit):up?'顶面':'地面')})
+ }
+ return sample=>{
+  const boxes=solids(sample),delta=dimensions(sample)[2]-dimensions(host)[2]
+  let best
+  for(const {i,xy,dest,label} of measures){
+   const face=up?6:3,z=i<n?boxes[i][face]:scene.loads[i-n][face]+delta
+   const gap=Math.abs(dest-z)
+   if(!best||gap<best.gap)best={gap,from:[...xy,z],to:[...xy,dest],label}
+  }
+  return best
+ }
+}
+// Clip each obstacle to the horizontal width of a single seat in sofa space.
+function sofaClearances(host,target,scene,delta){
+ const full=motionPose(host,target,[100,100,100,100])
+ const k=kit.get(g513),[sx]=scaleFactors(full),measures=[]
+ const sy=dimensions(full)[1]/sofaSpan(sofaPose(full)).depth
+ const strips=pieceParts(full,k).slice(-4)
+ for(const [j,strip] of strips.entries()){
+  const i=[0,2,1,3][j]
+  if(delta.some(Boolean)&&!delta[i])continue
+  const sign=i<2?-1:1,base=sofaSpan([100,100,100,100]).offset*sy
+  const left=strip[1]*sx,right=strip[4]*sx,box=partBox(full,strip,elevation(host)-k.z)
+  let best
+  for(const b of scene.obs){
+   if(b[3]>=box[6]||b[6]<=box[3])continue
+   const ring=outline(b).map(([x,y])=>turnVec(x-full.x,y-full.y,(4-full.r)%4))
+   if(ring.every(p=>p[0]<=left)||ring.every(p=>p[0]>=right))continue
+   for(let m=0;m<4;m++){
+    const [x,y]=ring[m],[u,v]=ring[(m+1)%4]
+    if(Math.max(x,u)<left||Math.min(x,u)>right)continue
+    for(const a of [clamp(x,left,right),clamp(u,left,right)]){
+     const d=sign*(y+(u===x?0:(v-y)*(a-x)/(u-x))-base)
+     if(d<515*sy-.001||best&&d>=best.d)continue
+     best={d,x:a,z:(Math.max(box[3],b[3])+Math.min(box[6],b[6]))/2,label:['左脚托','右脚托','左靠背','右靠背'][i]+' → '+obstacleName(b)}
+    }
+   }
+  }
+  if(best)measures.push({i,...best,sign,base})
+ }
+ return sample=>{
+  let nearest
+  const p=sofaPose(sample)
+  for(const {i,d,x,z,label,sign,base} of measures){
+   const front=(515+(i<2?5.3:1.85)*p[i])*sy,gap=Math.max(0,d-front)
+   if(nearest&&nearest.gap<=gap)continue
+   const at=y=>{const [dx,dy]=turnVec(x,base+sign*y,full.r);return [full.x+dx,full.y+dy,z]}
+   nearest={gap,from:at(front),to:at(d),label}
+  }
+  return nearest
+ }
+}
+function showMotorGap(mark){
+ const el=$('motorGap')
+ motorMark=mark
+ el.hidden=!mark
+ if(!mark)return
+ el.classList.toggle('blocked',!!mark.blocked)
+ const pos=mark.blocked?' · XYZ '+mark.to.map(Math.round).join(' / ')+' mm':''
+ const text=(mark.blocked?'碰撞':'净距')+' '+mm(mark.gap)+' mm · '+mark.label+pos
+ if(el.textContent!==text)el.textContent=text
+}
+function drawMotorGap(ctx,project,d){
+ if(!motorMark||!properties.open)return
+ const {from,to,blocked,gap}=motorMark
+ const [x,y,z]=project(...from),[a,b,c]=project(...to)
+ if(active&&Math.min(z,c)<24)return
+ ctx.save()
+ ctx.lineWidth=2*d;ctx.strokeStyle=blocked?'#ff714d':'#49e4c1'
+ ctx.fillStyle='#13282b';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);ctx.stroke()
+ for(const [u,v] of [[x,y],[a,b]]){
+  ctx.beginPath();ctx.arc(u,v,(blocked?7:3)*d,0,2*PI);ctx.fill();ctx.stroke()
+ }
+ const label=blocked?'碰撞点':mm(gap)+' mm'
+ ctx.font='bold '+12*d+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle'
+ const w=ctx.measureText(label).width+16*d
+ const u=clamp((a+x)/2,w/2,ctx.canvas.width-w/2),v=clamp((b+y)/2-18*d,12*d,ctx.canvas.height-12*d)
+ ctx.beginPath();ctx.roundRect(u-w/2,v-11*d,w,22*d,5*d);ctx.fill()
+ ctx.fillStyle=ctx.strokeStyle;ctx.fillText(label,u,v);ctx.restore()
+}
 
 ;
 /* src/layout/rooms.js */
@@ -6771,6 +7099,7 @@ function addPiece(type,src){
  if(!src)Object.assign(o,catalogOptions(type))
  if(src?.rests!=null)o.rests=src.rests
  if(src?.recline)o.recline=src.recline.slice()
+ if(src?.memories)o.memories=structuredClone(src.memories)
  if(src?.strip!=null)o.strip=src.strip
  const paired=!src&&type===studyDesk&&$('withChair').checked
  if(paired&&items.length>198)return refresh('桌椅组合需要两个空位')
@@ -12129,7 +12458,7 @@ function createWorkspace(){
  refreshPanel()
  const saved=document.querySelector('[data-storage]')
  status(saved.textContent,saved.classList.contains('warning'))
- return {axon,record,status,title,labels,hitLabel,showProperty,canLeave,clearDirty(){dirty=false},syncView,
+ return {axon,drawMotorGap,record,status,title,labels,hitLabel,showProperty,canLeave,clearDirty(){dirty=false},syncView,
   resetting(){if(!replaying)resetHistory()},
   left(){body.classList.remove('overlay');body.classList.toggle('panelOff',compact.matches);refreshPanel()},
   selection(){return zone},

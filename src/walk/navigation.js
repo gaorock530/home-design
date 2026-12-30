@@ -35,7 +35,7 @@ if($('room').textContent!==room){$('room').textContent=room;$('kidBtn').hidden=i
 }
 function measureWalk(){
  let canvas=$('measureWalk')
- const hidden=!studio?.piece()&&!measureKeys.some(k=>measurements[k])
+ const hidden=!motorMark&&!studio?.piece()&&!measureKeys.some(k=>measurements[k])
  if(canvas.hidden!==hidden)canvas.hidden=hidden
  if(hidden){directEdit.clear();return}
  let d=Math.min(2,devicePixelRatio),w=Math.round(cv.clientWidth*d),h=Math.round(cv.clientHeight*d)
@@ -44,11 +44,13 @@ function measureWalk(){
  pen.clearRect(0,0,w,h)
  let f=Math.max(h,w*.58)*.5/Math.tan(+$('fov').value*PI/360)
  const sa=Math.sin(yaw),ca=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch)
- sizeLabels(pen,(x,y,z)=>{
+ const project=(x,y,z)=>{
   x-=X;y-=Y;z-=Z
   let forward=x*sa+y*ca,depth=forward*cp+z*sp
   return [w/2+f*(x*ca-y*sa)/depth,h/2-f*(z*cp-forward*sp)/depth,depth]
- },w,h,d,getRoom(X,Y))
+ }
+ sizeLabels(pen,project,w,h,d,getRoom(X,Y))
+ drawMotorGap(pen,project,d)
 }
 function changeMeasurements(){
  syncMeasures();savePlan()
