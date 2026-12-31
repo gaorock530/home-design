@@ -49,7 +49,7 @@ const UI=(()=>{
    if(!pending)return
    pending=false
    // Count time already spent preparing the view towards the minimum dwell.
-   const remaining=matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.max(0,150-performance.now()+since)
+   const remaining=matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.max(0,105-performance.now()+since)
    timer=setTimeout(()=>el.setAttribute('aria-busy','false'),remaining)
   }
   function overview(i){show(['加载轴测视图','加载平面图','加载完整墙高'][i])}

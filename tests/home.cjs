@@ -4923,3 +4923,160 @@ test('P22.13 · 分区灯位、色温、回形吊顶、灯带、恢复与撤销'
  assert.deepEqual(await stats(),[8,1,8,true])
  assert.equal(await p.evaluate(()=>validCeilings([{...dress.ceilings[0],rows:99}])),false)
 })
+
+test('P22.14 · 门扇中段薄障碍，收拢和全开均不相交，直接应用也被拦截',async t=>{
+ const p=await open(t,`
+ window.sweepTest=()=>{
+  const o={type:'定制书柜',x:8660,y:4600,r:0,mat:1,size:[630,430,1640],cabinet:{bays:['柜门'],shelves:2}}
+  items=[o];palette(theme);inspect(o)
+  const to={...o,cabinet:{...o.cabinet,opened:[1]}}
+  const m=solids(to).find(b=>b.rig).rig
+  const [x,y]=leafTransform(m,.47)(m.x-500,m.y+9)
+  const hit=['家具/窄立柱',x-1,y-1,200,x+1,y+1,400,4]
+  M.B.push(hit)
+  return [collides(leafBox(m,0),hit),collides(leafBox(m,1),hit),caseSweep(o,o,to)(0,1)]
+ }`,'')
+ const [a,b,warning]=await p.evaluate(()=>sweepTest())
+ assert.deepEqual([a,b],[false,false])
+ assert.match(warning,/窄立柱/)
+ await p.click('.openBay')
+ await p.waitForFunction(()=>document.querySelector('#caseIssue').textContent.includes('窄立柱'))
+ await p.click('#propApply')
+ assert.match(await p.innerText('#propError'),/途中碰到窄立柱/)
+ assert.equal(await p.evaluate(()=>items[0].cabinet.opened),undefined)
+})
+
+test('P22.14 · 左铰链和抽屉分格开度连续插值，保留半开状态及原始下料尺寸',async t=>{
+ const p=await open(t,`
+ window.partial=()=>{
+  const o={type:'定制书柜',x:8660,y:4600,r:0,mat:1,size:[1200,430,1640],cabinet:{bays:['柜门','抽屉'],shelves:2}}
+  items=[o];palette(theme);inspect(o)
+  const cuts=[];cabinetParts(o,cuts)
+  return cuts
+ }
+ window.checkOpen=()=>{
+  const o=items[0],cuts=[];cabinetParts(o,cuts)
+  const rigs=solids(o).filter(b=>b.rig).map(b=>b.rig)
+  const door=rigs.find(m=>!m.drawer),rail=rigs.find(m=>m.drawer===1)
+  const step=[0,.25,.5,.75,1].map(t=>leafBox(rail,leafPath({},o,rail,t))[2])
+  return {cuts,step,sign:door.sign,base:door.base,valid:validPlan(snapshot()),bad:validCabinet({...o,cabinet:{...o.cabinet,travel:[101,0]}})}
+ }`,'')
+ const cuts=await p.evaluate(()=>partial())
+ await p.locator('.hinge').first().check()
+ for(const el of await p.locator('.travel').all())await el.evaluate(e=>{e.value=50;e.dispatchEvent(new Event('input',{bubbles:true}))})
+ await p.click('#propApply')
+ assert.equal(await p.innerText('#propError'),'')
+ const result=await p.evaluate(()=>checkOpen())
+ assert.equal(result.sign,-1)
+ assert.equal(result.base,.5)
+ assert.equal(result.valid,true);assert.equal(result.bad,false)
+ assert.deepEqual(result.step.map(v=>v-result.step[0]),[0,-43.75,-87.5,-131.25,-175])
+ assert.deepEqual(result.cuts,cuts)
+ await p.reload()
+ assert.deepEqual((await current(p)).items[0].cabinet.travel,[50,50])
+})
+
+test('P22.14 · 自由灯位拖动、独立调光、三场景切换与本地数据回读',async t=>{
+ const p=await workspace(t)
+ await p.click('[data-tool=sun]')
+ await p.click('#manualLights')
+ const canvas=p.locator('#ceilingPlan canvas')
+ await canvas.scrollIntoViewIfNeeded()
+ const box=await canvas.boundingBox()
+ const x=box.x+box.width/2,y=box.y+box.height/2
+ await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+18,y+8,{steps:3});await p.mouse.up()
+ const index=await p.locator('#lightIndex').inputValue()
+ assert.equal(index,'6')
+ await p.selectOption('#lightType','线性灯')
+ for(const [i,val] of [13,52,0].entries()){
+  await p.selectOption('#lightScene',{index:i})
+  await p.locator('#lightLevel').evaluate((el,n)=>{el.value=n;el.dispatchEvent(new Event('input',{bubbles:true}))},val)
+ }
+ await p.click('#ceilingPlan button[type=submit]')
+ const plan=await stored(p),lights=plan.dress.ceilings[0].lights
+ assert.equal(lights.length,7);assert.deepEqual(lights[6].levels,[13,52,0])
+ assert.deepEqual(lights[0].levels,[75,75,75])
+ assert.equal(lights[6].kind,'线性灯')
+ await p.reload()
+ for(const i of [0,1,2]){
+  const data=await p.evaluate(i=>{
+   const v=dress.ceilings[0],l=v.lights[6],s=document.getElementById('scene')
+   s.value=i;s.dispatchEvent(new Event('change'))
+   const [,x,y,,u,w]=ceilingBounds(v)
+   return [lamps.find(a=>Math.abs(a[0]-l.x)<1&&Math.abs(a[1]-l.y)<1)?.[4]||0,validPlan(snapshot()),l.x>(x+u)/2,l.y<(y+w)/2]
+  },i)
+  assert.deepEqual(data,[[.13,.52,0][i],true,true,true])
+ }
+})
+
+test('P22.14 · 新墙分区与拆除后重排吊顶，灯具不穿墙、不重复，撤销复原',async t=>{
+ const p=await open(t,`
+ window.changeCeiling=()=>{
+  items=[]
+  const room=getRoom(8440,3320),key='墙体/隔墙1'
+  const v={room,style:'平顶',kind:'筒灯',rows:2,cols:2,power:72,strip:40,kelvin:4000,drop:150,edge:200}
+  v.lights=[{kind:'筒灯',levels:[1,2,3],x:8450,y:5600}]
+  dress.ceilings=[v];palette(theme)
+  const before=copyState()
+  const next={removed:[],frames:{},walls:{[key]:[7400,5540,0,9400,5640,2700]}}
+  commitShell(next,false,key)
+  const plans=dress.ceilings
+  const lights=plans.flatMap(p=>p.lights)
+  const inside=plans.every(p=>ceilingDesign(p).boxes.filter(b=>b[0].startsWith('吊顶')).every(b=>b.quad&&zoneAt(...[0,1].map(i=>b.quad.reduce((s,v)=>s+v[i]/4,0)))?.id===p.zone))
+  const first=[plans.length,lights.length,inside,validPlan(snapshot()),lights[0]?.y]
+  const prev=shellHistory.pop()
+  commitShell(prev.shell,false,key,prev)
+  return [first,before===copyState(),$('shellFeedback').textContent]
+ }`,'')
+ const [[n,count,inside,valid,y],restored,msg]=await p.evaluate(()=>changeCeiling())
+ assert.ok(n>0&&valid&&inside,msg)
+ assert.equal(count,1);assert.ok(y<=5489||y>=5691)
+ assert.ok(restored,msg)
+})
+
+test('P22.14 · 拆墙合并保留两区手动灯位、再分隔重排、灯位状态可校验',async t=>{
+ const p=await open(t,`
+ window.setupLights=()=>{
+  dress.ceilings=[5400,8100].map((x,i)=>({
+   room:getRoom(x,3200),style:'回形吊顶',kind:'筒灯',edge:200,rows:2,cols:3,drop:150,power:70,strip:30,kelvin:4000,
+   lights:[{kind:'筒灯',x,y:3200,levels:[i,43,91]}]
+  }))
+  palette(theme)
+ }
+ window.countLights=()=>{
+  const vs=dress.ceilings
+  return [vs.length,vs.flatMap(v=>v.lights.map(l=>l.levels[0])).sort(),vs.every(v=>ceilingDesign(v).boxes.every(b=>b[4]>b[1]&&b[5]>b[2])),validPlan(snapshot())]
+ }`)
+ await p.evaluate(()=>setupLights())
+ await shellSheet(p)
+ await p.click('#wallToggle')
+ assert.deepEqual(await p.evaluate(()=>countLights()),[1,[0,1],true,true])
+ await p.reload()
+ assert.deepEqual(await p.evaluate(()=>countLights()),[1,[0,1],true,true])
+ await shellSheet(p)
+ await p.click('#wallToggle')
+ const [rooms,levels,valid,ok]=await p.evaluate(()=>countLights())
+ assert.ok(rooms>=2&&valid&&ok)
+ assert.deepEqual(levels,[0,1])
+ assert.equal(await p.evaluate(()=>{
+  const v=dress.ceilings[0],l={kind:'筒灯',x:1,y:2,levels:[45,100,101]}
+  return validCeilings([{...v,lights:[l]}])
+ }),false)
+})
+
+test('P22.14 · 旋转柜抽屉移动途中撞到横杆，减小行程后无冲突',async t=>{
+ const p=await open(t,`
+ window.checkDrawer=()=>{
+  const o={type:'定制书柜',x:8660,y:4600,r:.37,mat:1,size:[630,430,1640],cabinet:{bays:['抽屉'],shelves:2}}
+  items=[o];palette(theme)
+  const to={...o,cabinet:{...o.cabinet,opened:[1]}}
+  const m=solids(to).map(b=>b.rig).find(r=>r&&r.drawer===1&&r.closed[3]===64)
+  const q=leafBox(m,.55).quad
+  const [x,y]=[0,1].map(i=>q.reduce((a,v)=>a+v[i]/4,0))
+  M.B.push(['家具/横杆',x-2,y-2,180,x+2,y+2,190,4])
+  const path=caseSweep(o,o,to)
+  return [path(0,.25)||'',path(.25,.85),path(.9,1)||'']
+ }`,'')
+ const [a,b,c]=await p.evaluate(()=>checkDrawer())
+ assert.equal(a,'');assert.match(b,/横杆/);assert.equal(c,'')
+})

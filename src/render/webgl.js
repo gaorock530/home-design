@@ -21,6 +21,7 @@ function updateAtlas(){
  if(!permeability)return
  const size=permeability.length,source=new Float32Array(size),sweep=new Float32Array(size)
  const sky=new Float32Array(size),fixture=new Float32Array(size)
+ const chroma=new Float32Array(size),cool=new Float32Array(size)
  for(const pane of apertures){
   const [,x,y,z,u,v,t]=pane
   const [[x1,y1],[x2,y2]]=pane.line||(v-y>u-x?[[(x+u)/2,y],[(x+u)/2,v]]:[[x,(y+v)/2],[u,(y+v)/2]])
@@ -52,9 +53,10 @@ function updateAtlas(){
   const cell=2*(i%150)+600*Math.floor(i/150)
   source[i]=sky[i]*.027+.005*sunFloor[cell]*sun.beam*Math.max(0,sun.z)
   fixture[i]=lightBasis[scene][3*cell]*.0036
+  chroma[i]=lightBasis[scene][3*cell+2]*.0036
  }
  const second=new Float32Array(size),warm=new Float32Array(size)
- diffuse(source,second);diffuse(fixture,warm)
+ diffuse(source,second);diffuse(fixture,warm);diffuse(chroma,cool)
  // Smooth directional streaks without merging the two sides of partitions.
  const bounce=new Float32Array(size)
  for(let i=151;i<size-151;i++){
@@ -89,7 +91,8 @@ function updateAtlas(){
    const base=(floor[c]/255)**2.2,wall=(paint[c]/255)**2.2
    const reflectance=.25+.49*base+.37*wall
    const day=(.107+.65*(1-Math.exp(-1.76*opening)))*reflectance
-   const lamp=(.012+.23*(1-Math.exp(-8.8*warm[k])))*reflectance*[1,.83,.64][c]
+   const flux=c===0?warm[k]:c===2?cool[k]:.56*warm[k]+.44*cool[k]
+   const lamp=(.012+.23*(1-Math.exp(-8.8*flux)))*reflectance
    for(let slice=0;slice<4;slice++){
     const low=slice%2===0
     const tint=low?(.8*base+.2*wall):(.15*base+.85*wall)
@@ -289,10 +292,18 @@ const movingMaterials=[motion,windowMaterial],stillMaterials=[material,windowMat
 const frustum=new T.Frustum(),projection=new T.Matrix4(),pages=[]
 const depthMaterials=[depthOnly,depthOnly]
 function rangeBounds(indices,buf,stride,start,end,layer){
- const vertex=new T.Vector3()
  for(let i=start;i<end;i+=12288){
   const limit=Math.min(end,i+12288),box=new T.Box3()
-  for(let j=i;j<limit;j++)box.expandByPoint(vertex.fromArray(buf,indices[j]*stride))
+  const {min,max}=box
+  for(let j=i;j<limit;j++){
+   const k=indices[j]*stride,x=buf[k],y=buf[k+1],z=buf[k+2]
+   if(x<min.x)min.x=x
+   if(x>max.x)max.x=x
+   if(y<min.y)min.y=y
+   if(y>max.y)max.y=y
+   if(z<min.z)min.z=z
+   if(z>max.z)max.z=z
+  }
   pages.push({start:i,count:limit-i,layer,box})
  }
 }
@@ -313,9 +324,16 @@ const loads=new Map()
 let combined=null,retired=false,warmed=false
 el.style.cssText='position:absolute;inset:0;pointer-events:none;filter:none'
 cv.after(el)
+const panels=[]
 function discard(){if(retired)return;retired=true;el.remove();if(combined)combined.geometry.dispose();lightTex.dispose();diffuseTex.dispose();liveAtlas.dispose();shadowTarget.dispose();caster.dispose();windowMaterial.dispose();mirror.dispose();floorMirror.dispose();caseMirror.dispose();material.dispose();motion.dispose();depthOnly.dispose();renderer.dispose()}
 el.addEventListener('webglcontextlost',()=>{gpu=null;el.remove();$('engine').textContent='兼容渲染';invalidate()})
-renderer.debug.onShaderError=()=>{throw Error('Three shader compilation failed')}
+renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{throw Error('Three shader compilation failed '+(gl.getShaderInfoLog(fragment)||gl.getShaderInfoLog(vertex)||gl.getProgramInfoLog(program)))}
+// Start compiling the first view while textures decode and the room mesh
+// is still being assembled. The real draw remains the readiness barrier.
+if(renderer.compileAsync){
+ const probe=new T.Mesh(new T.BufferGeometry(),[...stillMaterials,caster])
+ renderer.compileAsync(probe,cam).catch(()=>{}).finally(()=>probe.geometry.dispose())
+}
 return {canvas:el,bind:bindTextures,upload(){
 loads.clear()
 reflective=items.filter(o=>o.type===piano||o.type===vanity)
@@ -325,7 +343,9 @@ const buf=new Float32Array(indices.length*stride)
 // One continuous range per material. Single-material depth and reflection passes use both ranges.
 mesh.sort((a,b)=>(a[6]===5)-(b[6]===5))
 let offset=0,cursor=0,glassStart=indices.length
-for(let [V,c,x,y,z,kind,m,owner,accessory] of mesh){
+panels.length=0
+for(const face of mesh){
+let [V,c,x,y,z,kind,m,owner,accessory]=face
 const firstSlot=offset/stride
 // A prop must not receive its own tabletop shadow on its upper face.
 if(kind===0&&(accessory||owner?.lift))kind=-1
@@ -360,6 +380,7 @@ for(let i=1;i<V.length-1;i++)for(let k=0;k<3;k++){
  if(pt.uv)buf.set(pt.uv,offset+11)
  offset+=stride
 }
+if(face.rig)panels.push({rig:face.rig,start:firstSlot,end:offset/stride,first})
 if(owner?.mount||accessory)loadRange(loads,motorHost(owner,accessory),firstSlot,offset/stride)
 }
 const geo=new T.BufferGeometry(),packed=new T.InterleavedBuffer(buf.subarray(0,offset),stride)
@@ -368,12 +389,28 @@ for(let [name,n,k] of [['position',3,0],['col',3,3],['norm',3,6],['info',2,9],['
 pages.length=0
 rangeBounds(indices,buf,stride,0,glassStart,0)
 rangeBounds(indices,buf,stride,glassStart,indices.length,1)
+// Include the full sweep only in pages carrying a moving panel. Keep all
+// other pages eligible for culling while previewing or cancelling a door.
+for(const {first,rig} of panels){
+ const radius=rig.drawer?rig.reach:Math.max(...outline(rig.closed).map(([x,y])=>Math.hypot(x-rig.x,y-rig.y)))
+ for(const page of pages)if(first<page.start+page.count&&first+6>page.start){
+  const {min,max}=page.box
+  min.x=Math.min(min.x,(rig.drawer?rig.closed[1]:rig.x)-radius)
+  min.y=Math.min(min.y,(rig.drawer?rig.closed[2]:rig.y)-radius)
+  max.x=Math.max(max.x,(rig.drawer?rig.closed[4]:rig.x)+radius)
+  max.y=Math.max(max.y,(rig.drawer?rig.closed[5]:rig.y)+radius)
+ }
+}
 geo.addGroup(0,glassStart,0)
 geo.addGroup(glassStart,indices.length-glassStart,1)
 if(combined){world.remove(combined);combined.geometry.dispose()}
 shadowKey=null
 combined=new T.Mesh(geo,material);combined.frustumCulled=false;world.add(combined)
 this.light()
+},swing(owner,amount){
+ if(writeLeaves(panels,owner,amount,combined?.geometry)){
+  shadowKey=null;invalidate()
+ }
 },pose(owner,draft,running){
  if(!writeMotor(walkMotors.get(owner),draft,combined?.geometry))return false
  // Articulated vertices can leave their upload-time bounds.

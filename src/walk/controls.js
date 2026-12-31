@@ -35,10 +35,10 @@ viewLoad.show('加载漫游场景')
 if(studio){
  screen.hidden=false
  const ticket=entering={}
+ const assets=plateAssets(snapshot(true))
  // Allow the browser to composite the transition before GL setup and mesh assembly.
  await nextPaint();await nextPaint()
  if(entering!==ticket)return
- const assets=plateAssets(snapshot(true))
  initRenderer()
  requestMaps()
  await Promise.all([assets,texturesReady])
@@ -98,7 +98,9 @@ jump.onchange=()=>{
 }
 $('ws').onchange=e=>{let i=e.target.selectedIndex;changeStyle(i);build();if(!free(X,Y)&&!warp(X,Y))go(0);e.target.blur()}
 function relight(){
+ const updateLights=scene!==+$('scene').value&&dress.ceilings?.some(v=>v.lights)
  lighting()
+ if(active&&updateLights){build();savePlan();return}
  if(!active){savePlan();return}
  if(sun.key!==bakedSun)projectSun()
  refreshLight();gpu?.light();invalidate();savePlan()

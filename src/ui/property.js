@@ -204,6 +204,11 @@ $('propForm').onsubmit=e=>{
   if(setup||changed||rests!==picked.rests||!same(size,dimensions(picked))||Math.abs(wrapAngle(+$('propDegrees').value)/90-picked.r)>1e-8||+$('propRoom').value!==roomOf(picked)){
    const {candidate,error}=placeCandidate(picked,'prop',size,null,rests,pendingPose,setup)
    if(error){$('propError').textContent=error;return}
+   if(setup?.cabinet){
+    const hit=caseSweep(picked,picked,candidate)(0,1)
+    if(hit){$('propError').textContent=hit;return}
+    resetLeaves()
+   }
    if((changed||rests!==picked.rests||products.get(picked.type)?.rise&&size[2]!==dimensions(picked)[2])&&
      candidate.r===picked.r&&roomOf(picked)===roomOf(candidate)){
     const issue=motionIssue(picked,picked,candidate,motionScene(picked))

@@ -8,7 +8,7 @@ paint=function(...args){
   maps:currentMaps().every(m=>m?.images[1]),gpu:!!gpu})
  return originalPaint(...args)
 }
-window.readScene=()=>({active,firstFrames,axon:!!axonPick,requests:!!entering,meshCount:mesh.filter(f=>f[7]?.type==='定制橱柜').length})
+window.readScene=()=>({active,accelerated:!!gpu,firstFrames,axon:!!axonPick,requests:!!entering,meshCount:mesh.filter(f=>f[7]?.type==='定制橱柜').length})
 window.changeCase=()=>{
  items=[{type:'定制橱柜',x:8660,y:4600,r:0,mat:1,tint:null,size:[3260,620,900],
   cabinet:{bays:['洗碗机','水槽 780','烤箱','燃气灶'],shelves:1}}]
@@ -55,13 +55,14 @@ window.rendererName=()=>plate.gl.getParameter(plate.gl.getExtension('WEBGL_debug
   const renderer=await p.evaluate(()=>rendererName())
   assert.doesNotMatch(renderer,/swiftshader|software|llvmpipe/i)
   const result=await p.evaluate(()=>readScene())
-  assert.ok(result.active&&result.firstFrames.length&&Object.values(result.firstFrames[0]).every(Boolean))
+  assert.ok(result.active&&result.accelerated&&result.firstFrames.length&&Object.values(result.firstFrames[0]).every(Boolean))
   await p.evaluate(()=>changeCase())
   await ready()
   await p.evaluate(()=>focusCase())
   await p.waitForFunction(()=>readScene().meshCount>1000)
   await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
   if(process.env.CAPTURE)await p.screenshot({path:process.env.CAPTURE+'/case.png'})
+  assert.ok(await p.evaluate(()=>readScene().accelerated))
   const count=await p.evaluate(()=>readScene().meshCount)
   await click('iso')
   await ready()

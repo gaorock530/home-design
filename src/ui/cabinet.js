@@ -70,6 +70,10 @@ function builtInDraft(o){
   if(spans.some(Boolean))cfg.spans=spans
   if(levels.some(v=>v.length))cfg.levels=levels
   if(opened.some(Boolean))cfg.opened=opened
+  const travel=rows.map(r=>+r.querySelector('.travel').value||100)
+  const left=rows.map(r=>r.querySelector('.hinge').checked)
+  if(travel.some(v=>v!==100))cfg.travel=travel
+  if(left.some(Boolean))cfg.left=left
   const rate=+$('caseRate').value
   if(rate!==180)cfg.rate=rate
   return {cabinet:cfg}
@@ -83,11 +87,13 @@ function editBays(bays,cfg={}){
   field.value=bays[i]||'层板'
   label.append('第 '+(i+1)+' 格',field)
   const row=document.createElement('article')
-  row.innerHTML='<label>净宽 mm<input class="span" type="number" min="1" max="14045" placeholder="自动"></label><label>层板高度 mm<input class="levels" placeholder="如 400,850,1300"></label><label>开合<button class="openBay" type="button">关闭</button></label><button type="button" class="shutDrawer" hidden>收回抽屉</button>'
+  row.innerHTML='<label>净宽 mm<input class="span" type="number" min="1" max="14045" placeholder="自动"></label><label>层板高度 mm<input class="levels" placeholder="如 400,850,1300"></label><label>开合<button class="openBay" type="button">关闭</button></label><button type="button" class="shutDrawer" hidden>收回抽屉</button><label><span>开度 <output></output></span><input class="travel" type="range" min="0" max="100"></label><label>左侧铰链<input type="checkbox" class="hinge"></label>'
   row.prepend(label)
   row.querySelector('.span').value=cfg.spans?.[i]||''
   row.querySelector('.levels').value=cfg.levels?.[i]?.join(',')||''
   const button=row.querySelector('button')
+  row.querySelector('.travel').value=cfg.travel?.[i]??100
+  row.querySelector('.hinge').checked=cfg.left?.[i]??false
   button.value=cfg.opened?.[i]||0
   button.onclick=()=>{
    const count=drawerCount({type:picked.type,size:[0,0,+$('sizeZ').value]},field.value)
@@ -116,21 +122,30 @@ $('bayCount').onchange=()=>{
  editBays(cabinet.bays,cabinet)
 }
 $('shelfCount').onchange=$('bayFields').oninput=$('caseRate').oninput=drawCabinet
-function drawCabinet(){
+let previousCase
+function drawCabinet(event){
+ resetLeaves()
+ const from=previousCase
  const size=Array.from('XYZ',k=>+$('size'+k).value)
  for(const row of $('bayFields').children){
   const name=row.querySelector('select').value
   const levels=row.querySelector('.levels'),button=row.querySelector('button')
   levels.parentElement.hidden=levels.disabled=!['柜门','层板'].includes(name)
   const count=drawerCount({type:picked.type,size},name)
+  const travel=row.querySelector('.travel')
+  if(event?.target===travel)button.value=+travel.value?(+button.value||1):0
+  if(+button.value&&!+travel.value)travel.value=100
+  travel.parentElement.hidden=!count
+  if(!+button.value)travel.value=0
+  row.querySelector('output').value=(+button.value?travel.value:0)+'%'
+  row.querySelector('.hinge').parentElement.hidden=!count||name==='抽屉'
   button.parentElement.hidden=!count
   if(+button.value>count)button.value=0
   row.querySelector('.shutDrawer').hidden=name!=='抽屉'||!+button.value
   button.textContent=name==='抽屉'?(+button.value?'第 '+button.value+' 屉 · 下一屉':'拉开抽屉'):(+button.value?'关门':'开门')
  }
  const o={...picked,...builtInDraft(picked),size,tint:customTint}
- const canvas=$('caseDrawing'),pen=canvas.getContext('2d')
- pen.clearRect(0,0,canvas.width,canvas.height)
+ const canvas=$('caseDrawing')
  const {widths,issue:fit}=cabinetLayout(o)
  const issue=fit||(!validSize(size)||!validCabinet(o)?'请检查净宽、层板（最多 10 块，整数毫米）和单价':'')
  $('caseTotals').textContent=issue||caseBudget(o).text
@@ -138,19 +153,47 @@ function drawCabinet(){
  $('caseSupply').textContent=o.cabinet.bays.some(n=>inserts[n])?'应用时自动对接水电燃气。默认源点为示例，开孔与管线须复核。':''
  $('caseIssue').textContent=issue||'各格净宽 · '+widths.map(x=>Math.round(x)).join(' / ')+' mm'
  canvas.hidden=!!issue
+ previousCase=issue?null:o
  if(issue)return
- const [w,,h]=size,[sx,,sz]=scaleFactors(o)
+ for(const [i,row] of Array.from($('bayFields').children).entries()){
+  if(widths[i]>650)row.querySelector('.hinge').parentElement.hidden=true
+ }
+ if(from&&event?.target?.matches('.openBay,.travel'))animateLeaves(from,o,event.target.matches('.travel'))
+ else paintCase(o,m=>leafAmount(o,m))
+}
+function casePreviewParts(o){
+ const local={...o,x:0,y:0,r:0},dz=elevation(local)-kit.get(o.type).z
+ return cabinetParts(local).map(b=>Object.assign(partBox(local,b,dz),{unit:b.unit}))
+}
+function paintCase(o,amount,boards=casePreviewParts(o)){
+ const canvas=$('caseDrawing'),pen=canvas.getContext('2d')
+ pen.clearRect(0,0,canvas.width,canvas.height)
+ const [w,d,h]=dimensions(o)
  const extra=Math.max(...o.cabinet.bays.map(n=>n.startsWith('水槽')?385:n==='燃气灶'?37:0))
- const s=Math.min(532/w,226/(h+extra))
- pen.lineWidth=1.6;pen.strokeStyle='#524739'
- for(const b of cabinetParts(o).sort((a,b)=>b[2]-a[2])){
-  const [,x,,z,u,,t,m]=b
-  const rect=[280+x*s*sx,241-t*s*sz,(u-x)*s*sx,(t-z)*s*sz]
-  pen.fillStyle=m===10?baseColor(o):basePalette[m]
-  pen.fillRect(...rect);pen.strokeRect(...rect)
-  if(b.unit){
+ const reach=Math.max(420,...cabinetLayout(o).widths.map(n=>n>650?n/2:n))
+ const s=Math.min(520/(w+.26*(d+reach)),226/(h+extra+.21*(d+reach)))
+ const project=([x,y],z)=>[280+(x+.26*(y+reach/2))*s,242-(z+.21*(y+d/2+reach))*s]
+ const parts=boards.map(b=>b.rig?leafBox(b.rig,amount(b.rig)):b)
+ pen.lineWidth=1.2;pen.strokeStyle='#524739'
+ for(const b of parts.sort((a,b)=>b[2]-a[2]||a[6]-b[6])){
+  const q=outline(b),m=b[7]
+  const top=q.map(p=>project(p,b[6])),base=q.map(p=>project(p,b[3]))
+  const fill=(points,shade)=>{
+   pen.beginPath()
+   for(const p of points)pen.lineTo(...p)
+   pen.closePath()
+   pen.fillStyle=m===10?baseColor(o):basePalette[m]
+   pen.fill();pen.fillStyle='rgba(34,23,12,'+shade+')';pen.fill();pen.stroke()
+  }
+  fill(top,0)
+  for(let i=0;i<4;i++){
+   const j=(i+1)%4
+   if(top[j][0]>top[i][0])fill([top[i],top[j],base[j],base[i]],Math.abs(q[i][1]-q[j][1])>1?.23:.07)
+  }
+  const unit=b.unit
+  if(unit&&base[0][1]-top[0][1]>20){
    pen.fillStyle='#fff';pen.textAlign='center';pen.font='bold 17px system-ui'
-   if(rect[3]>24)pen.fillText(b.unit.type.split(' ').at(-1),rect[0]+rect[2]/2,rect[1]+rect[3]/2+6,rect[2]-4)
+   pen.fillText(unit.type.split(' ').at(-1),(base[0][0]+base[1][0])/2,(base[0][1]+top[0][1])/2,Math.max(1,base[1][0]-base[0][0]))
   }
  }
 }

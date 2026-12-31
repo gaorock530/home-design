@@ -1,0 +1,41 @@
+<mxfile host="app.diagrams.net">
+<diagram id="p2214-0" name="柜体开合与提交"><mxGraphModel pageWidth="760" pageHeight="900"><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+<mxCell id="n0" value="选择分格、门铰方向和开度" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#c9f1e4;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="80" y="70" width="600" height="72" as="geometry"/></mxCell>
+<mxCell id="n1" value="生成关门基准，保留门板、把手、抽盒尺寸" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="80" y="195" width="600" height="72" as="geometry"/></mxCell>
+<mxCell id="e1" edge="1" parent="1" source="n0" target="n1" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n2" value="逐帧检查运动区间，门绕轴旋转、抽屉沿轨道移动" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="80" y="320" width="600" height="72" as="geometry"/></mxCell>
+<mxCell id="e2" edge="1" parent="1" source="n1" target="n2" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n3" value="命中障碍时停止预览并报告格号与障碍物" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="80" y="445" width="600" height="72" as="geometry"/></mxCell>
+<mxCell id="e3" edge="1" parent="1" source="n2" target="n3" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n4" value="应用前重新校验完整行程和最终位置" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="80" y="570" width="600" height="72" as="geometry"/></mxCell>
+<mxCell id="e4" edge="1" parent="1" source="n3" target="n4" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n5" value="通过后提交方案，取消时还原缓冲区" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#c9f1e4;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="80" y="695" width="600" height="72" as="geometry"/></mxCell>
+<mxCell id="e5" edge="1" parent="1" source="n4" target="n5" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+</root></mxGraphModel></diagram>
+<diagram id="p2214-1" name="拆改与照明"><mxGraphModel pageWidth="760" pageHeight="900"><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+<mxCell id="n0" value="读取原有分区和手动灯位" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#c9f1e4;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="80" y="70" width="600" height="72" as="geometry"/></mxCell>
+<mxCell id="n1" value="提交墙体改动，重建连续可用区域" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="80" y="195" width="600" height="72" as="geometry"/></mxCell>
+<mxCell id="e1" edge="1" parent="1" source="n0" target="n1" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n2" value="按重叠面积继承吊顶参数，重新计算阵列" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="80" y="320" width="600" height="72" as="geometry"/></mxCell>
+<mxCell id="e2" edge="1" parent="1" source="n1" target="n2" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n3" value="把手动灯具分配到可容纳其轮廓的最近区域" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="80" y="445" width="600" height="72" as="geometry"/></mxCell>
+<mxCell id="e3" edge="1" parent="1" source="n2" target="n3" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n4" value="按场景取出每盏灯的亮度，更新直接光和间接光" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="80" y="570" width="600" height="72" as="geometry"/></mxCell>
+<mxCell id="e4" edge="1" parent="1" source="n3" target="n4" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n5" value="随方案保存，结构回退时恢复旧布局" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#c9f1e4;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="80" y="695" width="600" height="72" as="geometry"/></mxCell>
+<mxCell id="e5" edge="1" parent="1" source="n4" target="n5" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+</root></mxGraphModel></diagram>
+<diagram id="p2214-2" name="首次加载和漫游"><mxGraphModel pageWidth="760" pageHeight="900"><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+<mxCell id="n0" value="加载精细模型与当前饰面" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#c9f1e4;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="80" y="70" width="600" height="72" as="geometry"/></mxCell>
+<mxCell id="n1" value="空闲期预解码所选材质的法线与粗糙度贴图" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="80" y="195" width="600" height="72" as="geometry"/></mxCell>
+<mxCell id="e1" edge="1" parent="1" source="n0" target="n1" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n2" value="切换时并行显示加载层并请求资源" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="80" y="320" width="600" height="72" as="geometry"/></mxCell>
+<mxCell id="e2" edge="1" parent="1" source="n1" target="n2" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n3" value="沿用有效场景，或更新实例变换和分块范围" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="80" y="445" width="600" height="72" as="geometry"/></mxCell>
+<mxCell id="e3" edge="1" parent="1" source="n2" target="n3" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n4" value="静止时细化半影与反射，移动时采用低开销着色" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="80" y="570" width="600" height="72" as="geometry"/></mxCell>
+<mxCell id="e4" edge="1" parent="1" source="n3" target="n4" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n5" value="画面就绪后结束过渡" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#c9f1e4;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="80" y="695" width="600" height="72" as="geometry"/></mxCell>
+<mxCell id="e5" edge="1" parent="1" source="n4" target="n5" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+</root></mxGraphModel></diagram>
+</mxfile>

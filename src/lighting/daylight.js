@@ -116,11 +116,11 @@ for(let i=rooms.length-1;i>=0;i--){
 // This cache deliberately has no CAD room boundaries. A removed wall joins the two sides.
 let permeability,topologyKey
 function updateTopology(){
- const key=JSON.stringify([shell,!!hasDress()])
+ const key=JSON.stringify([shell,!!hasDress(),!!dress.ceilings])
  if(key===topologyKey)return
  topologyKey=key
  permeability=null
- if(!hasChanges(shell)&&!hasDress())return
+ if(!hasChanges(shell)&&!hasDress()&&!dress.ceilings)return
  permeability=new Float32Array(150*115).fill(1)
  for(const wall of M.B){
   const [name,x,y,z,u,v,t]=wall
@@ -147,6 +147,7 @@ function lightPath(x,y,u,v){
 
 function lighting(){
  lightRevision++
+ if(scene!==+$('scene').value&&dress.ceilings?.some(v=>v.lights))applyPieces()
  scene=+$('scene').value
  const hour=pref.sunHour??13
  sun=scene===0&&solar?siteSun(solar):sunPath(scene===0?hour:18)

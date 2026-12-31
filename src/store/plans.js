@@ -160,6 +160,11 @@ function restorePlan(p,keepView=false){
  for(let id of toggles)$(id).checked=p.visible[id]
  $('stylepick').selectedIndex=p.theme;$('scene').selectedIndex=p.scene;$('power').value=p.power
  palette(p.theme)
+ // P22.13 used CAD room ids even on plans with edited walls.
+ if(zoneMode()&&dress.ceilings?.some(v=>!v.zone)){
+  transferCeilings(zones,true)
+  applyPieces();lighting()
+ }
  // Migrate saved CAD floor overrides on an already edited P10 shell.
  if(zoneMode()&&!Object.keys(surfaces).some(zoneKey)){
   for(const z of zones){

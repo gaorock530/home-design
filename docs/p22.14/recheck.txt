@@ -1,0 +1,24 @@
+✔ P22.4 projected dimensions connect real rotated corners, heights and short spans, never clipped values (2507.944776ms)
+✔ P22.4 balcony appliance rotates and scales flush to the wall in walk mode, with persistence (12993.996462ms)
+✔ P22.12 cabinet bays fit before commit, copy, undo and restore without resizing the appliances (6993.79131ms)
+✔ P22.12 both sink widths, cooktop, dishwasher and oven fit fixed apertures and turn with their case (1813.832414ms)
+✔ P22.12 shelving, clothes rail, wall TV, hood and water heater persist with valid wall anchors (7863.613274ms)
+✔ P22.12 narrow case, appliance preset and manual wall selection stay local until applied (3720.82727ms)
+✔ P22.13 · WASD 轻触、长按、失焦、属性面板和打字互不干扰 (9104.714724ms)
+✔ P22.13 · 自由净宽、逐格层板、柜门和抽屉开合、拆单及回退 (4115.952256ms)
+✔ P22.13 · 橱柜开孔和七条自动支线按格更新、旋转、删除并保留手工线路 (2103.207588ms)
+✔ P22.13 · 分区灯位、色温、回形吊顶、灯带、恢复与撤销 (6259.212415ms)
+✔ P22.14 · 门扇中段薄障碍，收拢和全开均不相交，直接应用也被拦截 (1933.935333ms)
+✔ P22.14 · 左铰链和抽屉分格开度连续插值，保留半开状态及原始下料尺寸 (5874.289447ms)
+✔ P22.14 · 自由灯位拖动、独立调光、三场景切换与本地数据回读 (5624.196673ms)
+✔ P22.14 · 新墙分区与拆除后重排吊顶，灯具不穿墙、不重复，撤销复原 (3813.718338ms)
+✔ P22.14 · 拆墙合并保留两区手动灯位、再分隔重排、灯位状态可校验 (21030.210845ms)
+✔ P22.14 · 旋转柜抽屉移动途中撞到横杆，减小行程后无冲突 (2465.446713ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 100151.317402

@@ -61,7 +61,7 @@ float directSun(vec3 pos,vec3 normal){
  float nearDepth=min(min(texture2D(sunDepth,q.xy-probe).r,texture2D(sunDepth,q.xy+probe).r),
                      min(texture2D(sunDepth,q.xy-probe.yx).r,texture2D(sunDepth,q.xy+probe.yx).r));
  float separation=max(0.,d-min(blocker,nearDepth));
- float penumbra=.52+3.52*sqrt(smoothstep(.0008,.096,separation));
+ float penumbra=.44+3.78*sqrt(smoothstep(.0004,.086,separation));
  vec2 offset=vec2(.84,.54)*penumbra*(1.+.48*(1.-max(0.,dot(normal,sunlight.xyz))))/2048.;
  vec2 crossOffset=vec2(-offset.y,offset.x);
  vec2 diag=(offset+crossOffset)*.74;
@@ -393,6 +393,11 @@ void main(){
  if(m==44.){
   vec3 r=reflect(-view,n);
   float highlight=band(r.z,.08,.58,.18)*band(r.x,-.6,.14,.32);
+  if(!inMotion&&r.z>.08){
+   vec2 hit=(p+(2710.-z)*r.xy/r.z+525.)/vec2(15000.,23000.);
+   if(abs(hit.x-.5)<.5&&abs(hit.y-.25)<.25)
+    rgb+=effects.z*(.1+.24*rim)*texture2D(lightMap,hit+vec2(0.,.5)).a*lux;
+  }
   float glazingLight=weather.z*max(-r.y,0.)+weather.w*max(r.y,0.);
   rgb+=effects.z*(.038+.19*rim)*highlight*mix(lux,vec3(.88,.94,1.)*sky*glazingLight,.58);
  }

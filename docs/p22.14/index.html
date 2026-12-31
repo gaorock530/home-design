@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>天穹 · P22.14 漫游对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1080px;background:#14191f;color:#edf1f5;font:15px/1.65 system-ui;padding:5vh 5vw 9vh}
+header,footer{display:flex;gap:20px;justify-content:space-between;align-items:center}
+a,header{color:#92e5d3}h1{font-size:clamp(23px,4vw,36px);margin:.45em 0}h2{font-size:19px;margin:2em 0 .5em}
+figure{position:relative;margin:1em 0;overflow:hidden;border-radius:12px;background:#21272f}
+img{width:100%;display:block}#new{position:absolute;inset:0;clip-path:inset(0 0 0 var(--split))}
+i{position:absolute;inset:0 auto 0 var(--split);border-left:2px solid #a4ffef;pointer-events:none}
+input{width:100%;margin:0;accent-color:#92e5d3;height:34px;cursor:ew-resize}label{display:flex;justify-content:space-between}
+p,footer{color:#b4c4cf}table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}th,td{padding:.65em .15em;border-bottom:1px solid #38434e}th:first-child{text-align:left}td:last-child{color:#92e5d3}
+section{display:grid;grid-template-columns:1fr 1fr;gap:14px}section img{border-radius:9px}footer{margin-top:30px}
+@media(max-width:650px){section{grid-template-columns:1fr}body{font-size:14px}}
+</style>
+<header>牧云台 · 天穹 <a href="../../index.html">返回编辑器 ↗</a></header>
+<h1>同一视角看嵌入式厨电</h1>
+<p>测试柜宽 3260 mm。拖动滑杆查看下沉式沥水篮、烤箱细节、台面受光和阴影。</p>
+<figure style="--split:45%">
+<img src="before.png" alt="P22.13 厨电四件套"><img id="new" src="after.png" alt="P22.14 厨电四件套"><i></i>
+</figure>
+<label for="split"><span>左 · P22.13</span><span>右 · P22.14</span></label>
+<input id="split" type="range" value="45" aria-label="左右画面对比分界">
+<script>document.querySelector('input').oninput=e=>document.querySelector('figure').style.setProperty('--split',e.target.value+'%')</script>
+<h2>漫游渲染实测</h2>
+<p>AMD Radeon Pro 555X · WebGL 2 · 960 × 600<br>每版 5 轮，每轮预热 24 帧，记录 96 帧。每轮在新页面打开，切换计时包含加载遮罩，重复进入从返回轴测后开始计时。启动与切换为中位数，帧率按全部帧间隔计算。GPU 时间取硬件计时查询结果。</p>
+<table><thead><tr><th>指标</th><th>P22.13</th><th>P22.14</th></tr></thead><tbody><tr><th>打开页面</th><td>2083.3 ms</td><td>1994.1 ms</td></tr>
+<tr><th>首次进入漫游</th><td>1841.9 ms</td><td>1797.9 ms</td></tr>
+<tr><th>再次进入漫游</th><td>334.2 ms</td><td>215.5 ms</td></tr>
+<tr><th>GPU 中位数</th><td>3.01 ms</td><td>3 ms</td></tr>
+<tr><th>GPU P95</th><td>3.22 ms</td><td>3.21 ms</td></tr>
+<tr><th>帧间隔 P95</th><td>16.7 ms</td><td>16.8 ms</td></tr>
+<tr><th>平均帧率</th><td>60 FPS</td><td>60 FPS</td></tr></tbody></table>
+<p>固定路径覆盖定制橱柜、嵌入式厨电和回形吊顶。启动包含本地资源准备及遮罩过渡，受缓存与系统负载影响。遮罩淡出从 165 ms 缩到 95 ms，切换节省的时间包含这 70 ms。首次进入差距较小，GPU 耗时基本持平。帧率受显示刷新限制。</p>
+<h2>灯位预览与漫游顶面</h2>
+<section><a href="lighting.png"><img src="lighting.png" alt="灯光与吊顶面板"></a><a href="ceiling.png"><img src="ceiling.png" alt="回形吊顶与周边灯带"></a></section>
+<h2>逐格控制柜门和抽屉</h2><a href="cabinet.png"><img src="cabinet.png" alt="柜门与抽屉预览"></a><footer><a href="gpu.json">逐帧数据</a><a href="regression.txt">浏览器回归</a><a href="flow.drawio">设计流程</a></footer>
+</html>

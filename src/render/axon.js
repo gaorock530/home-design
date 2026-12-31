@@ -38,6 +38,7 @@ function createPlate(canvas,gl){
  key.shadow.camera.updateProjectionMatrix()
  key.shadow.bias=-.00013;key.shadow.normalBias=5
  renderer.debug.onShaderError=()=>{throw Error("轴测着色失败")}
+ const panels=[]
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.shadowMap.autoUpdate=false
  world.add(sky,key,key.target)
@@ -129,6 +130,7 @@ function createPlate(canvas,gl){
   motors.clear();loads.clear()
   const palette=M.P.map(rgb)
   clips.length=0;cutAngle=null
+  panels.length=0
   const xyz=[],norm=[],style=[],tints=[],indices=[],ranges=[]
   const maps=patterns.map((_,i)=>patternAt(i))
   uniforms.finishMap.value=maps.map(m=>textureCache.get(m.id)?.images[0]||null)
@@ -144,6 +146,7 @@ function createPlate(canvas,gl){
   const tintsByRGB=new Map()
   function batch(id,side,m,color,points,index,pitch=0,pitchY=0){
    const start=xyz.length/3,b=M.B[id]
+   if(b?.rig)panels.push({rig:b.rig,start,end:start+points.length})
    if(b?.owner?.mount||b?.accessory)loadRange(loads,motorHost(b.owner,b.accessory),start,start+points.length)
    const cloth=[8,11,13,32,38].includes(m),wood=[2,6,9,31].includes(m)
    const map=wood?1:cloth?3:m===0?2:m===26||m===27||m===25&&!plainTile(pitch===tileSize(25)?25:pitch)?0:-1
@@ -323,7 +326,13 @@ function createPlate(canvas,gl){
    renderer.setViewport(0,0,canvas.width,canvas.height)
   }
  }
- return {gl,paint,preview,renderer,pose(owner,draft,running){
+ function swing(owner,amount){
+  if(writeLeaves(panels,owner,amount,solid?.geometry)){
+   renderer.shadowMap.needsUpdate=true
+   draw()
+  }
+ }
+ return {gl,paint,preview,renderer,swing,pose(owner,draft,running){
   if(!writeMotor(motors.get(owner),draft,solid?.geometry))return false
   moveLoads(loads,owner,draft,solid.geometry)
   const now=performance.now()

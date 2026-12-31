@@ -129,7 +129,11 @@ function commitShell(next,frame,label,reverse=false){
  shell=next
  if(reverse&&reverse.after===previous.before)restoreObjects(reverse.before)
  palette(theme)
- const conflict=followSurfaces()
+ if(dress.ceilings&&!(reverse&&reverse.after===previous.before)){
+  transferCeilings(old,wasEdited)
+  applyPieces();lighting()
+ }
+ const conflict=!validCeilings(dress.ceilings)?'合并后的灯位超出容量，请先减少灯具':followSurfaces()
  if(conflict){
   shell=previous.shell;surfaces=previous.surfaces;swings=previous.swings
   restoreObjects(previous.before);palette(theme)

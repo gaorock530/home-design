@@ -185,21 +185,24 @@ function detail(n,x,y,z,u,v,t,m){
  return false
 }
 function localMesh(o,dz,emit,owner=o){
- let start=mesh.length,seen=new Set(),[sx,sy,sz]=scaleFactors(o)
- function normal(n){
-  if(!o.size)return [...turnVec(n[0],n[1],o.r),n[2]]
-  let [x,y]=turnVec(n[0]/sx,n[1]/sy,o.r),z=n[2]/sz,length=Math.hypot(x,y,z)||1
-  return [x/length,y/length,z/length]
+ const start=mesh.length,seen=new Set(),[sx,sy,sz]=scaleFactors(o)
+ const k=kit.get(o.type),[c,s]=turnVec(1,0,o.r)
+ function normal(v,i){
+  const nx=v[i]/sx,ny=v[i+1]/sy,z=v[i+2]/sz
+  const x=c*nx-s*ny,y=s*nx+c*ny,length=o.size?Math.hypot(x,y,z)||1:1
+  v[i]=x/length;v[i+1]=y/length;v[i+2]=z/length
  }
  emit()
  for(let i=start;i<mesh.length;i++){
-  let face=mesh[i]
+  const face=mesh[i]
   face[7]=owner
-  ;[face[2],face[3],face[4]]=normal(face.slice(2,5))
-  for(let pt of face[0])if(!seen.has(pt)){
+  normal(face,2)
+  for(const pt of face[0])if(!seen.has(pt)){
    seen.add(pt)
-   ;[pt[0],pt[1]]=position(o,pt[0],pt[1]);pt[2]=scaledZ(o,pt[2],dz)
-   if(pt.normal)pt.normal=normal(pt.normal)
+   const x=(pt[0]-k.x)*sx,y=(pt[1]-k.y)*sy
+   pt[0]=o.x+c*x-s*y;pt[1]=o.y+s*x+c*y
+   pt[2]=scaledZ(o,pt[2],dz)
+   if(pt.normal)normal(pt.normal,0)
   }
  }
 }
@@ -356,10 +359,10 @@ if(value&&!value.replica&&models.has(value.type)&&!(value.type==='吊灯'&&z>=va
   const seen=new Set(),origin={x:0,y:0,z:0,value}
   for(let j=begin;j<mesh.length;j++)applyDecorPose(mesh[j],origin,seen)
  }
-}else if(b.customDecor&&/落地灯|台灯|吊灯|吸顶灯|筒灯/.test(n)){
+}else if(b.roundLamp||b.customDecor&&/落地灯|台灯|吊灯|吸顶灯|筒灯/.test(n)){
  // Lathed base, stem and diffuser. Each profile shares a circular cross section.
  const part=b.local||b,cx=(x+u)/2,cy=(y+v)/2,r=(part[4]-part[1])/2
- const shade=m===16||m===7,top=shade?r*.76:r
+ const shade=!b.roundLamp&&(m===16||m===7),top=shade?r*.76:r
  const slope=(r-top)/(t-z),len=Math.hypot(1,slope),ring=[]
  for(let i=0;i<24;i++){
   const a=PI*i/12,c=Math.cos(a),s=Math.sin(a)
@@ -375,13 +378,19 @@ if(value&&!value.replica&&models.has(value.type)&&!(value.type==='吊灯'&&z>=va
 }else if(b.owner){
  let src=b.source.slice();src[7]=m
  if(m>=29&&!b.owner.mat)styles[m]=b.owner.type==="沙发"?3:[6,9,2].includes(b.source[7])?1:[8,11,13].includes(b.source[7])?2:0
- if(b.source.unit&&models.has(b.source.unit.type)){
+ if(b.rig){
+  block(b)
+  for(let i=begin;i<mesh.length;i++){mesh[i][7]=b.owner;mesh[i].rig=b.rig}
+ }else if(b.source.unit&&models.has(b.source.unit.type)){
   const unit=embeddedPiece(b)
   localMesh(unit,z-kit.get(unit.type).z,()=>emitModel(unit.type,models.get(unit.type),unit),b.owner)
  }else if(models.has(b.owner.type)&&b.owner.type.includes('床头柜')&&b.accessory){
   if(src[3]===480&&$('fixtures').checked)localMesh(b.owner,b.dz,()=>emitModel('床头灯',models.get('床头灯'),b.owner))
  }else if(!models.has(b.owner.type)||usesProxy(b.owner)||b.owner.type==='茶几'&&b.source[3]>=410)localMesh(b.owner,b.dz,()=>{if(!detail(...src))block(src)})
 }else if(!detail(...(b.original||b)))block(b.original||b,n.startsWith('地面/')?1:n.startsWith('墙体/')?3:0)
+if(b.emission)for(let i=begin;i<mesh.length;i++){
+ mesh[i][1]=b.emission;mesh[i][6]=46
+}
 if(b.service)for(let i=begin;i<mesh.length;i++)mesh[i][7]='厨卫/'+b.service
 if(b.accessory)tagFaces(b.accessory,begin)
 if(bake&&!isShell(b))collectShadow(b,movableCasters,occlusion)

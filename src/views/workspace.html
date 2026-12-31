@@ -32,7 +32,14 @@
  <div id="sunPane"><div class="stack" id="sceneTools"></div><h3>灯位与吊顶</h3><div class="stack">
   <form id="ceilingPlan">
 <label>设计区域<select name="room"></select></label>
-<canvas width="500" height="232" aria-label="吊顶与灯位预览"></canvas>
+<canvas width="500" height="232" aria-label="吊顶与灯位预览，点击空白处加灯，拖动灯具调整位置"></canvas>
+<div class="pair"><button id="manualLights" type="button">自由布灯</button><button id="arrayLights" type="button" hidden>返回阵列</button></div>
+<div id="pointLights" hidden>
+<div class="pair"><label>当前灯位<select id="lightIndex"></select></label><label>灯型<select id="lightType"><option>筒灯</option><option>线性灯</option></select></label></div>
+<div class="pair"><label>距左 mm<input type="number" id="lightX"></label><label>距下 mm<input type="number" id="lightY"></label></div>
+<div class="pair"><label>联动场景<select id="lightScene"><option>自然日光</option><option>傍晚会客</option><option>夜间休闲</option></select></label><label><span>亮度 <output id="lightValue"></output></span><input type="range" id="lightLevel"></label></div>
+<div class="pair"><button type="button" id="plusLight">加灯</button><button type="button" id="minusLight">移除本灯</button></div>
+</div>
 <div class="pair"><label>吊顶<select name="style"><option>回形吊顶</option><option>平顶</option><option>原顶</option></select></label><label>下吊 mm<input name="drop" type="number" required min="60" max="450" value="150"></label></div>
 <label>边宽 mm<input name="edge" type="number" required min="120" max="600" value="300"></label>
 <div class="pair"><label>灯具<select name="kind"><option>筒灯</option><option>线性灯</option><option>无灯</option></select></label><label>色温<select name="kelvin"><option value="3000">暖光 3000 K</option><option value="4000">自然 4000 K</option><option value="6000">冷光 6000 K</option></select></label></div>

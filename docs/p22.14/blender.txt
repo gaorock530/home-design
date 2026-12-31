@@ -1,0 +1,7 @@
+Heater (340, 175, 540) vertices 2368
+Washer (598, 585, 775) vertices 4856
+Oven (595, 568, 454) vertices 8686
+Rain (350, 600, 1660) vertices 4850
+Bowl (780, 480, 565) vertices 8674
+Blender 3.4.1 (hash 55485cb379f7 built 2022-12-20 00:46:16)
+Blender quit

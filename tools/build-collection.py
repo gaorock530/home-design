@@ -370,6 +370,11 @@ for s in (-1, 1):
     box('Trim', (0, -254, 182+s*102), (454, 5, 4), 1)
 for j in range(7):
     box('Black', (-222+74*j, -262, 351), (62, 3, 4), .8)
+# Raised fan hub and brushed pull on the water cartridge.
+post('Black', (139, -260, 187), (139, -263, 187), 13, 13)
+post('Steel', (139, -263, 187), (139, -265, 187), 6, 6)
+box('Black', (189, -269, 391), (78, 3, 9), 1)
+box('Steel', (189, -271, 395), (81, 4, 3), 1)
 complete((595, 568, 454))
 
 
@@ -442,11 +447,18 @@ for j in range(20):
     post('Black', (228+36*cos(a), 48+36*sin(a), 11),
          (228+36*cos(a), 48+36*sin(a), 13), 3, 3)
 drain = m.parts[drain_start:]
-oval('Slate', -236, -31, 7, 228, 384, 15, 5, .18)
+# Suspended strainer, with the perforated floor below the sliding rails.
+box('Slate', (-236, -31, -85), (210, 352, 6), 2)
+for s in (-1, 1):
+    box('Slate', (-236+s*103, -31, -31), (5, 355, 106), 2)
+    box('Slate', (-236, -31+s*175, -31), (207, 5, 106), 2)
+    box('Steel', (-236+s*98, -31, 19), (2, 348, 3), .7)
+for z in (-30, -42):
+    box('Black', (366, 65, z), (3, 62, 6), 1)
 for s in (-1, 1):
     box('Trim', (-236+s*105, -31, 23), (15, 369, 11), 4)
     box('Trim', (-236, -31+s*182, 23), (210, 16, 11), 4)
-dots('Black', [(-236+x, y-31, 23) for x in range(-84, 85, 14) for y in range(-154, 155, 14)], 4)
+dots('Black', [(-236+x, y-31, -81) for x in range(-84, 85, 14) for y in range(-154, 155, 14)], 4)
 # Flip perforations up towards the viewer.
 for face in m.parts[-1].data.polygons:
     face.flip()

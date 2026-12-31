@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="zh-CN">
 <head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"><title>牧云台 · 天穹 | 2 楼材料方案</title><style>
 body{margin:0;background:#151a21}
-#viewLoad{--fade:165ms;position:fixed;inset:0;z-index:250;pointer-events:none;display:grid;place-content:center;justify-items:center;gap:13px;background:#151a21;color:#f4efe6;font:500 14px system-ui;letter-spacing:.08em}
+#viewLoad{--fade:95ms;position:fixed;inset:0;z-index:250;pointer-events:none;display:grid;place-content:center;justify-items:center;gap:13px;background:#151a21;color:#f4efe6;font:500 14px system-ui;letter-spacing:.08em}
 #viewLoad svg{color:#93dcc6}
 #viewLoad i{width:124px;height:2px;background:#34434a;overflow:hidden}
 #viewLoad i:after{content:"";display:block;width:48%;height:100%;background:#93dcc6;animation:loadLine 1s ease-in-out infinite alternate}
@@ -13,14 +13,14 @@ body{margin:0;background:#151a21}
 #viewLoad[aria-busy=true] i:after{will-change:transform}
 @media(prefers-reduced-motion:reduce){#viewLoad{--fade:0s}#viewLoad i:after{animation:none;width:100%}}
 </style>
-<link rel="stylesheet" href="app/workspace.css?v=cd659ac0bd0f409d">
+<link rel="stylesheet" href="app/workspace.css?v=428a776dd61659ae">
 <link rel="stylesheet" href="app/ui/controls.css?v=ca4bade04be4daa6">
 <script defer src="app/vendor/three.min.js?v=9f506fdbafaf0029"></script>
 <script defer src="app/house.js?v=a0c1ae76381a702c"></script>
 <script defer src="app/geometry.js?v=7a0b36ab53175b3b"></script>
-<script defer src="app/ui/controls.js?v=d25e1e1d9f35b85a"></script>
-<script defer src="app/render/interior.js?v=0352671acbf50355"></script>
-<script defer src="app/studio.js?v=8c57d4708e845562"></script>
+<script defer src="app/ui/controls.js?v=64f2dc9ccbb38c75"></script>
+<script defer src="app/render/interior.js?v=d2d8a405439b63ae"></script>
+<script defer src="app/studio.js?v=9270b941bad1a50d"></script>
 </head>
 <body>
 <div id="viewLoad" role="status" aria-busy="true">
@@ -170,7 +170,7 @@ body{margin:0;background:#151a21}
 <b>柜体分格</b><small>净宽留空自动分配 · 层板高度从柜底算起</small>
 <button id="fillKitchen" type="button" hidden>填入厨电四件套 · 柜宽至少 3100 mm</button>
 <div class="row"><label>分格数<select id="bayCount"></select></label><label>每格层板数<select id="shelfCount"></select></label></div>
-<canvas id="caseDrawing" width="560" height="256" role="img" aria-label="柜体正立面预览"></canvas>
+<canvas id="caseDrawing" width="560" height="256" role="img" aria-label="柜体开合预览"></canvas>
 <small id="caseIssue" role="status"></small><div id="bayFields"></div>
 <details id="caseBill"><summary>板材拆单与预算</summary>
 <label>板材综合单价 · 元/m²<input id="caseRate" type="number" min="0" max="10000" step=".01"></label>
@@ -591,7 +591,14 @@ body{margin:0;background:#151a21}
  <div id="sunPane"><div class="stack" id="sceneTools"></div><h3>灯位与吊顶</h3><div class="stack">
   <form id="ceilingPlan">
 <label>设计区域<select name="room"></select></label>
-<canvas width="500" height="232" aria-label="吊顶与灯位预览"></canvas>
+<canvas width="500" height="232" aria-label="吊顶与灯位预览，点击空白处加灯，拖动灯具调整位置"></canvas>
+<div class="pair"><button id="manualLights" type="button">自由布灯</button><button id="arrayLights" type="button" hidden>返回阵列</button></div>
+<div id="pointLights" hidden>
+<div class="pair"><label>当前灯位<select id="lightIndex"></select></label><label>灯型<select id="lightType"><option>筒灯</option><option>线性灯</option></select></label></div>
+<div class="pair"><label>距左 mm<input type="number" id="lightX"></label><label>距下 mm<input type="number" id="lightY"></label></div>
+<div class="pair"><label>联动场景<select id="lightScene"><option>自然日光</option><option>傍晚会客</option><option>夜间休闲</option></select></label><label><span>亮度 <output id="lightValue"></output></span><input type="range" id="lightLevel"></label></div>
+<div class="pair"><button type="button" id="plusLight">加灯</button><button type="button" id="minusLight">移除本灯</button></div>
+</div>
 <div class="pair"><label>吊顶<select name="style"><option>回形吊顶</option><option>平顶</option><option>原顶</option></select></label><label>下吊 mm<input name="drop" type="number" required min="60" max="450" value="150"></label></div>
 <label>边宽 mm<input name="edge" type="number" required min="120" max="600" value="300"></label>
 <div class="pair"><label>灯具<select name="kind"><option>筒灯</option><option>线性灯</option><option>无灯</option></select></label><label>色温<select name="kelvin"><option value="3000">暖光 3000 K</option><option value="4000">自然 4000 K</option><option value="6000">冷光 6000 K</option></select></label></div>

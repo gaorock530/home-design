@@ -2,21 +2,36 @@
 // Both builds use the same camera path and fixed drawing buffer.
 const {chromium}=require('playwright')
 const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=require('node:child_process')
-const out=process.argv[2]||'docs/p22.13'
-const base=process.env.BASE||'ed416a2'
+const out=process.argv[2]||'docs/p22.14'
+const base=process.env.BASE||'5fa67db'
 fs.mkdirSync(out,{recursive:true})
 const hook=`
 window.testCase=()=>{
  items=[{type:'定制橱柜',x:8660,y:4600,r:0,mat:1,tint:null,size:[3260,620,900],
   cabinet:{bays:['洗碗机','水槽 780','烤箱','燃气灶'],shelves:1}}]
- dress=blankDress();palette(theme);draw()
+ dress=blankDress()
+ dress.ceilings=[{room:getRoom(8440,3320),style:'回形吊顶',kind:'筒灯',edge:300,drop:150,rows:2,cols:3,kelvin:4000,power:75,strip:40}]
+ palette(theme);draw()
 }
 window.walkPosition=()=>[X,Y]
+window.testLeaves=()=>{
+ const o=items[0]
+ o.cabinet.bays=['柜门','抽屉','柜门']
+ palette(theme);build();inspect(o)
+ const frames=window.openFrames=[]
+ const swing=gpu.swing
+ gpu.swing=(owner,amount)=>{
+  const rig=M.B.find(b=>b.rig).rig
+  frames.push(amount(rig))
+  return swing(owner,amount)
+ }
+}
 window.testCamera=(ceiling=false)=>{
  X=8660;Y=ceiling?2130:2550;Z=ceiling?1560:1510;yaw=0;pitch=ceiling?.34:-.41
  invalidate()
 }
 window.runWalk=async()=>{
+ if(!gpu)throw Error("Walkthrough lost hardware acceleration")
  const gl=gpu.canvas.getContext('webgl2'),ext=gl.getExtension('EXT_disjoint_timer_query_webgl2')
  const device=gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)
  if(!ext||/swiftshader|software|llvmpipe/i.test(device))throw Error('No hardware timer on '+device)
@@ -56,7 +71,7 @@ function summarize(entries){
  const all=name=>entries.flatMap(e=>e[name]).sort((a,b)=>a-b)
  const quant=(name,p=.5)=>+all(name)[Math.ceil(p*all(name).length)-1].toFixed(2)
  const a=all('frameMs')
- return {openMs:quant('openMs'),enterMs:quant('enterMs'),gpuMs:quant('gpuMs'),gpu95:quant('gpuMs',.95),
+ return {openMs:quant('openMs'),enterMs:quant('enterMs'),repeatMs:quant('repeatMs'),gpuMs:quant('gpuMs'),gpu95:quant('gpuMs',.95),
  frame95:quant('frameMs',.95),fps:+(1000*a.length/a.reduce((s,t)=>s+t)).toFixed(2)}
 }
 async function sample(browser,build,capture){
@@ -64,7 +79,7 @@ async function sample(browser,build,capture){
  try{
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
-  for(const [file,contentType] of [['index.html','text/html'],['app/ui/controls.js','text/javascript'],['app/studio.js','text/javascript'],['app/workspace.css','text/css'],['assets/Fittings-detail.glb','model/gltf-binary']]){
+  for(const [file,contentType] of [['index.html','text/html'],['app/ui/controls.js','text/javascript'],['app/render/interior.js','text/javascript'],['app/studio.js','text/javascript'],['app/workspace.css','text/css'],['assets/Fittings-detail.glb','model/gltf-binary']]){
    let body=read(build,file)
    if(file==='app/studio.js')body=body.toString().replace('/* src/start.js */',()=>hook+'\n;')
    await p.route('**/'+file+'*',r=>r.fulfill({contentType,body}))
@@ -83,6 +98,10 @@ async function sample(browser,build,capture){
   const stats=await p.evaluate(()=>runWalk())
   assert.deepEqual(stats.buffer,[960,600])
   assert.ok(stats.gpuMs.every(n=>n>0))
+  await p.click('[data-view-to=iso]');await ready()
+  const repeat=await enter()
+  await ready()
+  const repeatMs=await p.evaluate(t=>performance.now()-t,repeat)
   if(capture){
    await p.evaluate(()=>testCamera());await tick()
    await p.screenshot({path:out+'/'+build+'.png'})
@@ -92,23 +111,37 @@ async function sample(browser,build,capture){
     await p.waitForFunction(([x,y])=>Math.hypot(walkPosition()[0]-x,walkPosition()[1]-y)>1,[x,y])
     await p.click('[data-view-to=iso]');await ready()
     await p.click('[data-tool=sun]')
+    await p.click('#manualLights')
+    await p.selectOption('#lightScene',{index:2})
+    await p.locator('#lightLevel').evaluate(el=>{el.value=37;el.dispatchEvent(new Event('input',{bubbles:true}))})
     await p.click('#ceilingPlan button[type=submit]')
-    await p.locator('#ceilingPlan').scrollIntoViewIfNeeded()
+    await p.selectOption('#lightScene',{index:2})
+    await p.locator('#ceilingPlan').evaluate(el=>el.scrollIntoView({block:'start'}))
     await tick();await p.screenshot({path:out+'/lighting.png'})
     await enter();await ready()
     await p.evaluate(()=>testCamera(true));await tick()
     await p.screenshot({path:out+'/ceiling.png'})
+    await p.evaluate(()=>{testCamera();testLeaves()})
+    await p.locator('.openBay').first().click()
+    await p.waitForFunction(()=>openFrames.at(-1)===1)
+    assert.ok(await p.evaluate(()=>openFrames.some(t=>t>0&&t<1)))
+    await p.locator('.travel').nth(1).evaluate(el=>{el.value=70;el.dispatchEvent(new Event('input',{bubbles:true}))})
+    await tick()
+    await p.locator('#caseDrawing').scrollIntoViewIfNeeded()
+    await p.screenshot({path:out+'/cabinet.png'})
+    await p.click('#propClose')
+    await p.waitForFunction(()=>openFrames.at(-1)===0)
    }
   }
   assert.deepEqual(errors,[])
-  return {build,openMs,enterMs,...stats}
+  return {build,openMs,enterMs,repeatMs,...stats}
  }finally{await p.close()}
 }
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-gpu','--use-angle=metal']})
  try{
   const runs=[]
-  for(const build of ['before','after','after','before','before','after']){
+  for(const build of ['before','after','after','before','before','after','after','before','after','before']){
    const r=await sample(browser,build,runs.length<2)
    runs.push(r);console.log(build,r.device,summarize([r]))
   }

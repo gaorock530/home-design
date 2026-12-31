@@ -70,6 +70,13 @@ function elevation(o){
  return mat?dimensions(mat)[2]:0
 }
 function partBox(o,b,dz=0){
+ const box=staticPart(o,b,dz)
+ if(!b.leaf)return box
+ const m=b.leaf,[x,y]=turnVec(m.x,m.y,o.r)
+ const rig={...m,x:o.x+x,y:o.y+y,owner:o,closed:box,delta:turnVec(0,-m.reach,o.r),base:leafAmount(o,m)}
+ return leafBox(rig,rig.base)
+}
+function staticPart(o,b,dz){
  let [n,x,y,z,u,v,t,m]=b,[a,c]=position(o,x,y),[d,e]=position(o,u,v)
  if(!Number.isInteger(o.r)){
   const part=[n,x,y,scaledZ(o,z,dz),u,v,scaledZ(o,t,dz),m]

@@ -81,6 +81,10 @@
 #property #saveTiming{width:100%;color:#aeefdf}
 #property :is(#saveTiming,#sceneSettings)[hidden]{display:none}
 #caseDrawing{position:static;width:100%;height:auto;background:#f3eee6;border-radius:9px}
+@media(min-height:720px) and (min-width:760px){
+ #property #caseDrawing{position:sticky;top:-4px;z-index:1;pointer-events:none}
+ #property #bayFields :is(input,select,button){scroll-margin-top:175px}
+}
 #property #bayFields{display:grid;gap:6px;margin:10px 0}
 #property #bayFields article{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:2px 10px;padding:6px 10px;border:1px solid #83959e54;border-radius:10px}
 #property #bayFields article label{min-width:0}
@@ -96,3 +100,5 @@
 #layoutEdit #caseWidth{width:74px;flex:none}
 #property #caseDrawing{box-shadow:none;filter:none;display:block;margin:10px 0}
 #property #caseDrawing[hidden]{display:none}
+#property #bayFields .hinge{width:19px;accent-color:#238476}
+#property #bayFields .travel{accent-color:#238476;padding:0}

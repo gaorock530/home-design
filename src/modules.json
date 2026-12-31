@@ -43,6 +43,7 @@
     "store/schemes",
     "ui/property",
     "ui/products",
+    "ui/case-motion",
     "ui/cabinet",
     "ui/motor",
     "ui/memory",

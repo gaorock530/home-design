@@ -67,6 +67,7 @@ function validCabinet(o){
  const aligned=(key,check)=>cfg[key]===undefined||Array.isArray(cfg[key])&&cfg[key].length===cfg.bays.length&&cfg[key].every(check)
  return Array.isArray(cfg.bays)&&integer(cfg.bays.length,1,8)&&integer(cfg.shelves,0,10)&&
   aligned('spans',v=>integer(v,0,14045))&&aligned('levels',v=>Array.isArray(v)&&v.length<=10&&v.every(z=>integer(z,1,2800)))&&
+  aligned('travel',v=>integer(v,1,100))&&aligned('left',v=>typeof v==='boolean')&&
   aligned('opened',(v,i)=>integer(v,0,drawerCount(o,cfg.bays[i])))&&
   (cfg.rate===undefined||Number.isFinite(cfg.rate)&&cfg.rate>=0&&cfg.rate<=10000)&&
   cfg.bays.every(name=>cabinetOptions(o.type).includes(name))&&!cabinetLayout(o).issue
@@ -78,10 +79,10 @@ function drawerCount(o,name){
 function cabinetParts(o,cutList){
  const [w,d,h]=dimensions(o),{bays,shelves}=cabinetSpec(o),{widths,issue}=cabinetLayout(o)
  if(issue)return kit.get(o.type).list
- const [sx,sy,sz]=scaleFactors(o),parts=[],{levels,opened}=cabinetSpec(o)
+ const [sx,sy,sz]=scaleFactors(o),parts=[],{levels,left}=cabinetSpec(o)
  const kitchen=o.type==='定制橱柜',top=h-(kitchen?30:18),front=-d/2,back=d/2
  if(cutList&&kitchen)cutList.push({label:'整块台面',long:w,short:d,thick:30,bay:'整柜'})
- let bay=0
+ let bay=0,leaf
  function board(x,y,z,u,v,t,material=10,label='柜体板'){
   if(u<=x||v<=y||t<=z)return
   if(cutList&&(material===10||material===11)){
@@ -89,38 +90,31 @@ function cabinetParts(o,cutList){
    cutList.push({label:material===11?'背板':label,long,short,thick,bay})
   }
   const b=['家具/'+o.type,x/sx,y/sy,z/sz,u/sx,v/sy,t/sz,material]
+  if(leaf)b.leaf=leaf
   parts.push(b)
   return b
  }
  function door(l,r,z,t,drawer=0){
-  const open=opened?.[bay-1]===(drawer||1)
   if(t-z<12)return
   const n=!drawer&&r-l>650?2:1
   for(let i=0;i<n;i++){
    const width=(r-l)/n,x=l+width*i
-   const reach=drawer&&open?Math.min(d-80,420):0
-   const edge=front-reach
+   const edge=front,reverse=n===2?!i:left?.[bay-1]
+   leaf={bay:bay-1,drawer,reach:Math.min(d-80,420),x:reverse?x+2:x+width-2,y:front+6,sign:reverse?-1:1}
    if(drawer){
     const rear=edge+d-35
     board(x+15,edge+24,z+20,x+width-15,rear,z+38,10,'抽底')
     for(const a of [x+15,x+width-33])board(a,edge+24,z+38,a+18,rear,t-26,10,'抽侧')
     board(x+33,rear-18,z+38,x+width-33,rear,t-26,10,'抽后板')
    }
-   if(open&&!drawer){
-    const pivot=n===2&&!i?x+2:x+width-20
-    board(pivot,front+28-width,z+2,pivot+18,front+24,t-2,10,'门板')
-    const a=n===2&&!i?pivot-6:pivot+18
-    const y=Math.min(t-44,z+1040)
-    board(a,front+57-width,Math.max(z+4,y-118),a+6,front+67-width,y,4)
-    continue
-   }
    board(x+2,edge+6,z+2,x+width-2,edge+24,t-2,10,drawer?'抽面':'门板')
-   if(t-z<70)continue
+   if(t-z<70){leaf=null;continue}
    const y=Math.min(t-44,z+1040)
    if(!drawer&&t-z>400){
-    const a=x+(n===2&&!i?width-36:36)
+    const a=x+(reverse?width-36:36)
     board(a-5,front,y-118,a+5,front+6,y,4)
    }else board(x+width/2-52,edge,y-4,x+width/2+52,edge+6,y+4,4)
+   leaf=null
   }
  }
  let l=-w/2+18
@@ -168,4 +162,22 @@ function cabinetParts(o,cutList){
   l=r+18
  })
  return parts
+}
+
+// Use the same hinge or rail for layout, swept collision and both GPU passes.
+function leafAmount(o,m){
+ const c=o.cabinet
+ return c?.opened?.[m.bay]===(m.drawer||1)?(c.travel?.[m.bay]??100)/100:0
+}
+function leafTransform(m,t){
+ const angle=m.drawer?0:m.sign*t*Math.PI/2,c=Math.cos(angle),s=Math.sin(angle)
+ const dx=m.drawer?t*m.delta[0]:m.x-c*m.x+s*m.y
+ const dy=m.drawer?t*m.delta[1]:m.y-s*m.x-c*m.y
+ return (x,y,normal=false)=>[c*x-s*y+(normal?0:dx),s*x+c*y+(normal?0:dy)]
+}
+function leafBox(m,t){
+ const transform=leafTransform(m,t)
+ const b=orientedBox(m.closed,outline(m.closed).map(([x,y])=>transform(x,y)))
+ b.rig=m
+ return b
 }

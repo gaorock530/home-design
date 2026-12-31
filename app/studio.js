@@ -743,6 +743,11 @@ function restorePlan(p,keepView=false){
  for(let id of toggles)$(id).checked=p.visible[id]
  $('stylepick').selectedIndex=p.theme;$('scene').selectedIndex=p.scene;$('power').value=p.power
  palette(p.theme)
+ // P22.13 used CAD room ids even on plans with edited walls.
+ if(zoneMode()&&dress.ceilings?.some(v=>!v.zone)){
+  transferCeilings(zones,true)
+  applyPieces();lighting()
+ }
  // Migrate saved CAD floor overrides on an already edited P10 shell.
  if(zoneMode()&&!Object.keys(surfaces).some(zoneKey)){
   for(const z of zones){
@@ -1203,6 +1208,7 @@ function validCabinet(o){
  const aligned=(key,check)=>cfg[key]===undefined||Array.isArray(cfg[key])&&cfg[key].length===cfg.bays.length&&cfg[key].every(check)
  return Array.isArray(cfg.bays)&&integer(cfg.bays.length,1,8)&&integer(cfg.shelves,0,10)&&
   aligned('spans',v=>integer(v,0,14045))&&aligned('levels',v=>Array.isArray(v)&&v.length<=10&&v.every(z=>integer(z,1,2800)))&&
+  aligned('travel',v=>integer(v,1,100))&&aligned('left',v=>typeof v==='boolean')&&
   aligned('opened',(v,i)=>integer(v,0,drawerCount(o,cfg.bays[i])))&&
   (cfg.rate===undefined||Number.isFinite(cfg.rate)&&cfg.rate>=0&&cfg.rate<=10000)&&
   cfg.bays.every(name=>cabinetOptions(o.type).includes(name))&&!cabinetLayout(o).issue
@@ -1214,10 +1220,10 @@ function drawerCount(o,name){
 function cabinetParts(o,cutList){
  const [w,d,h]=dimensions(o),{bays,shelves}=cabinetSpec(o),{widths,issue}=cabinetLayout(o)
  if(issue)return kit.get(o.type).list
- const [sx,sy,sz]=scaleFactors(o),parts=[],{levels,opened}=cabinetSpec(o)
+ const [sx,sy,sz]=scaleFactors(o),parts=[],{levels,left}=cabinetSpec(o)
  const kitchen=o.type==='定制橱柜',top=h-(kitchen?30:18),front=-d/2,back=d/2
  if(cutList&&kitchen)cutList.push({label:'整块台面',long:w,short:d,thick:30,bay:'整柜'})
- let bay=0
+ let bay=0,leaf
  function board(x,y,z,u,v,t,material=10,label='柜体板'){
   if(u<=x||v<=y||t<=z)return
   if(cutList&&(material===10||material===11)){
@@ -1225,38 +1231,31 @@ function cabinetParts(o,cutList){
    cutList.push({label:material===11?'背板':label,long,short,thick,bay})
   }
   const b=['家具/'+o.type,x/sx,y/sy,z/sz,u/sx,v/sy,t/sz,material]
+  if(leaf)b.leaf=leaf
   parts.push(b)
   return b
  }
  function door(l,r,z,t,drawer=0){
-  const open=opened?.[bay-1]===(drawer||1)
   if(t-z<12)return
   const n=!drawer&&r-l>650?2:1
   for(let i=0;i<n;i++){
    const width=(r-l)/n,x=l+width*i
-   const reach=drawer&&open?Math.min(d-80,420):0
-   const edge=front-reach
+   const edge=front,reverse=n===2?!i:left?.[bay-1]
+   leaf={bay:bay-1,drawer,reach:Math.min(d-80,420),x:reverse?x+2:x+width-2,y:front+6,sign:reverse?-1:1}
    if(drawer){
     const rear=edge+d-35
     board(x+15,edge+24,z+20,x+width-15,rear,z+38,10,'抽底')
     for(const a of [x+15,x+width-33])board(a,edge+24,z+38,a+18,rear,t-26,10,'抽侧')
     board(x+33,rear-18,z+38,x+width-33,rear,t-26,10,'抽后板')
    }
-   if(open&&!drawer){
-    const pivot=n===2&&!i?x+2:x+width-20
-    board(pivot,front+28-width,z+2,pivot+18,front+24,t-2,10,'门板')
-    const a=n===2&&!i?pivot-6:pivot+18
-    const y=Math.min(t-44,z+1040)
-    board(a,front+57-width,Math.max(z+4,y-118),a+6,front+67-width,y,4)
-    continue
-   }
    board(x+2,edge+6,z+2,x+width-2,edge+24,t-2,10,drawer?'抽面':'门板')
-   if(t-z<70)continue
+   if(t-z<70){leaf=null;continue}
    const y=Math.min(t-44,z+1040)
    if(!drawer&&t-z>400){
-    const a=x+(n===2&&!i?width-36:36)
+    const a=x+(reverse?width-36:36)
     board(a-5,front,y-118,a+5,front+6,y,4)
    }else board(x+width/2-52,edge,y-4,x+width/2+52,edge+6,y+4,4)
+   leaf=null
   }
  }
  let l=-w/2+18
@@ -1304,6 +1303,24 @@ function cabinetParts(o,cutList){
   l=r+18
  })
  return parts
+}
+
+// Use the same hinge or rail for layout, swept collision and both GPU passes.
+function leafAmount(o,m){
+ const c=o.cabinet
+ return c?.opened?.[m.bay]===(m.drawer||1)?(c.travel?.[m.bay]??100)/100:0
+}
+function leafTransform(m,t){
+ const angle=m.drawer?0:m.sign*t*Math.PI/2,c=Math.cos(angle),s=Math.sin(angle)
+ const dx=m.drawer?t*m.delta[0]:m.x-c*m.x+s*m.y
+ const dy=m.drawer?t*m.delta[1]:m.y-s*m.x-c*m.y
+ return (x,y,normal=false)=>[c*x-s*y+(normal?0:dx),s*x+c*y+(normal?0:dy)]
+}
+function leafBox(m,t){
+ const transform=leafTransform(m,t)
+ const b=orientedBox(m.closed,outline(m.closed).map(([x,y])=>transform(x,y)))
+ b.rig=m
+ return b
 }
 
 ;
@@ -1654,6 +1671,13 @@ function elevation(o){
  return mat?dimensions(mat)[2]:0
 }
 function partBox(o,b,dz=0){
+ const box=staticPart(o,b,dz)
+ if(!b.leaf)return box
+ const m=b.leaf,[x,y]=turnVec(m.x,m.y,o.r)
+ const rig={...m,x:o.x+x,y:o.y+y,owner:o,closed:box,delta:turnVec(0,-m.reach,o.r),base:leafAmount(o,m)}
+ return leafBox(rig,rig.base)
+}
+function staticPart(o,b,dz){
  let [n,x,y,z,u,v,t,m]=b,[a,c]=position(o,x,y),[d,e]=position(o,u,v)
  if(!Number.isInteger(o.r)){
   const part=[n,x,y,scaledZ(o,z,dz),u,v,scaledZ(o,t,dz),m]
@@ -1769,44 +1793,181 @@ lighting()
 
 ;
 /* src/lighting/ceiling.js */
-// Keep the original CAD floor IDs across edits that split or merge zones.
+// The CAD room survives older backups. Edited plans additionally identify
+// the connected floor zone, transferred by overlap whenever the shell changes.
 function validCeilings(list){
- return list===undefined||Array.isArray(list)&&list.length<=rooms.length&&
-  list.every((v,i)=>v&&integer(v.room,0,rooms.length-1)&&list.findIndex(e=>e.room===v.room)===i&&
+ return list===undefined||Array.isArray(list)&&list.length<=256&&
+  list.every((v,i)=>v&&integer(v.room,0,rooms.length-1)&&
+   (v.zone===undefined||integer(v.zone,1,256))&&
+   list.findIndex(e=>v.zone?e.zone===v.zone:!e.zone&&e.room===v.room)===i&&
    ['平顶','回形吊顶','原顶'].includes(v.style)&&['筒灯','线性灯','无灯'].includes(v.kind)&&
    integer(v.drop,60,450)&&integer(v.edge,120,600)&&integer(v.rows,1,4)&&integer(v.cols,1,5)&&
-   integer(v.power,0,100)&&integer(v.strip,0,100)&&[3000,4000,6000].includes(v.kelvin))
+   integer(v.power,0,100)&&integer(v.strip,0,100)&&[3000,4000,6000].includes(v.kelvin)&&
+   (v.lights===undefined||Array.isArray(v.lights)&&v.lights.length<=256&&v.lights.every(l=>l&&
+    Number.isFinite(l.x)&&Number.isFinite(l.y)&&Math.abs(l.x)<20000&&Math.abs(l.y)<20000&&['筒灯','线性灯'].includes(l.kind)&&
+    Array.isArray(l.levels)&&l.levels.length===3&&l.levels.every(p=>integer(p,0,100)))))
 }
-function ceilingDesign(v){
- const [,x,y,,u,w]=rooms[v.room],width=u-x,depth=w-y
+const ceilingZone=v=>zoneMode()&&(v.zone?zones[v.zone-1]:zones.find(z=>z.source===v.room))
+const ceilingBounds=v=>ceilingZone(v)?.bounds||rooms[v.room]
+function ceilingAreas(edited){
+ return edited?zones:rooms.map((bounds,source)=>{
+  const [,x,y,,u,top]=bounds
+  return {source,bounds,name:bounds[0].slice(3),parts:[{y,top,left:()=>x,right:()=>u}]}
+ })
+}
+function transferCeilings(old,edited){
+ if(!dress.ceilings)return
+ const previous=dress.ceilings.map(v=>({v,region:v.zone&&edited?old[v.zone-1]:ceilingAreas(false)[v.room]}))
+ const next=[]
+ for(const region of ceilingAreas(zoneMode())){
+  let best=0,source
+  for(const {v,region:r} of previous){
+   let area=0
+   for(const a of region.parts)for(const b of r.parts)area+=sharedArea(a,b)
+   if(area>best){source=v;best=area}
+  }
+  if(!source)continue
+  const v={...source,room:region.source}
+  if(region.id)v.zone=region.id
+  else delete v.zone
+  if(v.lights)v.lights=[]
+  next.push(v)
+ }
+ // Route individual lights once, including ones covered by a new partition.
+ for(const {v} of previous)for(const l of v.lights||[]){
+  let best=Infinity,target,point
+  for(const e of next){
+   const p=fitLamp(e,l)
+   if(!p)continue
+   const d=Math.hypot(p.x-l.x,p.y-l.y)
+   if(d<best){best=d;point=p;target=e}
+  }
+  if(target){
+   target.lights??=ceilingGrid(target)
+   target.lights.push(point)
+  }
+ }
+ if(next.length)dress.ceilings=next
+ else delete dress.ceilings
+}
+// Intersect horizontal spans through the complete height of a fixture.
+// Checking both ends of each trapezoid also handles diagonal partitions.
+function ceilingSpans(v,lo,hi){
+ const [,x,y,,u,w]=ceilingBounds(v)
+ if(lo<y||hi>w)return []
+ let spans=[[x,u]]
+ const region=ceilingZone(v)
+ if(!region)return spans
+ for(const band of zoneBands){
+  if(band.top<=lo||band.y>=hi)continue
+  const a=Math.max(lo,band.y),b=Math.min(hi,band.top),next=[]
+  for(const p of band.parts)if(p.zone===region)for(const [l,r] of spans){
+   const left=Math.max(l,p.left(a),p.left(b)),right=Math.min(r,p.right(a),p.right(b))
+   if(right>left)next.push([left,right])
+  }
+  spans=next
+ }
+ return spans
+}
+function fitLamp(v,l){
+ const [,x,y,,u,w]=ceilingBounds(v),zone=ceilingZone(v)
+ const h=l.kind==='筒灯'?51:21,a=l.kind==='筒灯'?51:Math.min(425,(u-x)*.34)
+ let best=Infinity,result
+ function tryAt(b){
+  b=Math.max(y+h,Math.min(w-h,b))
+  for(const [left,right] of ceilingSpans(v,b-h,b+h)){
+   if(right-left<2*a)continue
+   const k=Math.max(left+a,Math.min(right-a,l.x)),d=Math.hypot(k-l.x,b-l.y)
+   if(d<best){best=d;result={...l,x:k,y:b}}
+  }
+ }
+ tryAt(l.y)
+ if(best&&zone)for(const p of zone.parts)for(const b of [p.y+h,p.top-h,(p.y+p.top)/2])tryAt(b)
+ return result
+}
+function ceilingGrid(v){
+ const [,x,y,,u,w]=ceilingBounds(v),grid=[]
+ if(v.kind==='无灯')return grid
+ for(let j=0;j<v.rows;j++)for(let i=0;i<v.cols;i++){
+  const l=fitLamp(v,{x:x+(i+.5)*(u-x)/v.cols,y:y+(j+.5)*(w-y)/v.rows,kind:v.kind,levels:Array(3).fill(v.power)})
+  if(l&&!grid.some(p=>Math.hypot(p.x-l.x,p.y-l.y)<105))grid.push(l)
+ }
+ return grid
+}
+function ceilingDesign(v,sceneId=+$('scene').value){
+ const [,x,y,,u,w]=ceilingBounds(v),width=u-x,depth=w-y,region=ceilingZone(v)
  const z=2800-(v.style==='原顶'?0:v.drop),edge=Math.min(v.edge,width/3,depth/3)
  const boxes=[],sources=[]
  const solid=(l,b,r,t)=>boxes.push(['吊顶/'+v.style,l,b,z,r,t,2800,7])
  const k=v.kelvin===3000?0:v.kelvin===4000?1:4
- function lamp(l,b,r,t,h,p,radius){
+ function lamp(l,b,r,t,h,p,radius,round=false){
   boxes.push(['灯具/定制照明',l-5,b-5,h-10,r+5,t+5,h,4],['灯具/定制照明',l,b,h-13,r,t,h-10,p?16:7])
+  if(round)boxes.at(-2).roundLamp=boxes.at(-1).roundLamp=true
+  if(p)boxes.at(-1).emission=({3000:[255,212,151],4000:[255,241,220],6000:[213,232,255]})[v.kelvin].map(n=>n*Math.sqrt(p/100))
   if(p)sources.push([(l+r)/2,(b+t)/2,h-13,radius,p/100,k,v.room])
  }
- if(v.style==='平顶')solid(x,y,u,w)
- if(v.style==='回形吊顶'){
+ if(v.style==='平顶'){
+  if(region)for(const p of region.parts)boxes.push(orientedBox(['吊顶/平顶',0,0,z,0,0,2800,7],p.quad))
+  else solid(x,y,u,w)
+ }
+ if(v.style==='回形吊顶'&&!region){
   solid(x,y,u,y+edge);solid(x,w-edge,u,w)
   solid(x,y+edge,x+edge,w-edge);solid(u-edge,y+edge,u,w-edge)
   for(const a of [x+edge-30,u-edge+14])lamp(a,y+edge,a+16,w-edge,z,v.strip,1700)
   for(const a of [y+edge-30,w-edge+14])lamp(x+edge,a,u-edge,a+16,z,v.strip,1700)
  }
- if(v.kind!=='无灯')for(let j=0;j<v.rows;j++)for(let i=0;i<v.cols;i++){
-  const a=x+(i+.5)*width/v.cols,b=y+(j+.5)*depth/v.rows
-  const rim=v.style==='回形吊顶'&&Math.min(a-x,u-a,b-y,w-b)>edge
-  const half=Math.min(v.kind==='筒灯'?46:420,width/v.cols*.34,rim?Math.min(a-x,u-a)-edge:Infinity)
-  const size=v.kind==='筒灯'?46:16
-  lamp(a-half,b-size,a+half,b+size,rim?2800:z,v.power,v.kind==='筒灯'?1150:1600)
+ if(v.style==='回形吊顶'&&region){
+  // Erode wall-clear spans. Keep the outer band and illuminate its inside edge.
+  const cuts=new Set()
+  for(const p of region.parts){
+   for(const b of [p.y,p.top])for(const d of [-edge,0,edge])if(b+d>=y&&b+d<=w)cuts.add(b+d)
+   if(p.left(p.y)!==p.left(p.top)||p.right(p.y)!==p.right(p.top))
+    for(let b=p.y+60;b<p.top;b+=60)cuts.add(b)
+  }
+  const ys=[...cuts].sort((a,b)=>a-b),bands=[]
+  for(let j=1;j<ys.length;j++){
+   const b=ys[j-1],t=ys[j]
+   if(t-b<.01)continue
+   const inside=ceilingSpans(v,b-edge,t+edge)
+   for(const [l,r] of ceilingSpans(v,b,t)){
+    let start=l
+    for(const [a,c] of inside)if(c-a>2*edge&&a>=l&&c<=r){
+     bands.push([start,b,a+edge,t,1])
+     start=c-edge
+    }
+    bands.push([start,b,r,t,start===l?0:-1])
+   }
+  }
+  const merged=[]
+  for(const [a,b,c,d,side] of bands){
+   const last=merged.find(r=>r[3]===b&&r[0]===a&&r[2]===c&&r[4]===side)
+   if(last)last[3]=d
+   else merged.push([a,b,c,d,side])
+  }
+  for(const [a,b,c,d,side] of merged){
+   solid(a,b,c,d)
+   if(side&&d-b>12){
+    const f=side===1?c-22:a+22
+    lamp(f-8,b+5,f+8,d-5,z,v.strip*Math.min(1,(d-b)/1300),1700)
+   }else if(!side&&c-a>2*edge&&d-b>30){
+    const f=(b+d)/2
+    lamp(a+edge,f-8,c-edge,f+8,z,v.strip,1700)
+   }
+  }
  }
- return {boxes,sources}
+ const lights=v.lights??ceilingGrid(v)
+ for(const l of lights){
+  const a=l.x,b=l.y,round=l.kind==='筒灯',size=round?46:16
+  const half=round?46:Math.min(420,width*.34-5,v.lights?Infinity:width/v.cols*.34)
+  const lowered=boxes.some(e=>e[0].startsWith('吊顶')&&e[1]<=a&&e[4]>=a&&e[2]<=b&&e[5]>=b)
+  lamp(a-half,b-size,a+half,b+size,lowered?z:2800,l.levels[sceneId],round?1150:1600,round)
+ }
+ return {boxes,sources,lights}
 }
 function applyCeilings(){
  // Replace only the original flush lights, preserving pendants and task lights.
  const replaced=new Set()
- for(const lamp of lamps)if(lamp.slot&&lamp[2]>=2600&&dress.ceilings.some(v=>v.room===lamp[6]))replaced.add(lamp.slot)
+ for(const lamp of lamps)if(lamp.slot&&lamp[2]>=2600&&dress.ceilings.some(v=>v.zone?zoneAt(lamp[0],lamp[1])?.id===v.zone:v.room===lamp[6]))replaced.add(lamp.slot)
  lamps=lamps.filter(l=>!replaced.has(l.slot))
  M.B=M.B.filter(b=>!replaced.has(b.slot))
  for(const v of dress.ceilings){
@@ -1936,11 +2097,11 @@ for(let i=rooms.length-1;i>=0;i--){
 // This cache deliberately has no CAD room boundaries. A removed wall joins the two sides.
 let permeability,topologyKey
 function updateTopology(){
- const key=JSON.stringify([shell,!!hasDress()])
+ const key=JSON.stringify([shell,!!hasDress(),!!dress.ceilings])
  if(key===topologyKey)return
  topologyKey=key
  permeability=null
- if(!hasChanges(shell)&&!hasDress())return
+ if(!hasChanges(shell)&&!hasDress()&&!dress.ceilings)return
  permeability=new Float32Array(150*115).fill(1)
  for(const wall of M.B){
   const [name,x,y,z,u,v,t]=wall
@@ -1967,6 +2128,7 @@ function lightPath(x,y,u,v){
 
 function lighting(){
  lightRevision++
+ if(scene!==+$('scene').value&&dress.ceilings?.some(v=>v.lights))applyPieces()
  scene=+$('scene').value
  const hour=pref.sunHour??13
  sun=scene===0&&solar?siteSun(solar):sunPath(scene===0?hour:18)
@@ -3176,6 +3338,7 @@ function updateAtlas(){
  if(!permeability)return
  const size=permeability.length,source=new Float32Array(size),sweep=new Float32Array(size)
  const sky=new Float32Array(size),fixture=new Float32Array(size)
+ const chroma=new Float32Array(size),cool=new Float32Array(size)
  for(const pane of apertures){
   const [,x,y,z,u,v,t]=pane
   const [[x1,y1],[x2,y2]]=pane.line||(v-y>u-x?[[(x+u)/2,y],[(x+u)/2,v]]:[[x,(y+v)/2],[u,(y+v)/2]])
@@ -3207,9 +3370,10 @@ function updateAtlas(){
   const cell=2*(i%150)+600*Math.floor(i/150)
   source[i]=sky[i]*.027+.005*sunFloor[cell]*sun.beam*Math.max(0,sun.z)
   fixture[i]=lightBasis[scene][3*cell]*.0036
+  chroma[i]=lightBasis[scene][3*cell+2]*.0036
  }
  const second=new Float32Array(size),warm=new Float32Array(size)
- diffuse(source,second);diffuse(fixture,warm)
+ diffuse(source,second);diffuse(fixture,warm);diffuse(chroma,cool)
  // Smooth directional streaks without merging the two sides of partitions.
  const bounce=new Float32Array(size)
  for(let i=151;i<size-151;i++){
@@ -3244,7 +3408,8 @@ function updateAtlas(){
    const base=(floor[c]/255)**2.2,wall=(paint[c]/255)**2.2
    const reflectance=.25+.49*base+.37*wall
    const day=(.107+.65*(1-Math.exp(-1.76*opening)))*reflectance
-   const lamp=(.012+.23*(1-Math.exp(-8.8*warm[k])))*reflectance*[1,.83,.64][c]
+   const flux=c===0?warm[k]:c===2?cool[k]:.56*warm[k]+.44*cool[k]
+   const lamp=(.012+.23*(1-Math.exp(-8.8*flux)))*reflectance
    for(let slice=0;slice<4;slice++){
     const low=slice%2===0
     const tint=low?(.8*base+.2*wall):(.15*base+.85*wall)
@@ -3444,10 +3609,18 @@ const movingMaterials=[motion,windowMaterial],stillMaterials=[material,windowMat
 const frustum=new T.Frustum(),projection=new T.Matrix4(),pages=[]
 const depthMaterials=[depthOnly,depthOnly]
 function rangeBounds(indices,buf,stride,start,end,layer){
- const vertex=new T.Vector3()
  for(let i=start;i<end;i+=12288){
   const limit=Math.min(end,i+12288),box=new T.Box3()
-  for(let j=i;j<limit;j++)box.expandByPoint(vertex.fromArray(buf,indices[j]*stride))
+  const {min,max}=box
+  for(let j=i;j<limit;j++){
+   const k=indices[j]*stride,x=buf[k],y=buf[k+1],z=buf[k+2]
+   if(x<min.x)min.x=x
+   if(x>max.x)max.x=x
+   if(y<min.y)min.y=y
+   if(y>max.y)max.y=y
+   if(z<min.z)min.z=z
+   if(z>max.z)max.z=z
+  }
   pages.push({start:i,count:limit-i,layer,box})
  }
 }
@@ -3468,9 +3641,16 @@ const loads=new Map()
 let combined=null,retired=false,warmed=false
 el.style.cssText='position:absolute;inset:0;pointer-events:none;filter:none'
 cv.after(el)
+const panels=[]
 function discard(){if(retired)return;retired=true;el.remove();if(combined)combined.geometry.dispose();lightTex.dispose();diffuseTex.dispose();liveAtlas.dispose();shadowTarget.dispose();caster.dispose();windowMaterial.dispose();mirror.dispose();floorMirror.dispose();caseMirror.dispose();material.dispose();motion.dispose();depthOnly.dispose();renderer.dispose()}
 el.addEventListener('webglcontextlost',()=>{gpu=null;el.remove();$('engine').textContent='兼容渲染';invalidate()})
-renderer.debug.onShaderError=()=>{throw Error('Three shader compilation failed')}
+renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{throw Error('Three shader compilation failed '+(gl.getShaderInfoLog(fragment)||gl.getShaderInfoLog(vertex)||gl.getProgramInfoLog(program)))}
+// Start compiling the first view while textures decode and the room mesh
+// is still being assembled. The real draw remains the readiness barrier.
+if(renderer.compileAsync){
+ const probe=new T.Mesh(new T.BufferGeometry(),[...stillMaterials,caster])
+ renderer.compileAsync(probe,cam).catch(()=>{}).finally(()=>probe.geometry.dispose())
+}
 return {canvas:el,bind:bindTextures,upload(){
 loads.clear()
 reflective=items.filter(o=>o.type===piano||o.type===vanity)
@@ -3480,7 +3660,9 @@ const buf=new Float32Array(indices.length*stride)
 // One continuous range per material. Single-material depth and reflection passes use both ranges.
 mesh.sort((a,b)=>(a[6]===5)-(b[6]===5))
 let offset=0,cursor=0,glassStart=indices.length
-for(let [V,c,x,y,z,kind,m,owner,accessory] of mesh){
+panels.length=0
+for(const face of mesh){
+let [V,c,x,y,z,kind,m,owner,accessory]=face
 const firstSlot=offset/stride
 // A prop must not receive its own tabletop shadow on its upper face.
 if(kind===0&&(accessory||owner?.lift))kind=-1
@@ -3515,6 +3697,7 @@ for(let i=1;i<V.length-1;i++)for(let k=0;k<3;k++){
  if(pt.uv)buf.set(pt.uv,offset+11)
  offset+=stride
 }
+if(face.rig)panels.push({rig:face.rig,start:firstSlot,end:offset/stride,first})
 if(owner?.mount||accessory)loadRange(loads,motorHost(owner,accessory),firstSlot,offset/stride)
 }
 const geo=new T.BufferGeometry(),packed=new T.InterleavedBuffer(buf.subarray(0,offset),stride)
@@ -3523,12 +3706,28 @@ for(let [name,n,k] of [['position',3,0],['col',3,3],['norm',3,6],['info',2,9],['
 pages.length=0
 rangeBounds(indices,buf,stride,0,glassStart,0)
 rangeBounds(indices,buf,stride,glassStart,indices.length,1)
+// Include the full sweep only in pages carrying a moving panel. Keep all
+// other pages eligible for culling while previewing or cancelling a door.
+for(const {first,rig} of panels){
+ const radius=rig.drawer?rig.reach:Math.max(...outline(rig.closed).map(([x,y])=>Math.hypot(x-rig.x,y-rig.y)))
+ for(const page of pages)if(first<page.start+page.count&&first+6>page.start){
+  const {min,max}=page.box
+  min.x=Math.min(min.x,(rig.drawer?rig.closed[1]:rig.x)-radius)
+  min.y=Math.min(min.y,(rig.drawer?rig.closed[2]:rig.y)-radius)
+  max.x=Math.max(max.x,(rig.drawer?rig.closed[4]:rig.x)+radius)
+  max.y=Math.max(max.y,(rig.drawer?rig.closed[5]:rig.y)+radius)
+ }
+}
 geo.addGroup(0,glassStart,0)
 geo.addGroup(glassStart,indices.length-glassStart,1)
 if(combined){world.remove(combined);combined.geometry.dispose()}
 shadowKey=null
 combined=new T.Mesh(geo,material);combined.frustumCulled=false;world.add(combined)
 this.light()
+},swing(owner,amount){
+ if(writeLeaves(panels,owner,amount,combined?.geometry)){
+  shadowKey=null;invalidate()
+ }
 },pose(owner,draft,running){
  if(!writeMotor(walkMotors.get(owner),draft,combined?.geometry))return false
  // Articulated vertices can leave their upload-time bounds.
@@ -4335,6 +4534,7 @@ function createPlate(canvas,gl){
  key.shadow.camera.updateProjectionMatrix()
  key.shadow.bias=-.00013;key.shadow.normalBias=5
  renderer.debug.onShaderError=()=>{throw Error("轴测着色失败")}
+ const panels=[]
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.shadowMap.autoUpdate=false
  world.add(sky,key,key.target)
@@ -4426,6 +4626,7 @@ function createPlate(canvas,gl){
   motors.clear();loads.clear()
   const palette=M.P.map(rgb)
   clips.length=0;cutAngle=null
+  panels.length=0
   const xyz=[],norm=[],style=[],tints=[],indices=[],ranges=[]
   const maps=patterns.map((_,i)=>patternAt(i))
   uniforms.finishMap.value=maps.map(m=>textureCache.get(m.id)?.images[0]||null)
@@ -4441,6 +4642,7 @@ function createPlate(canvas,gl){
   const tintsByRGB=new Map()
   function batch(id,side,m,color,points,index,pitch=0,pitchY=0){
    const start=xyz.length/3,b=M.B[id]
+   if(b?.rig)panels.push({rig:b.rig,start,end:start+points.length})
    if(b?.owner?.mount||b?.accessory)loadRange(loads,motorHost(b.owner,b.accessory),start,start+points.length)
    const cloth=[8,11,13,32,38].includes(m),wood=[2,6,9,31].includes(m)
    const map=wood?1:cloth?3:m===0?2:m===26||m===27||m===25&&!plainTile(pitch===tileSize(25)?25:pitch)?0:-1
@@ -4620,7 +4822,13 @@ function createPlate(canvas,gl){
    renderer.setViewport(0,0,canvas.width,canvas.height)
   }
  }
- return {gl,paint,preview,renderer,pose(owner,draft,running){
+ function swing(owner,amount){
+  if(writeLeaves(panels,owner,amount,solid?.geometry)){
+   renderer.shadowMap.needsUpdate=true
+   draw()
+  }
+ }
+ return {gl,paint,preview,renderer,swing,pose(owner,draft,running){
   if(!writeMotor(motors.get(owner),draft,solid?.geometry))return false
   moveLoads(loads,owner,draft,solid.geometry)
   const now=performance.now()
@@ -4821,21 +5029,24 @@ function detail(n,x,y,z,u,v,t,m){
  return false
 }
 function localMesh(o,dz,emit,owner=o){
- let start=mesh.length,seen=new Set(),[sx,sy,sz]=scaleFactors(o)
- function normal(n){
-  if(!o.size)return [...turnVec(n[0],n[1],o.r),n[2]]
-  let [x,y]=turnVec(n[0]/sx,n[1]/sy,o.r),z=n[2]/sz,length=Math.hypot(x,y,z)||1
-  return [x/length,y/length,z/length]
+ const start=mesh.length,seen=new Set(),[sx,sy,sz]=scaleFactors(o)
+ const k=kit.get(o.type),[c,s]=turnVec(1,0,o.r)
+ function normal(v,i){
+  const nx=v[i]/sx,ny=v[i+1]/sy,z=v[i+2]/sz
+  const x=c*nx-s*ny,y=s*nx+c*ny,length=o.size?Math.hypot(x,y,z)||1:1
+  v[i]=x/length;v[i+1]=y/length;v[i+2]=z/length
  }
  emit()
  for(let i=start;i<mesh.length;i++){
-  let face=mesh[i]
+  const face=mesh[i]
   face[7]=owner
-  ;[face[2],face[3],face[4]]=normal(face.slice(2,5))
-  for(let pt of face[0])if(!seen.has(pt)){
+  normal(face,2)
+  for(const pt of face[0])if(!seen.has(pt)){
    seen.add(pt)
-   ;[pt[0],pt[1]]=position(o,pt[0],pt[1]);pt[2]=scaledZ(o,pt[2],dz)
-   if(pt.normal)pt.normal=normal(pt.normal)
+   const x=(pt[0]-k.x)*sx,y=(pt[1]-k.y)*sy
+   pt[0]=o.x+c*x-s*y;pt[1]=o.y+s*x+c*y
+   pt[2]=scaledZ(o,pt[2],dz)
+   if(pt.normal)normal(pt.normal,0)
   }
  }
 }
@@ -4992,10 +5203,10 @@ if(value&&!value.replica&&models.has(value.type)&&!(value.type==='吊灯'&&z>=va
   const seen=new Set(),origin={x:0,y:0,z:0,value}
   for(let j=begin;j<mesh.length;j++)applyDecorPose(mesh[j],origin,seen)
  }
-}else if(b.customDecor&&/落地灯|台灯|吊灯|吸顶灯|筒灯/.test(n)){
+}else if(b.roundLamp||b.customDecor&&/落地灯|台灯|吊灯|吸顶灯|筒灯/.test(n)){
  // Lathed base, stem and diffuser. Each profile shares a circular cross section.
  const part=b.local||b,cx=(x+u)/2,cy=(y+v)/2,r=(part[4]-part[1])/2
- const shade=m===16||m===7,top=shade?r*.76:r
+ const shade=!b.roundLamp&&(m===16||m===7),top=shade?r*.76:r
  const slope=(r-top)/(t-z),len=Math.hypot(1,slope),ring=[]
  for(let i=0;i<24;i++){
   const a=PI*i/12,c=Math.cos(a),s=Math.sin(a)
@@ -5011,13 +5222,19 @@ if(value&&!value.replica&&models.has(value.type)&&!(value.type==='吊灯'&&z>=va
 }else if(b.owner){
  let src=b.source.slice();src[7]=m
  if(m>=29&&!b.owner.mat)styles[m]=b.owner.type==="沙发"?3:[6,9,2].includes(b.source[7])?1:[8,11,13].includes(b.source[7])?2:0
- if(b.source.unit&&models.has(b.source.unit.type)){
+ if(b.rig){
+  block(b)
+  for(let i=begin;i<mesh.length;i++){mesh[i][7]=b.owner;mesh[i].rig=b.rig}
+ }else if(b.source.unit&&models.has(b.source.unit.type)){
   const unit=embeddedPiece(b)
   localMesh(unit,z-kit.get(unit.type).z,()=>emitModel(unit.type,models.get(unit.type),unit),b.owner)
  }else if(models.has(b.owner.type)&&b.owner.type.includes('床头柜')&&b.accessory){
   if(src[3]===480&&$('fixtures').checked)localMesh(b.owner,b.dz,()=>emitModel('床头灯',models.get('床头灯'),b.owner))
  }else if(!models.has(b.owner.type)||usesProxy(b.owner)||b.owner.type==='茶几'&&b.source[3]>=410)localMesh(b.owner,b.dz,()=>{if(!detail(...src))block(src)})
 }else if(!detail(...(b.original||b)))block(b.original||b,n.startsWith('地面/')?1:n.startsWith('墙体/')?3:0)
+if(b.emission)for(let i=begin;i<mesh.length;i++){
+ mesh[i][1]=b.emission;mesh[i][6]=46
+}
 if(b.service)for(let i=begin;i<mesh.length;i++)mesh[i][7]='厨卫/'+b.service
 if(b.accessory)tagFaces(b.accessory,begin)
 if(bake&&!isShell(b))collectShadow(b,movableCasters,occlusion)
@@ -5317,10 +5534,10 @@ viewLoad.show('加载漫游场景')
 if(studio){
  screen.hidden=false
  const ticket=entering={}
+ const assets=plateAssets(snapshot(true))
  // Allow the browser to composite the transition before GL setup and mesh assembly.
  await nextPaint();await nextPaint()
  if(entering!==ticket)return
- const assets=plateAssets(snapshot(true))
  initRenderer()
  requestMaps()
  await Promise.all([assets,texturesReady])
@@ -5380,7 +5597,9 @@ jump.onchange=()=>{
 }
 $('ws').onchange=e=>{let i=e.target.selectedIndex;changeStyle(i);build();if(!free(X,Y)&&!warp(X,Y))go(0);e.target.blur()}
 function relight(){
+ const updateLights=scene!==+$('scene').value&&dress.ceilings?.some(v=>v.lights)
  lighting()
+ if(active&&updateLights){build();savePlan();return}
  if(!active){savePlan();return}
  if(sun.key!==bakedSun)projectSun()
  refreshLight();gpu?.light();invalidate();savePlan()
@@ -5975,6 +6194,11 @@ $('propForm').onsubmit=e=>{
   if(setup||changed||rests!==picked.rests||!same(size,dimensions(picked))||Math.abs(wrapAngle(+$('propDegrees').value)/90-picked.r)>1e-8||+$('propRoom').value!==roomOf(picked)){
    const {candidate,error}=placeCandidate(picked,'prop',size,null,rests,pendingPose,setup)
    if(error){$('propError').textContent=error;return}
+   if(setup?.cabinet){
+    const hit=caseSweep(picked,picked,candidate)(0,1)
+    if(hit){$('propError').textContent=hit;return}
+    resetLeaves()
+   }
    if((changed||rests!==picked.rests||products.get(picked.type)?.rise&&size[2]!==dimensions(picked)[2])&&
      candidate.r===picked.r&&roomOf(picked)===roomOf(candidate)){
     const issue=motionIssue(picked,picked,candidate,motionScene(picked))
@@ -6127,6 +6351,102 @@ for(const id of ['sizeX','sizeY','sizeZ','propColor','propMaterial']){
 
 
 ;
+/* src/ui/case-motion.js */
+function writeLeaves(ranges,owner,amount,geo){
+ if(!geo)return false
+ const {position:p,normal,norm}=geo.attributes,n=normal||norm
+ let lo=Infinity,hi=0
+ for(const range of ranges){
+  const {rig,start,end}=range
+  if(owner!==rig.owner)continue
+  const move=leafTransform(rig,amount(rig)-rig.base)
+  range.home??=Array.from({length:end-start},(_,k)=>[p.getX(start+k),p.getY(start+k),n.getX(start+k),n.getY(start+k)])
+  for(let i=start;i<end;i++){
+   const [x,y,a,b]=range.home[i-start]
+   p.setXY(i,...move(x,y));n.setXY(i,...move(a,b,true))
+  }
+  lo=Math.min(lo,start);hi=Math.max(hi,end)
+ }
+ if(lo>=hi)return false
+ for(const a of new Set([p.data||p,n.data||n])){
+  const stride=a.stride||3
+  a.addUpdateRange(lo*stride,(hi-lo)*stride)
+  a.needsUpdate=true
+ }
+ return true
+}
+function leafPath(from,to,m,t){
+ const a=leafAmount(from,m),b=leafAmount(to,m)
+ if(m.drawer&&from.cabinet?.opened?.[m.bay]&&to.cabinet.opened?.[m.bay]&&
+  from.cabinet.opened[m.bay]!==to.cabinet.opened[m.bay])
+  return a*Math.max(0,1-2*t)+b*Math.max(0,2*t-1)
+ return a+(b-a)*t
+}
+// Bound each interval by the midpoint rectangle expanded by the maximum
+// corner travel. Refine only potential contacts, down to 0.25 mm.
+function sweepLeaf(m,a,b,obs){
+ if(a===b||!obs.length)return
+ const mid=(a+b)/2,box=leafBox(m,mid),q=box.quad
+ const speed=m.drawer?m.reach:Math.max(...q.map(([x,y])=>Math.hypot(x-m.x,y-m.y)))*Math.PI/2
+ const pad=speed*Math.abs(b-a)/2
+ const broad=obs.filter(e=>e[3]<box[6]&&e[6]>box[3]&&e[1]<box[4]+pad&&e[4]>box[1]-pad&&e[2]<box[5]+pad&&e[5]>box[2]-pad)
+ if(!broad.length)return
+ const outer=orientedBox(box,q.map(([x,y],i)=>{
+  let u=x,v=y
+  for(const j of [(i+1)%4,(i+3)%4]){
+   const dx=x-q[j][0],dy=y-q[j][1],k=pad/Math.hypot(dx,dy)
+   u+=dx*k;v+=dy*k
+  }
+  return [u,v]
+ }))
+ const hits=broad.filter(e=>collides(outer,e))
+ if(!hits.length)return
+ if(pad<=.25)return hits[0]
+ return sweepLeaf(m,a,mid,hits)||sweepLeaf(m,mid,b,hits)
+}
+function caseSweep(host,from,to){
+ const parts=solids(to).filter(b=>b.rig),obs=obstacleList(host)
+ return (start,end)=>{
+  for(const {rig:m} of parts){
+   const a=leafPath(from,to,m,start),b=leafPath(from,to,m,end)
+   const hit=sweepLeaf(m,a,b,obs)
+   if(hit)return '第 '+(m.bay+1)+' 格运动途中碰到'+(hit.owner?.type||hit[0].split('/').pop())+'，请减小开度或移开障碍。'
+  }
+ }
+}
+let caseFrame,caseView
+function resetLeaves(){
+ cancelAnimationFrame(caseFrame)
+ if(caseView){
+  const {view,owner}=caseView
+  caseView=null
+  if(view===(active?gpu:plate))view.swing(owner,m=>m.base)
+ }
+}
+properties.addEventListener('close',resetLeaves)
+function animateLeaves(from,to,direct){
+ const boards=casePreviewParts(to)
+ const check=caseSweep(picked,from,to),view=active?gpu:plate,owner=picked
+ const canShow=view?.swing&&dimensions(owner).every((v,i)=>v===to.size[i])&&
+  ['bays','spans','left'].every(k=>JSON.stringify(owner.cabinet?.[k])===JSON.stringify(to.cabinet[k]))
+ if(canShow)caseView={view,owner}
+ const start=performance.now(),duration=direct||matchMedia('(prefers-reduced-motion: reduce)').matches?0:650
+ let last=0
+ function frame(now){
+  if(!properties.open||picked!==owner)return
+  const time=duration?Math.min(1,Math.max(0,(now-start)/duration)):1
+  const next=time*time*(3-2*time),hit=check(last,next)
+  if(!hit)last=next
+  const amount=m=>leafPath(from,to,m,last)
+  paintCase(to,amount,boards)
+  if(canShow)view.swing(owner,amount)
+  if(hit){previousCase=from;$('caseIssue').textContent=hit;return}
+  if(time<1)caseFrame=requestAnimationFrame(frame)
+ }
+ frame(start)
+}
+
+;
 /* src/ui/cabinet.js */
 const builtInTypes=[...Object.keys(cabinetTypes),wallTV,wallHood,fittingNames.Heater]
 $('builtInType').replaceChildren(...builtInTypes.map(t=>new Option(t===fittingNames.Heater?'壁挂热水器':t,t)))
@@ -6200,6 +6520,10 @@ function builtInDraft(o){
   if(spans.some(Boolean))cfg.spans=spans
   if(levels.some(v=>v.length))cfg.levels=levels
   if(opened.some(Boolean))cfg.opened=opened
+  const travel=rows.map(r=>+r.querySelector('.travel').value||100)
+  const left=rows.map(r=>r.querySelector('.hinge').checked)
+  if(travel.some(v=>v!==100))cfg.travel=travel
+  if(left.some(Boolean))cfg.left=left
   const rate=+$('caseRate').value
   if(rate!==180)cfg.rate=rate
   return {cabinet:cfg}
@@ -6213,11 +6537,13 @@ function editBays(bays,cfg={}){
   field.value=bays[i]||'层板'
   label.append('第 '+(i+1)+' 格',field)
   const row=document.createElement('article')
-  row.innerHTML='<label>净宽 mm<input class="span" type="number" min="1" max="14045" placeholder="自动"></label><label>层板高度 mm<input class="levels" placeholder="如 400,850,1300"></label><label>开合<button class="openBay" type="button">关闭</button></label><button type="button" class="shutDrawer" hidden>收回抽屉</button>'
+  row.innerHTML='<label>净宽 mm<input class="span" type="number" min="1" max="14045" placeholder="自动"></label><label>层板高度 mm<input class="levels" placeholder="如 400,850,1300"></label><label>开合<button class="openBay" type="button">关闭</button></label><button type="button" class="shutDrawer" hidden>收回抽屉</button><label><span>开度 <output></output></span><input class="travel" type="range" min="0" max="100"></label><label>左侧铰链<input type="checkbox" class="hinge"></label>'
   row.prepend(label)
   row.querySelector('.span').value=cfg.spans?.[i]||''
   row.querySelector('.levels').value=cfg.levels?.[i]?.join(',')||''
   const button=row.querySelector('button')
+  row.querySelector('.travel').value=cfg.travel?.[i]??100
+  row.querySelector('.hinge').checked=cfg.left?.[i]??false
   button.value=cfg.opened?.[i]||0
   button.onclick=()=>{
    const count=drawerCount({type:picked.type,size:[0,0,+$('sizeZ').value]},field.value)
@@ -6246,21 +6572,30 @@ $('bayCount').onchange=()=>{
  editBays(cabinet.bays,cabinet)
 }
 $('shelfCount').onchange=$('bayFields').oninput=$('caseRate').oninput=drawCabinet
-function drawCabinet(){
+let previousCase
+function drawCabinet(event){
+ resetLeaves()
+ const from=previousCase
  const size=Array.from('XYZ',k=>+$('size'+k).value)
  for(const row of $('bayFields').children){
   const name=row.querySelector('select').value
   const levels=row.querySelector('.levels'),button=row.querySelector('button')
   levels.parentElement.hidden=levels.disabled=!['柜门','层板'].includes(name)
   const count=drawerCount({type:picked.type,size},name)
+  const travel=row.querySelector('.travel')
+  if(event?.target===travel)button.value=+travel.value?(+button.value||1):0
+  if(+button.value&&!+travel.value)travel.value=100
+  travel.parentElement.hidden=!count
+  if(!+button.value)travel.value=0
+  row.querySelector('output').value=(+button.value?travel.value:0)+'%'
+  row.querySelector('.hinge').parentElement.hidden=!count||name==='抽屉'
   button.parentElement.hidden=!count
   if(+button.value>count)button.value=0
   row.querySelector('.shutDrawer').hidden=name!=='抽屉'||!+button.value
   button.textContent=name==='抽屉'?(+button.value?'第 '+button.value+' 屉 · 下一屉':'拉开抽屉'):(+button.value?'关门':'开门')
  }
  const o={...picked,...builtInDraft(picked),size,tint:customTint}
- const canvas=$('caseDrawing'),pen=canvas.getContext('2d')
- pen.clearRect(0,0,canvas.width,canvas.height)
+ const canvas=$('caseDrawing')
  const {widths,issue:fit}=cabinetLayout(o)
  const issue=fit||(!validSize(size)||!validCabinet(o)?'请检查净宽、层板（最多 10 块，整数毫米）和单价':'')
  $('caseTotals').textContent=issue||caseBudget(o).text
@@ -6268,19 +6603,47 @@ function drawCabinet(){
  $('caseSupply').textContent=o.cabinet.bays.some(n=>inserts[n])?'应用时自动对接水电燃气。默认源点为示例，开孔与管线须复核。':''
  $('caseIssue').textContent=issue||'各格净宽 · '+widths.map(x=>Math.round(x)).join(' / ')+' mm'
  canvas.hidden=!!issue
+ previousCase=issue?null:o
  if(issue)return
- const [w,,h]=size,[sx,,sz]=scaleFactors(o)
+ for(const [i,row] of Array.from($('bayFields').children).entries()){
+  if(widths[i]>650)row.querySelector('.hinge').parentElement.hidden=true
+ }
+ if(from&&event?.target?.matches('.openBay,.travel'))animateLeaves(from,o,event.target.matches('.travel'))
+ else paintCase(o,m=>leafAmount(o,m))
+}
+function casePreviewParts(o){
+ const local={...o,x:0,y:0,r:0},dz=elevation(local)-kit.get(o.type).z
+ return cabinetParts(local).map(b=>Object.assign(partBox(local,b,dz),{unit:b.unit}))
+}
+function paintCase(o,amount,boards=casePreviewParts(o)){
+ const canvas=$('caseDrawing'),pen=canvas.getContext('2d')
+ pen.clearRect(0,0,canvas.width,canvas.height)
+ const [w,d,h]=dimensions(o)
  const extra=Math.max(...o.cabinet.bays.map(n=>n.startsWith('水槽')?385:n==='燃气灶'?37:0))
- const s=Math.min(532/w,226/(h+extra))
- pen.lineWidth=1.6;pen.strokeStyle='#524739'
- for(const b of cabinetParts(o).sort((a,b)=>b[2]-a[2])){
-  const [,x,,z,u,,t,m]=b
-  const rect=[280+x*s*sx,241-t*s*sz,(u-x)*s*sx,(t-z)*s*sz]
-  pen.fillStyle=m===10?baseColor(o):basePalette[m]
-  pen.fillRect(...rect);pen.strokeRect(...rect)
-  if(b.unit){
+ const reach=Math.max(420,...cabinetLayout(o).widths.map(n=>n>650?n/2:n))
+ const s=Math.min(520/(w+.26*(d+reach)),226/(h+extra+.21*(d+reach)))
+ const project=([x,y],z)=>[280+(x+.26*(y+reach/2))*s,242-(z+.21*(y+d/2+reach))*s]
+ const parts=boards.map(b=>b.rig?leafBox(b.rig,amount(b.rig)):b)
+ pen.lineWidth=1.2;pen.strokeStyle='#524739'
+ for(const b of parts.sort((a,b)=>b[2]-a[2]||a[6]-b[6])){
+  const q=outline(b),m=b[7]
+  const top=q.map(p=>project(p,b[6])),base=q.map(p=>project(p,b[3]))
+  const fill=(points,shade)=>{
+   pen.beginPath()
+   for(const p of points)pen.lineTo(...p)
+   pen.closePath()
+   pen.fillStyle=m===10?baseColor(o):basePalette[m]
+   pen.fill();pen.fillStyle='rgba(34,23,12,'+shade+')';pen.fill();pen.stroke()
+  }
+  fill(top,0)
+  for(let i=0;i<4;i++){
+   const j=(i+1)%4
+   if(top[j][0]>top[i][0])fill([top[i],top[j],base[j],base[i]],Math.abs(q[i][1]-q[j][1])>1?.23:.07)
+  }
+  const unit=b.unit
+  if(unit&&base[0][1]-top[0][1]>20){
    pen.fillStyle='#fff';pen.textAlign='center';pen.font='bold 17px system-ui'
-   if(rect[3]>24)pen.fillText(b.unit.type.split(' ').at(-1),rect[0]+rect[2]/2,rect[1]+rect[3]/2+6,rect[2]-4)
+   pen.fillText(unit.type.split(' ').at(-1),(base[0][0]+base[1][0])/2,(base[0][1]+top[0][1])/2,Math.max(1,base[1][0]-base[0][0]))
   }
  }
 }
@@ -12579,7 +12942,11 @@ function commitShell(next,frame,label,reverse=false){
  shell=next
  if(reverse&&reverse.after===previous.before)restoreObjects(reverse.before)
  palette(theme)
- const conflict=followSurfaces()
+ if(dress.ceilings&&!(reverse&&reverse.after===previous.before)){
+  transferCeilings(old,wasEdited)
+  applyPieces();lighting()
+ }
+ const conflict=!validCeilings(dress.ceilings)?'合并后的灯位超出容量，请先减少灯具':followSurfaces()
  if(conflict){
   shell=previous.shell;surfaces=previous.surfaces;swings=previous.swings
   restoreObjects(previous.before);palette(theme)
@@ -13376,46 +13743,91 @@ directEdit=(()=>{
 function ceilingPanel(){
  const form=$('ceilingPlan'),fields=form.elements,room=fields.room
  const canvas=form.querySelector('canvas'),pen=canvas.getContext('2d'),status=form.querySelector('small')
- const inputs=Array.from(fields).filter(el=>el.name)
- rooms.forEach(([name],i)=>room.add(new Option(name.slice(3),i)))
- room.value=String(Math.max(0,getRoom(8440,3320)))
+ const inputs=Array.from(fields).filter(el=>el.name&&el!==room)
+ const select=$('lightIndex'),preset=$('lightScene'),level=$('lightLevel')
+ let regions,lights,index=0,coords,drag
  function read(){
-  return Object.fromEntries(inputs.map(el=>[el.name,['style','kind'].includes(el.name)?el.value:+el.value]))
+  const region=regions[+room.value]
+  const v=Object.fromEntries(inputs.map(el=>[el.name,['style','kind'].includes(el.name)?el.value:+el.value]))
+  v.room=region.source
+  if(region.id)v.zone=region.id
+  if(lights)v.lights=lights
+  return v
+ }
+ function controls(){
+  $('pointLights').hidden=$('arrayLights').hidden=!lights
+  $('manualLights').hidden=!!lights
+  if(!lights)return
+  select.replaceChildren(...lights.map((l,i)=>new Option((i+1)+' · '+l.kind,i)))
+  index=Math.max(0,Math.min(index,lights.length-1))
+  select.value=String(index)
+  const l=lights[index]
+  for(const el of $('pointLights').querySelectorAll('input,select,#minusLight'))el.disabled=!l
+  if(!l)return
+  const [,x,y]=ceilingBounds(read())
+  $('lightType').value=l.kind
+  $('lightX').value=Math.round(l.x-x);$('lightY').value=Math.round(l.y-y)
+  level.value=l.levels[preset.selectedIndex]
+  $('lightValue').value=level.value+'%'
  }
  function preview(){
   const v=read()
   for(const el of inputs){
    const hide=el===fields.drop?v.style==='原顶':[fields.strip,fields.edge].includes(el)?v.style!=='回形吊顶':
+    lights?[fields.rows,fields.cols,fields.kind,fields.power].includes(el):
     [fields.rows,fields.cols,fields.kelvin,fields.power].includes(el)&&v.kind==='无灯'&&!(el===fields.kelvin&&v.style==='回形吊顶')
    el.closest('label').hidden=hide
    if(hide&&!el.validity.valid)el.value=el.defaultValue
   }
   pen.clearRect(0,0,500,232)
   if(!validCeilings([v])){status.textContent='请核对下吊、边宽和灯具行列数';return}
-  const [,x,y,,u,w]=rooms[v.room],s=Math.min(464/(u-x),198/(w-y))
-  const {boxes,sources}=ceilingDesign(v)
-  pen.save();pen.translate(250,116);pen.scale(s,-s);pen.translate(-(x+u)/2,-(y+w)/2)
-  pen.fillStyle='#2c3844';pen.fillRect(x,y,u-x,w-y)
-  for(const [name,a,b,,c,d,,m] of boxes){
-   pen.fillStyle=name.startsWith('吊顶')?'#526574':m===16?({3000:'#ffd397',4000:'#fff3de',6000:'#c8ecff'})[v.kelvin]:'#14191e'
-   pen.fillRect(a,b,c-a,d-b)
+  const [,x,y,,u,w]=ceilingBounds(v),s=Math.min(464/(u-x),198/(w-y))
+  const {boxes,sources}=ceilingDesign(v,preset.selectedIndex)
+  coords={s,cx:(x+u)/2,cy:(y+w)/2}
+  pen.save();pen.translate(250,116);pen.scale(s,-s);pen.translate(-coords.cx,-coords.cy)
+  pen.fillStyle='#2c3844'
+  const region=ceilingZone(v)
+  if(region)for(const p of region.parts){traceBox(pen,p);pen.fill()}
+  else pen.fillRect(x,y,u-x,w-y)
+  for(const b of boxes){
+   pen.fillStyle=b[0].startsWith('吊顶')?'#526574':b[7]===16?({3000:'#ffd397',4000:'#fff3de',6000:'#c8ecff'})[v.kelvin]:'#14191e'
+   traceBox(pen,b);pen.fill()
   }
   pen.restore()
-  status.textContent='最低净高 '+(2800-(v.style==='原顶'?0:v.drop))+' mm · '+sources.length+' 个发光单元 · 按原户型区域布置'
+  lights?.forEach(l=>{
+   const a=250+(l.x-coords.cx)*s,b=116-(l.y-coords.cy)*s
+   const glow=pen.createRadialGradient(a,b,0,a,b,47)
+   glow.addColorStop(0,'rgba(255,224,154,'+l.levels[preset.selectedIndex]/100+')')
+   glow.addColorStop(1,'rgba(255,224,154,0)')
+   pen.fillStyle=glow;pen.fillRect(a-47,b-47,94,94)
+  })
+  lights?.forEach((l,i)=>{
+   const a=250+(l.x-coords.cx)*s,b=116-(l.y-coords.cy)*s
+   pen.fillStyle=i===index?'#79ebd0':'#e9ecf1'
+   pen.beginPath();pen.arc(a,b,i===index?13:10,0,Math.PI*2);pen.fill()
+   pen.fillStyle='#111b22';pen.font='bold 15px system-ui';pen.textAlign='center';pen.fillText(i+1,a,b+5)
+  })
+  status.textContent='最低净高 '+(2800-(v.style==='原顶'?0:v.drop))+' mm · '+sources.length+' 个发光单元 · '+(lights?'点空白加灯，拖动定位':'随墙体调整')
  }
+ function refresh(){controls();preview()}
  function load(){
-  const selected=room.value
-  form.reset();room.value=selected
-  const saved=dress.ceilings?.find(v=>v.room===+selected)
+  const selected=room.selectedIndex
+  regions=ceilingAreas(zoneMode())
+  room.replaceChildren(...regions.map((r,i)=>new Option(r.name,i)))
+  form.reset()
+  room.selectedIndex=selected>=0&&selected<regions.length?selected:Math.max(0,roomOf({x:8440,y:3320}))
+  const region=regions[room.selectedIndex]
+  const saved=dress.ceilings?.find(v=>v.zone?v.zone===region.id:v.room===region.source)
   if(saved)for(const el of inputs)el.value=saved[el.name]
   $('resetCeiling').disabled=!saved
-  preview()
+  index=0;lights=structuredClone(saved?.lights);preset.selectedIndex=+$('scene').value
+  refresh()
  }
  function commit(remove){
   const v=read()
   if(!remove&&!validCeilings([v]))return
-  const next=(dress.ceilings||[]).filter(o=>o.room!==v.room)
-  if(!remove)next.push(v)
+  const next=(dress.ceilings||[]).filter(o=>o.zone?o.zone!==v.zone:o.room!==v.room)
+  if(!remove)next.push(structuredClone(v))
   if(next.length)dress.ceilings=next
   else delete dress.ceilings
   palette(theme);savePlan()
@@ -13424,8 +13836,53 @@ function ceilingPanel(){
   load()
   status.textContent=(remove?'已恢复 · ':'已应用 · ')+status.textContent
  }
- form.oninput=preview
+ function place(point,add=false){
+  const v=read(),l=fitLamp(v,add?{...point,kind:$('lightType').value,levels:Array(3).fill(v.power)}:{...lights[index],...point})
+  if(!l||add&&lights.length>=256){status.textContent='此处空间不足或灯数已达上限';return}
+  if(lights.some((p,i)=>(add||index!==i)&&Math.abs(p.y-l.y)<(p.kind===l.kind&&l.kind==='筒灯'?102:72)&&Math.abs(p.x-l.x)<(p.kind==='筒灯'?51:425)+(l.kind==='筒灯'?51:425))){
+   controls();status.textContent='灯位重叠，请移到空白位置';return
+  }
+  if(add)index=lights.length
+  lights[index]=l
+  refresh()
+ }
+ $('manualLights').onclick=()=>{lights=ceilingGrid(read());index=0;refresh()}
+ $('arrayLights').onclick=()=>{lights=undefined;refresh()}
+ $('plusLight').onclick=()=>{
+  const [,x,y,,u,w]=ceilingBounds(read())
+  for(const a of [.5,.25,.75,.125,.875])for(const b of [.5,.25,.75,.125,.875]){
+   const n=lights.length
+   place({x:x+(u-x)*a,y:y+(w-y)*b},true)
+   if(lights.length>n)return
+  }
+ }
+ $('minusLight').onclick=()=>{lights.splice(index,1);refresh()}
+ select.onchange=()=>{index=+select.value;refresh()}
+ preset.onchange=refresh
+ level.oninput=()=>{lights[index].levels[preset.selectedIndex]=+level.value;$('lightValue').value=level.value+'%'}
+ $('lightType').onchange=()=>place({kind:$('lightType').value})
+ $('lightX').onchange=$('lightY').onchange=()=>{
+  const [,x,y]=ceilingBounds(read())
+  place({x:x+ +$('lightX').value,y:y+ +$('lightY').value})
+ }
+ function point(e){
+  const r=canvas.getBoundingClientRect()
+  return {x:coords.cx+((e.clientX-r.left)*500/r.width-250)/coords.s,y:coords.cy-((e.clientY-r.top)*232/r.height-116)/coords.s}
+ }
+ canvas.onpointerdown=e=>{
+  if(!coords||e.button!==0)return
+  lights??=ceilingGrid(read())
+  const p=point(e)
+  const found=lights.findIndex(l=>Math.hypot(l.x-p.x,l.y-p.y)*coords.s<18)
+  if(found<0){const n=lights.length;place(p,true);if(lights.length===n)return}
+  else{index=found;refresh()}
+  if(lights[index]){drag=e.pointerId;canvas.setPointerCapture(drag)}
+ }
+ canvas.onpointermove=e=>{if(e.pointerId===drag)place(point(e))}
+ canvas.onlostpointercapture=()=>{drag=null}
+ form.oninput=e=>{if(e.target!==room)preview()}
  room.onchange=load
+ $('scene').addEventListener('change',()=>{if(regions){preset.selectedIndex=+$('scene').value;refresh()}})
  form.onsubmit=e=>{e.preventDefault();commit(false)}
  $('resetCeiling').onclick=()=>commit(true)
  return load
@@ -13768,5 +14225,14 @@ if(location.hash==='#planning'){
  openNetwork(false)
  $('houseOpen').click()
 }
+// Decode only the current finishes, after the first interactive view.
+if(window.requestIdleCallback&&window.THREE)$('viewLoad').addEventListener('transitionend',function idle(e){
+ if(e.propertyName!=='opacity')return
+ $('viewLoad').removeEventListener('transitionend',idle)
+ window.requestIdleCallback(()=>{
+  if(!active&&!entering&&plate&&document.visibilityState==='visible')
+   for(const id of finishIDs(pref))loadMap(id,true)
+ })
+})
 
 })();
