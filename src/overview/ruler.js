@@ -33,8 +33,8 @@ function dimensionLayer(pen,w,h,d,used,walk){
   if(!fits(a)||!fits(b)||value<.5)return false
   let [x,y]=a,[u,v]=b
   const L=Math.hypot(u-x,v-y)
-  if(L<(record?8:13)*d)return false
-  const text=record?.gap||Math.round(value)+' mm'
+  if(L<(record?.gap?1:record?8:13)*d)return false
+  const text=record?.gap||+(value.toFixed(2))+' mm'
   if(!widths.has(text))widths.set(text,pen.measureText(text).width)
   const half=widths.get(text)/2+(record?8:5)*d,r=(record?12:9)*d
   const tx=(u-x)/L,ty=(v-y)/L
@@ -66,9 +66,9 @@ function dimensionLayer(pen,w,h,d,used,walk){
    pen.lineWidth=1.35*d;pen.strokeStyle=color;pen.stroke()
    pen.translate(pos,offset)
    if(tx<-.001||Math.abs(tx)<=.001&&ty>0)pen.rotate(Math.PI)
-   pen.fillStyle=record?.gap?'#814922':record?'#116459':'#12242bf5';pen.beginPath();pen.roundRect(-half,-r,2*half,2*r,5*d);pen.fill()
+   pen.fillStyle=record?.fill||(record?.gap?'#814922':record?'#116459':'#12242bf5');pen.beginPath();pen.roundRect(-half,-r,2*half,2*r,5*d);pen.fill()
    if(record){
-    pen.strokeStyle=record.gap?'#ffd597':'#95efda';pen.lineWidth=d;pen.stroke()
+    pen.strokeStyle=record.gap&&!record.fill?'#ffd597':'#95efda';pen.lineWidth=d;pen.stroke()
     record(cx/d,cy/d,2*half/d,2*r/d,Math.atan2(ty,tx))
    }
    pen.fillStyle=color;pen.fillText(text,0,0)
@@ -132,5 +132,5 @@ function dimensionLayer(pen,w,h,d,used,walk){
    return [u/d,v/d]
   }
  }
- return {draw,span,handle}
+ return {draw,span,handle,blocks:box=>used.some(q=>overlap(q,box))||lines.some(l=>crosses(l,box))}
 }

@@ -50,6 +50,8 @@ directEdit=(()=>{
  function openValue(button,o,label,i,gap){
   if(turn||studio&&!studio.canLeave())return
   release()
+  if(properties.matches(':modal'))properties.append(form)
+  else if(form.parentNode===properties)document.body.append(form)
   edit={o,i,gap}
   form.querySelector('label').textContent=label
   input.min=gap?0:1
@@ -63,7 +65,10 @@ directEdit=(()=>{
  }
  const gapTitle=g=>g.label+'侧 · '+(g.kind==='wall'?'距墙 ':'距 ')+g.name
  let gapOwner=null
- properties.addEventListener('close',()=>{gapOwner=null})
+ properties.addEventListener('close',()=>{
+  gapOwner=null
+  if(form.parentNode===properties){dismiss();document.body.append(form)}
+ })
  function listGaps(o){
   if(gapOwner!==o)gapOwner=null
   const list=$('propGaps')
@@ -88,8 +93,8 @@ directEdit=(()=>{
    for(const g of gaps){
     const b=document.createElement('button')
     b.type='button';b.dataset.gap=g.id;b.title=gapTitle(g)
-    b.textContent=g.label+' '+mm(g.gap)+' · '+g.name
-    b.setAttribute('aria-label',b.title+' '+mm(g.gap)+' mm')
+    b.textContent=g.label+' '+gapMM(g.gap)+' · '+g.name
+    b.setAttribute('aria-label',b.title+' '+gapMM(g.gap)+' mm')
     b.onclick=()=>openValue(b,o,b.title,null,g)
     list.append(b)
    }
@@ -97,13 +102,16 @@ directEdit=(()=>{
  }
  function drawGaps(o,project,ruler,d,kind){
   if(gapOwner!==o)return
-  const z=elevation(o)+Math.min(80,dimensions(o)[2]/2)
+  const base=elevation(o)
   for(const g of pieceGaps(o).slice().sort((a,b)=>a.gap-b.gap)){
    if(g.kind!==kind||g.gap<.5)continue
+   const lo=Math.max(base,g.box.owner?elevation(g.box.owner):g.box[3])
+   const hi=Math.min(base+dimensions(o)[2],g.box[6]+(g.box.owner?elevation(g.box.owner):0))
+   const z=lo+Math.min(80,(hi-lo)/2)
    const a=project(...g.from,z),b=project(...g.to,z)
    const title=gapTitle(g)
-   const record=field(title+' '+mm(g.gap)+' mm',el=>openValue(el,o,title,null,g))
-   record.gap=(g.kind==='wall'?'墙 ':'净 ')+mm(g.gap)+' mm'
+   const record=field(title+' '+gapMM(g.gap)+' mm',el=>openValue(el,o,title,null,g))
+   record.gap=(g.kind==='wall'?'墙 ':'净 ')+gapMM(g.gap)+' mm'
    ;[14,-14,38,-38,62,-62,84,-84].some(k=>ruler.span(a,b,g.gap,k*d,false,record))
   }
  }

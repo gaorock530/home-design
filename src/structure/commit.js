@@ -18,11 +18,7 @@ function drawShell(){
  ctx.fillStyle='#e6e5d9'
  for(const b of M.B)if(/^(家具|柜体|厨卫)\//.test(b[0])&&b[3]<900&&visible(b)){traceBox(ctx,b);ctx.fill()}
  planWalls(ctx,wallBases)
- ctx.lineWidth=48;ctx.strokeStyle='#9d4c31';ctx.setLineDash([100,64])
- for(const name of shell.removed){
-  const b=currentWalls.get(name);traceBox(ctx,twist(b,b,shell.angles?.[name]));ctx.stroke()
- }
- ctx.setLineDash([])
+ $('shellMeasure').textContent=''
  for(const g of frameGroups.values()){
   const f=shell.frames[g.label]||(!g.host&&frameDefault(g))
   if(!f||f.mode==='fill')continue
@@ -35,21 +31,43 @@ function drawShell(){
  if(wallPicking){drawWallPicks(ctx);return}
  const g=frameMode==='window'?windowHosts.get($('winHost').value):currentGroup()
  const local=['',...(frameMode==='window'?winCut(g,winInput()):frameMode?opening(g,frameInput()):wallInput())]
- traceBox(ctx,frameMode?orientHost(local,g):twist(local,local,wallTurn()))
- ctx.strokeStyle='#d46824';ctx.lineWidth=65;ctx.stroke()
- const batch=$('autoRun').open?selectedRun():$('cadPreview').getAttribute('aria-pressed')==='true'?cadRun:[]
+ const name=$('wallSelect').value
+ let selected=(frameMode||!shell.removed.includes(name))&&local.slice(1,7).every(Number.isFinite)&&
+  (frameMode?orientHost(local,g):twist(local,local,wallTurn()))
+ const moving=grab?.canvas===shellSheet&&grab.b&&grab.move?.next
+ if(moving?.walls?.[grab.name]){
+  const b=[grab.name,...moving.walls[grab.name]]
+  selected=twist(b,b,moving.angles?.[grab.name])
+ }
+ const zoom=planView(shellSheet).k
+ if(selected){traceBox(ctx,selected);ctx.strokeStyle='#d46824';ctx.lineWidth=42/zoom;ctx.stroke()}
+ const batch=($('autoRun').open?selectedRun():$('cadPreview').getAttribute('aria-pressed')==='true'?cadRun:[]).filter(n=>!shell.removed.includes(n))
  if(!frameMode&&batch.length){
-  ctx.strokeStyle='#c13828';ctx.lineWidth=90
+  ctx.strokeStyle='#c13828';ctx.lineWidth=60/zoom
   const segments=batch.map(name=>{const b=currentWalls.get(name);return twist(b,b,shell.angles?.[name])})
   const [a,b,,u,v]=bounds(segments),pad=pinRadius()+95
   ctx.strokeRect(a-pad,b-pad,u-a+2*pad,v-b+2*pad)
   for(const box of segments){traceBox(ctx,box);ctx.stroke()}
  }
- ctx.save();ctx.scale(1,-1);ctx.font='bold 265px system-ui';ctx.textAlign='center';ctx.fillStyle='#245044'
+ const ruler=selected&&!batch.length&&wallRulers(ctx,selected,g,moving?grab.name:name,moving?false:frameMode)
+ const occupied=[]
+ const m=ctx.getTransform(),pad=pinRadius()*m.a
+ if(selected)occupied.push([m.a*selected[1]+m.e-pad,m.d*selected[5]+m.f-pad,m.a*selected[4]+m.e+pad,m.d*selected[2]+m.f+pad])
+ ctx.save();ctx.scale(1,-1);ctx.font='bold '+265/zoom+'px system-ui';ctx.textAlign='center';ctx.fillStyle='#245044'
  for(const z of zones){
   if(z.area<.6)continue
-  ctx.fillText(z.id+' '+z.name,z.x,-z.y-20,Math.min(2200,700*Math.sqrt(z.area)))
-  if(z.area>1.2)ctx.fillText(z.area.toFixed(2)+' m²',z.x,-z.y+285)
+  const label=z.id+' '+z.name,max=Math.min(2200,700*Math.sqrt(z.area))
+  const r=Math.min(max,ctx.measureText(label).width)*m.a/2+3
+  for(const [dx,dy] of [[0,0],[0,760],[0,-760],[1150,0],[-1150,0]]){
+   const u=z.x+dx/zoom,v=z.y+dy/zoom
+   if((dx||dy)&&zoneAt(u,v)!==z)continue
+   const x=m.a*u+m.e,y=m.d*v+m.f,box=[x-r,y-300*m.a/zoom,x+r,y+345*m.a/zoom]
+   if(ruler&&ruler.blocks(box)||occupied.some(b=>overlap(b,box)))continue
+   occupied.push(box)
+   ctx.fillText(label,u,-v-20/zoom,max)
+   if(z.area>1.2)ctx.fillText(z.area.toFixed(2)+' m²',u,-v+285/zoom)
+   break
+  }
  }
  ctx.restore()
  for(const {p} of mountedObjects())if(p.mount.kind==='wall'){
@@ -57,7 +75,7 @@ function drawShell(){
   ctx.fillStyle=p.mount.lost?'#b5411b':'#147258';ctx.fill()
   ctx.lineWidth=34;ctx.strokeStyle='white';ctx.stroke()
  }
- planEndpoints(ctx)
+ if(!moving)planEndpoints(ctx)
 }
 function showShell(frame,label,message='',host){
  if(wallPicking)setPicking(false)
@@ -105,6 +123,7 @@ function openShell(wall,frame,pane){
  if(properties.open)properties.close()
  showShell(pane?'window':!!frame,pane||frame||wall)
  $('shellDialog').showModal()
+ drawShell()
 }
 function commitShell(next,frame,label,reverse=false){
  const issue=shellIssue(next)

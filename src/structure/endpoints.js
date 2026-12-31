@@ -7,13 +7,15 @@ function planBase(c,focus=[]){
   const k=Math.max(.1,Math.min(.88,1050/(u-a),780/(v-b)))
   ctx.setTransform(k,0,0,-k,720-k*(a+u)/2,540+k*(b+v)/2)
  }else ctx.setTransform(c.width/14400,0,0,-c.height/10800,c.width/72,c.height*10600/10800)
+ const {k,x,y}=planView(c),m=ctx.getTransform()
+ ctx.setTransform(k*m.a,0,0,k*m.d,k*m.e+x*c.width,k*m.f+y*c.height)
  ctx.fillStyle='#fffdf6'
  for(const [,x,y,,u,v] of rooms)ctx.fillRect(x,y,u-x,v-y)
  return ctx
 }
 function mapPoint(canvas,e){
- const r=canvas.getBoundingClientRect()
- return [(e.clientX-r.left)*14400/r.width-200,10600-(e.clientY-r.top)*10800/r.height]
+ const r=canvas.getBoundingClientRect(),m=canvas.getContext('2d').getTransform()
+ return [((e.clientX-r.left)*canvas.width/r.width-m.e)/m.a,((e.clientY-r.top)*canvas.height/r.height-m.f)/m.d]
 }
 function planWalls(ctx,boxes){
  ctx.fillStyle='#214741'
@@ -36,8 +38,8 @@ const distance2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 function endpointWalls(){
  return [...currentWalls.values()].filter(b=>b[3]===0&&!shell.removed.includes(b[0])&&Math.max(b[4]-b[1],b[5]-b[2])>=100)
 }
-function closestJoint(point,skip){
- let best,limit=170
+function closestJoint(point,skip,limit=170){
+ let best
  const walls=endpointWalls().filter(b=>!skip.has(b[0]))
  function consider(p,b,kind){
   const d=distance2(p,point)
@@ -95,7 +97,7 @@ function endpointProposal(t,dx,dy,snap){
  if(!issue)issue=wallConflict(next,skip)
  const angle=wrapAngle(Math.atan2(point[1]-other[1],point[0]-other[0])*180/PI+(end?0:180))
  const label=joint?joint.kind+' '+joint.name.slice(3):moving.length>1?'联动 '+moving.length+' 段':'墙端'
- return {next,dx:0,dy:0,guides,point,outlines,issue,text:issue||label+' · '+Math.round(distance2(other,point))+' mm · '+mm(angle)+'°'}
+ return {next,dx:0,dy:0,guides,point,outlines,issue,text:issue||label+' · '+gapMM(distance2(other,point))+' mm · '+mm(angle)+'°'}
 }
 const endMode=()=>$('endPlan').getAttribute('aria-pressed')==='true'
 function pin(ctx,x,y,r,label){
@@ -108,7 +110,7 @@ function pin(ctx,x,y,r,label){
 }
 // Keep handles legible on narrow touch screens. Coordinates in the plan are mm.
 function pinRadius(){
- return clamp(144000/($('shellMap').clientWidth||475),195,440)
+ return clamp(144000/($('shellMap').clientWidth||475),195,440)/planView(shellSheet).k
 }
 function planEndpoints(ctx){
  if(frameMode!==false)return

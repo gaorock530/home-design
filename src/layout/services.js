@@ -135,6 +135,7 @@ $('serviceList').onchange=e=>{
 }
 
 function pickZone(j){
+ planView(board).reset?.()
  editRoom=j;$('zone').value=String(j)
  focusPiece=items.find(o=>roomOf(o)===j&&!rug(o))||(j===-1?items.find(o=>!rug(o)):null)
  refresh()

@@ -1,6 +1,7 @@
 function ceilingPanel(){
  const form=$('ceilingPlan'),fields=form.elements,room=fields.room
  const canvas=form.querySelector('canvas'),pen=canvas.getContext('2d'),status=form.querySelector('small')
+ const view=planZoom(canvas,preview)
  const inputs=Array.from(fields).filter(el=>el.name&&el!==room)
  const select=$('lightIndex'),preset=$('lightScene'),level=$('lightLevel')
  let regions,lights,index=0,coords,drag
@@ -39,9 +40,9 @@ function ceilingPanel(){
   }
   pen.clearRect(0,0,500,232)
   if(!validCeilings([v])){status.textContent='请核对下吊、边宽和灯具行列数';return}
-  const [,x,y,,u,w]=ceilingBounds(v),s=Math.min(464/(u-x),198/(w-y))
+  const [,x,y,,u,w]=ceilingBounds(v),s=Math.min(464/(u-x),198/(w-y))*view.k
   const {boxes,sources}=ceilingDesign(v,preset.selectedIndex)
-  coords={s,cx:(x+u)/2,cy:(y+w)/2}
+  coords={s,cx:(x+u)/2-(250*(view.k-1)+500*view.x)/s,cy:(y+w)/2+(116*(view.k-1)+232*view.y)/s}
   pen.save();pen.translate(250,116);pen.scale(s,-s);pen.translate(-coords.cx,-coords.cy)
   pen.fillStyle='#2c3844'
   const region=ceilingZone(v)
@@ -139,7 +140,7 @@ function ceilingPanel(){
  canvas.onpointermove=e=>{if(e.pointerId===drag)place(point(e))}
  canvas.onlostpointercapture=()=>{drag=null}
  form.oninput=e=>{if(e.target!==room)preview()}
- room.onchange=load
+ room.onchange=()=>{view.reset();load()}
  $('scene').addEventListener('change',()=>{if(regions){preset.selectedIndex=+$('scene').value;refresh()}})
  form.onsubmit=e=>{e.preventDefault();commit(false)}
  $('resetCeiling').onclick=()=>commit(true)

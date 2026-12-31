@@ -12,7 +12,7 @@
 <div id="boardStrip" hidden class="stripControls"></div><small id="pieceSize"></small><small id="productSpec" hidden></small>
 <div class="editRow"><select id="moveAngle" aria-label="相对朝向"></select><input aria-label="朝向度数" type="number" id="moveDegrees" min="-360" max="360" step="any" required><select id="moveRoom" aria-label="放置房间"></select><button id="placePiece">放置</button></div>
 <button id="resizePiece">编辑尺寸与材质</button>
-<div id="wallGaps" title="从家具外沿量至投影范围内最近的落地实墙，忽略中间家具"></div><details id="roomChecks">
+<div id="wallGaps" title="从家具外沿向四个方向量至高度相交的最近实墙，忽略中间家具"></div><details id="roomChecks">
 <summary>开门与通道净距</summary>
 <div class="editRow"><label for="clearWidth">目标净宽</label><input id="clearWidth" type="number" min="1" max="14045" required value="800"> mm</div>
 <small>点空地测两个方向的净宽。红色为受阻、不足或待复核。目标仅供比较。</small>

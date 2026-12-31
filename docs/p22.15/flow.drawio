@@ -1,0 +1,38 @@
+<mxfile host="app.diagrams.net"><diagram id="plan" name="平面编辑与方案写入">
+<mxGraphModel pageWidth="1080" pageHeight="560"><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+<mxCell id="2" parent="1" vertex="1" value="滚轮缩放 / 右键平移" style="rounded=1;whiteSpace=wrap;fontSize=14;fillColor=#f6f6f1;strokeColor=#24705d;"><mxGeometry x="25" y="30" width="224" height="62" as="geometry"/></mxCell>
+<mxCell id="3" parent="1" vertex="1" value="按当前视口反算图纸坐标" style="rounded=1;whiteSpace=wrap;fontSize=14;fillColor=#f6f6f1;strokeColor=#24705d;"><mxGeometry x="287" y="30" width="224" height="62" as="geometry"/></mxCell>
+<mxCell id="edge3" parent="1" edge="1" source="2" target="3" style="endArrow=block;strokeColor=#24705d;"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="4" parent="1" vertex="1" value="点选物件 / 框选墙体" style="rounded=1;whiteSpace=wrap;fontSize=14;fillColor=#f6f6f1;strokeColor=#24705d;"><mxGeometry x="549" y="30" width="224" height="62" as="geometry"/></mxCell>
+<mxCell id="edge4" parent="1" edge="1" source="3" target="4" style="endArrow=block;strokeColor=#24705d;"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="5" parent="1" vertex="1" value="仅改变视图和选区" style="rounded=1;whiteSpace=wrap;fontSize=14;fillColor=#daf5ed;strokeColor=#24705d;"><mxGeometry x="811" y="30" width="224" height="62" as="geometry"/></mxCell>
+<mxCell id="edge5" parent="1" edge="1" source="4" target="5" style="endArrow=block;strokeColor=#24705d;"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="6" parent="1" vertex="1" value="拖画新墙" style="rounded=1;whiteSpace=wrap;fontSize=14;fillColor=#f6f6f1;strokeColor=#24705d;"><mxGeometry x="25" y="133" width="224" height="62" as="geometry"/></mxCell>
+<mxCell id="7" parent="1" vertex="1" value="捕捉端点 / Shift 正交" style="rounded=1;whiteSpace=wrap;fontSize=14;fillColor=#f6f6f1;strokeColor=#24705d;"><mxGeometry x="287" y="133" width="224" height="62" as="geometry"/></mxCell>
+<mxCell id="edge7" parent="1" edge="1" source="6" target="7" style="endArrow=block;strokeColor=#24705d;"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="8" parent="1" vertex="1" value="预览尺寸，检查冲突" style="rounded=1;whiteSpace=wrap;fontSize=14;fillColor=#f6f6f1;strokeColor=#24705d;"><mxGeometry x="549" y="133" width="224" height="62" as="geometry"/></mxCell>
+<mxCell id="edge8" parent="1" edge="1" source="7" target="8" style="endArrow=block;strokeColor=#24705d;"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="9" parent="1" vertex="1" value="确认新增后写入方案" style="rounded=1;whiteSpace=wrap;fontSize=14;fillColor=#daf5ed;strokeColor=#24705d;"><mxGeometry x="811" y="133" width="224" height="62" as="geometry"/></mxCell>
+<mxCell id="edge9" parent="1" edge="1" source="8" target="9" style="endArrow=block;strokeColor=#24705d;"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="10" parent="1" vertex="1" value="墙图点选家具" style="rounded=1;whiteSpace=wrap;fontSize=14;fillColor=#f6f6f1;strokeColor=#24705d;"><mxGeometry x="25" y="236" width="224" height="62" as="geometry"/></mxCell>
+<mxCell id="11" parent="1" vertex="1" value="关闭墙图，显示家具属性" style="rounded=1;whiteSpace=wrap;fontSize=14;fillColor=#f6f6f1;strokeColor=#24705d;"><mxGeometry x="287" y="236" width="224" height="62" as="geometry"/></mxCell>
+<mxCell id="edge11" parent="1" edge="1" source="10" target="11" style="endArrow=block;strokeColor=#24705d;"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="12" parent="1" vertex="1" value="应用或放弃修改" style="rounded=1;whiteSpace=wrap;fontSize=14;fillColor=#f6f6f1;strokeColor=#24705d;"><mxGeometry x="549" y="236" width="224" height="62" as="geometry"/></mxCell>
+<mxCell id="edge12" parent="1" edge="1" source="11" target="12" style="endArrow=block;strokeColor=#24705d;"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="13" parent="1" vertex="1" value="返回原墙图和缩放位置" style="rounded=1;whiteSpace=wrap;fontSize=14;fillColor=#daf5ed;strokeColor=#24705d;"><mxGeometry x="811" y="236" width="224" height="62" as="geometry"/></mxCell>
+<mxCell id="edge13" parent="1" edge="1" source="12" target="13" style="endArrow=block;strokeColor=#24705d;"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="14" parent="1" vertex="1" value="漫游拖动物件" style="rounded=1;whiteSpace=wrap;fontSize=14;fillColor=#f6f6f1;strokeColor=#24705d;"><mxGeometry x="25" y="339" width="224" height="62" as="geometry"/></mxCell>
+<mxCell id="15" parent="1" vertex="1" value="检查吸附与碰撞" style="rounded=1;whiteSpace=wrap;fontSize=14;fillColor=#f6f6f1;strokeColor=#24705d;"><mxGeometry x="287" y="339" width="224" height="62" as="geometry"/></mxCell>
+<mxCell id="edge15" parent="1" edge="1" source="14" target="15" style="endArrow=block;strokeColor=#24705d;"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="16" parent="1" vertex="1" value="显示当前轮廓和提示" style="rounded=1;whiteSpace=wrap;fontSize=14;fillColor=#f6f6f1;strokeColor=#24705d;"><mxGeometry x="549" y="339" width="224" height="62" as="geometry"/></mxCell>
+<mxCell id="edge16" parent="1" edge="1" source="15" target="16" style="endArrow=block;strokeColor=#24705d;"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="17" parent="1" vertex="1" value="松手保存有效位置" style="rounded=1;whiteSpace=wrap;fontSize=14;fillColor=#daf5ed;strokeColor=#24705d;"><mxGeometry x="811" y="339" width="224" height="62" as="geometry"/></mxCell>
+<mxCell id="edge17" parent="1" edge="1" source="16" target="17" style="endArrow=block;strokeColor=#24705d;"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="18" parent="1" vertex="1" value="拆除墙体" style="rounded=1;whiteSpace=wrap;fontSize=14;fillColor=#f6f6f1;strokeColor=#24705d;"><mxGeometry x="25" y="442" width="224" height="62" as="geometry"/></mxCell>
+<mxCell id="19" parent="1" vertex="1" value="从渲染和命中集合剔除" style="rounded=1;whiteSpace=wrap;fontSize=14;fillColor=#f6f6f1;strokeColor=#24705d;"><mxGeometry x="287" y="442" width="224" height="62" as="geometry"/></mxCell>
+<mxCell id="edge19" parent="1" edge="1" source="18" target="19" style="endArrow=block;strokeColor=#24705d;"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="20" parent="1" vertex="1" value="保留列表编号" style="rounded=1;whiteSpace=wrap;fontSize=14;fillColor=#f6f6f1;strokeColor=#24705d;"><mxGeometry x="549" y="442" width="224" height="62" as="geometry"/></mxCell>
+<mxCell id="edge20" parent="1" edge="1" source="19" target="20" style="endArrow=block;strokeColor=#24705d;"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="21" parent="1" vertex="1" value="勾选恢复或撤销" style="rounded=1;whiteSpace=wrap;fontSize=14;fillColor=#daf5ed;strokeColor=#24705d;"><mxGeometry x="811" y="442" width="224" height="62" as="geometry"/></mxCell>
+<mxCell id="edge21" parent="1" edge="1" source="20" target="21" style="endArrow=block;strokeColor=#24705d;"><mxGeometry relative="1" as="geometry"/></mxCell>
+</root></mxGraphModel></diagram></mxfile>

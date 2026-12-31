@@ -3,7 +3,8 @@ function frame(){
  let box=r?[r[1]-320,r[2]-320,r[4]+320,r[5]+320]:[-80,-80,14130,10500]
  let w=board.clientWidth,h=board.clientHeight
  let scale=Math.min((w-18)/(box[2]-box[0]),(h-42)/(box[3]-box[1]))
- return {scale,x:w/2-(box[0]+box[2])/2*scale,y:h/2-10+(box[1]+box[3])/2*scale}
+ const {k,x,y}=planView(board)
+ return {scale:scale*k,x:(w/2-(box[0]+box[2])/2*scale)*k+x*w,y:(h/2-10+(box[1]+box[3])/2*scale)*k+y*h}
 }
 function paintBoard(){
  if(!editing||!board.clientWidth||!board.clientHeight)return
@@ -65,8 +66,22 @@ function paintBoard(){
   for(const line of dress.utilities)markUtility(pen,line,false)
   pen.restore()
  }
- sizeLabels(pen,(a,b)=>[x+a*s,y-b*s],w/d,h/d,1,-1,[],focusPiece)
- if($('roomChecks').open)drawChecks()
+ const occupied=[]
+ sizeLabels(pen,(a,b)=>[x+a*s,y-b*s],w/d,h/d,1,-1,occupied,focusPiece)
+ if($('roomChecks').open){
+  drawChecks()
+  if(focusPiece&&!probe){
+   pen.save()
+   const ruler=dimensionLayer(pen,w/d,h/d,1,occupied,false)
+   for(const gap of wallDistances(focusPiece)){
+    if(!gap.from||gap.gap<.01)continue
+    const project=([a,b])=>[x+a*s,y-b*s],label=()=>{}
+    label.gap=gap.label+' '+gapMM(gap.gap)+' mm'
+    ;[12,-12,34,-34].some(k=>ruler.span(project(gap.from),project(gap.to),gap.gap,k,false,label))
+   }
+   pen.restore()
+  }
+ }
  pen.fillStyle='#36544e';pen.font='12px system-ui';pen.textAlign='left';pen.fillText('↑ 北',12,17)
 }
 $('hideTones').innerHTML=hides.map((c,i)=>'<button style="flex:1;padding:5px 0;background:'+c+';color:'+(i===0||i===4?'white':'#282522')+'" data-hide="'+i+'">'+(i+1)+'号色</button>').join('')

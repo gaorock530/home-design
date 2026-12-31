@@ -225,7 +225,7 @@ function createWorkspace(){
   if(!canLeave())e.stopImmediatePropagation()
  },true)
  $('propReset').addEventListener('click',()=>{dirty=true})
- properties.addEventListener('input',e=>{if(!e.target.closest('#propStrip,#poseLibrary')&&e.target.id!=='faceSide')dirty=true})
+ properties.addEventListener('input',e=>{if(!e.target.closest('#propStrip,#poseLibrary,#directSize')&&e.target.id!=='faceSide')dirty=true})
  properties.addEventListener('close',()=>{
   if(properties.open)return
   if(active)invalidate()
@@ -322,6 +322,7 @@ function createWorkspace(){
   resetting(){if(!replaying)resetHistory()},
   left(){body.classList.remove('overlay');body.classList.toggle('panelOff',compact.matches);refreshPanel()},
   selection(){return zone},
+  wall(){return properties.open&&surfaceCatalog.get(picked)?.b?.[0]},
   piece(){return properties.open&&items.includes(picked)?picked:null},
   blank(){if(!canLeave())return;if(properties.open)properties.close();else if(zone)collapse()}}
 }

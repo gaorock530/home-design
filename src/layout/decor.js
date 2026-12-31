@@ -144,7 +144,7 @@ let poseDrag
 decorMap.onpointerdown=e=>{
  if(e.button!==0||poseDrag)return
  const [x,y]=mapPoint(decorMap,e)
- let best,d=Math.max(185,11*14400/decorMap.clientWidth)
+ let best,d=Math.max(185,11*14400/decorMap.clientWidth)/planView(decorMap).k
  for(const item of accessories.values()){
   if(item.value===false||!inCategory(item))continue
   const p=decorPose(item),delta=Math.hypot(p.x-x,p.y-y)
@@ -163,7 +163,7 @@ decorMap.onpointermove=e=>{
  const t=poseDrag
  if(!t||t.id!==e.pointerId)return
  const [x,y]=mapPoint(decorMap,e)
- if(!t.move&&Math.hypot(x-t.x,y-t.y)<65)return
+ if(!t.move&&Math.hypot(x-t.x,y-t.y)*planView(decorMap).k<65)return
  t.move=poseProposal(t.entry,e.clientX-t.start,x-t.x,y-t.y,snapEnabled&&!e.altKey)
  setPose(t.move.next);drawDecor()
  $('decorHint').toggleAttribute('data-error',!!t.move.issue)

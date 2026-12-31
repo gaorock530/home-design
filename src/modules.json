@@ -26,6 +26,7 @@
     "overview/controls"
   ],
   "editor": [
+    "ui/plan-zoom",
     "walk/camera",
     "render/assets",
     "lighting/bounce",
@@ -84,6 +85,7 @@
     "structure/windows",
     "structure/commit",
     "structure/selection",
+    "structure/drawing",
     "structure/drag",
     "ui/direct",
     "ui/ceiling",

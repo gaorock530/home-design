@@ -1,4 +1,5 @@
 studio=createWorkspace();view(0)
+if(studio)installPlanViews()
 if(location.hash==='#planning'){
  openNetwork(false)
  $('houseOpen').click()

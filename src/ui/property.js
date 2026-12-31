@@ -109,7 +109,7 @@ function loadProperty(){
  }else{
   const {b,id,label}=surfaceCatalog.get(picked),value=surfaces[picked]
   $('propTitle').textContent=id?label:'墙面 · '+label
-  $('propScope').textContent=zoneKey(picked)?zones[+picked.slice(3)-1].area.toFixed(2)+' m² · 淋浴湿区单独选材':id?'仅应用到这个地面分区。':'墙段长 × 高 × 厚　'+sizeText([Math.max(b[4]-b[1],b[5]-b[2]),b[6]-b[3],Math.min(b[4]-b[1],b[5]-b[2])])+' mm · 背面独立'
+  $('propScope').textContent=zoneKey(picked)?zones[+picked.slice(3)-1].area.toFixed(2)+' m² · 淋浴湿区单独选材':id?'仅应用到这个地面分区。':'墙段长 × 高 × 厚　'+sizeText([Math.max(b[4]-b[1],b[5]-b[2]),b[6]-b[3],Math.min(b[4]-b[1],b[5]-b[2])],gapMM)+' mm · 背面独立'
   if(!id){
    $('faceSide').replaceChildren(...sides.map(s=>new Option('朝'+s,wallKey(b,s))))
    $('faceSide').value=picked
@@ -130,6 +130,9 @@ function inspect(target,event){
  if(isPane(target))return openShell(null,null,target.slice(3))
  if(isFrame(target))return openShell(null,target.slice(3))
  release();$('opts').hidden=$('finishes').hidden=true
+ const fromShell=$('shellDialog').open
+ if(fromShell)$('shellDialog').close()
+ $('returnShell').hidden=!fromShell
  picked=target
  const dot=$('pickDot')
  dot.hidden=!event
@@ -153,6 +156,12 @@ inspectOverview=(b,side,e)=>{
  else if(b.owner)inspect(b.owner,e)
  else if(b[3]===-120)inspect(b[0],e)
  else if(b[0].startsWith('墙体/'))inspect(wallKey(b,side||((b[4]-b[1])>(b[5]-b[2])?'南':'东')),e)
+}
+$('returnShell').onclick=()=>{
+ if(studio&&!studio.canLeave())return
+ properties.close()
+ $('shellDialog').showModal()
+ drawShell()
 }
 $('propClose').onclick=()=>properties.close()
 $('faceSide').onchange=e=>{picked=e.target.value;$('pickDot').hidden=true;loadProperty()}

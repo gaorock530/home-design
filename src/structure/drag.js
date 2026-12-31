@@ -11,7 +11,7 @@ function* dragTargets(){
  for(const o of items.slice().reverse().sort(topFirst))if(!rug(o)||!pref.hideRug&&!muted('客厅地毯',o))yield {o,name:o.type,box:footprint(o)}
 }
 function shellSheetTarget(x,y){
- const matches=[...dragTargets()].filter(t=>inBox(t.box,x,y,t.o?0:55))
+ const matches=[...dragTargets()].filter(t=>inBox(t.box,x,y,t.o?0:55/planView(shellSheet).k))
  return matches.find(t=>!t.b||!t.b[3])||matches[0]
 }
 function walkTarget(hit){
@@ -44,6 +44,18 @@ function alignMove(box,delta,axes,guides=[]){
   return offset
  })
 }
+function dragSeat(o,box,delta,snap,t,guides=[]){
+ const [dx,dy]=snap?alignMove(box,delta,t.axes,guides):delta
+ const fit=furnitureSeat(o,mm(o.x+dx),mm(o.y+dy),snap,t.obs)
+ // A short pull away from a wall must be able to break the old snap.
+ const [x,y]=delta
+ if(snap&&!o.lift&&!wallAppliance(o.type)&&
+    (fit.issue||x*(fit.candidate.x-o.x)+y*(fit.candidate.y-o.y)<.25*(x*x+y*y))){
+  const free=furnitureSeat(o,mm(o.x+x),mm(o.y+y),false,t.obs)
+  if(!free.issue){guides.length=0;return free}
+ }
+ return fit
+}
 function proposal(t,dx,dy,snap){
  const {b,o,name,box,g,w,frame}=t
  const guides=[]
@@ -58,17 +70,17 @@ function proposal(t,dx,dy,snap){
   next=structuredClone(shell)
   if(w)(next.windows??={})[name]={...w,offset:Math.round(offset)}
   else next.frames[name]={...frame,shift:g.lo+offset-g.start}
-  text='距墙端 '+Math.round(offset)+' mm'
+  text='距墙端 '+gapMM(offset)+' mm'
  }else{
-  if(snap)[dx,dy]=alignMove(box,[dx,dy],t.axes,guides)
-  dx=mm(dx);dy=mm(dy)
   if(o){
-   const fit=furnitureSeat(o,o.x+dx,o.y+dy,snap,t.obs)
+   const fit=dragSeat(o,box,[dx,dy],snap,t,guides)
    dx=fit.candidate.x-o.x;dy=fit.candidate.y-o.y
    const lift=elevation(fit.candidate)
    return {dx,dy,guides,issue:fit.issue,candidate:fit.candidate,lift,
     text:name+' · '+(fit.issue||fit.label+'　'+Math.round(o.x+dx)+' × '+Math.round(o.y+dy)+' mm')}
   }else{
+   if(snap)[dx,dy]=alignMove(box,[dx,dy],t.axes,guides)
+   dx=mm(dx);dy=mm(dy)
    next=structuredClone(shell)
    ;(next.walls??={})[name]=[b[1]+dx,b[2]+dy,b[3],b[4]+dx,b[5]+dy,b[6]]
   }
@@ -128,7 +140,8 @@ function previewMove(t){
 for(const canvas of [shellSheet,cv]){
  const walk=canvas===cv
  canvas.addEventListener('pointerdown',e=>{
-  if(!walk&&wallPicking)return
+  if(!walk)suppressTap=false
+  if(!walk&&(wallPicking||shellSheet.classList.contains("planHand")))return
   if(grab||e.button!==0||(walk?$('dragPanel').hidden:$('locateWall').getAttribute('aria-pressed')==='true'))return
   const hit=walk&&pickWalk(e,true)
   let t=walk?walkTarget(hit.target):planEndTarget(...mapPoint(canvas,e))||shellSheetTarget(...mapPoint(canvas,e))
@@ -137,11 +150,18 @@ for(const canvas of [shellSheet,cv]){
    if(t){pinWall=t.name;showPins();dragHint.textContent=t.name.slice(3)+' · 拖动 A / B 或靠近端点的墙面'}
   }
   const transform=walk&&(poseTool==='rotate'||poseTool==='scale')
-  if(transform&&!t?.o&&!t?.dec){
-   dragHint.textContent='请在家具、饰品或灯具上左右拖动'
+  if(walk&&(!t||transform&&!t.o&&!t.dec||poseTool==='end'&&t.end==null)){
+   dragHint.textContent=transform?'请按住家具、饰品或灯具左右拖动':poseTool==='end'?'点墙显示端点，再拖 A 或 B':'未选中可移动物件 · 拖空白处环视'
+   if(transform)e.stopImmediatePropagation()
    return
   }
   if(!t)return
+  if(walk){
+   if(studio&&!studio.canLeave())return
+   if(properties.open)properties.close()
+   dragHint.removeAttribute('data-error')
+   dragHint.textContent=t.name+' · '+(transform?'左右拖动':'按住并拖动')+' · Esc 取消'
+  }
   const id=t.o?'f'+items.indexOf(t.o):t.dec?'d'+t.dec.id:null
   if(id&&e.shiftKey){e.stopImmediatePropagation();openBatch(id);return}
   const grouped=t.o?.group||t.dec?.value?.group
@@ -153,7 +173,7 @@ for(const canvas of [shellSheet,cv]){
   }
   e.stopImmediatePropagation();canvas.setPointerCapture(e.pointerId)
   grab={...t,walk,canvas,status:walk?dragHint:$('shellFeedback'),id:e.pointerId,x:e.clientX,y:e.clientY,axes:anchors(t),
-   obs:t.o&&obstacleList(t.o),f:hit?.f,scale:walk?(t.depth||hit.depth)/hit.f:14400/shellSheet.getBoundingClientRect().width}
+   obs:t.o&&obstacleList(t.o),f:hit?.f,scale:walk?(t.depth||hit.depth)/hit.f:14400/shellSheet.getBoundingClientRect().width/planView(shellSheet).k}
  },true)
  function update(e){
   const t=grab
@@ -173,7 +193,11 @@ for(const canvas of [shellSheet,cv]){
   else if(t.dec){
    t.move=poseProposal(t.dec,u,dx,dy,snapEnabled&&!e.altKey)
    t.box=decorBox(t.move.next,t.dec)
-  }else t.move=proposal(t,dx,dy,snapEnabled&&!e.altKey)
+  }else{
+   const snap=snapEnabled&&!e.altKey
+   t.move=proposal(t,dx,dy,snap)
+   if(t.o&&!t.move.issue)t.valid=t.move
+  }
   previewMove(t)
  }
  canvas.addEventListener('pointermove',update)
@@ -199,6 +223,7 @@ for(const canvas of [shellSheet,cv]){
   }
   if(!t.move){if(t.end!=null){if(!walk){suppressTap=true;showShell(false,t.name)}return}if(t.dec)openDecor(t.dec.id);else if(walk)pickWalk(e);return}
   if(!walk)suppressTap=true
+  if(t.o&&t.move.issue&&t.valid)t.move={...t.valid,text:t.move.issue+' · 停在上个有效位置'}
   const {issue,dx,dy,next}=t.move
   if(t.dec){
    if(!issue)t.status.textContent=saveDecor('replace',t.dec,next)?t.move.text+' · 已保存':'保存失败，请备份'
@@ -227,12 +252,11 @@ for(const canvas of [shellSheet,cv]){
  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,finish)
 }
 let suppressTap=false
-shellSheet.addEventListener('pointerdown',()=>{suppressTap=false})
 shellSheet.onclick=e=>{
  if(wallPicking||suppressTap)return
  const [x,y]=mapPoint(shellSheet,e)
  if(!frameMode&&$('locateWall').getAttribute('aria-pressed')==='true'){
-  $('wallX').value=Math.round(x);$('wallY').value=Math.round(y)
+  $('wallX').value=gapMM(x);$('wallY').value=gapMM(y)
   positionMode(false);drawShell();return
  }
  const t=shellSheetTarget(x,y)

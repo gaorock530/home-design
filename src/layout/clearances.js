@@ -20,11 +20,12 @@ function directionalGaps(o,barriers){
   return {label,...best}
  })
 }
-function wallDistances(o){
- return directionalGaps(o,wallBases)
+function wallDistances(o,boxes=M.B){
+ const z=elevation(o),top=z+dimensions(o)[2]
+ return directionalGaps(o,boxes.filter(b=>b[0].startsWith('墙体/')&&b[3]<top-.001&&b[6]>z+.001))
 }
 function gapSummary(o){
- return '距墙 mm　'+wallDistances(o).map(g=>g.label+' '+(g.from?mm(g.gap):'—')).join(' / ')
+ return '距墙 mm　'+wallDistances(o).map(g=>g.label+' '+(g.from?gapMM(g.gap):'—')).join(' / ')
 }
 function measurementLine(from,to,label,color){
  const {x,y,scale:s}=projection

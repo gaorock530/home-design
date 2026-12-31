@@ -3507,6 +3507,8 @@ test('P22.3 click and reverse box selection merge, cancel, remove, undo and rest
  }
  await p.reload()
  await p.click('[data-tool=wall]');await p.click('#batchWalls');await pick()
+ assert.deepEqual(await checked(),[],'removed walls cannot be picked from the plan')
+ for(const name of names)await p.check('#wallCheckList input[value="'+name+'"]')
  assert.ok(await p.isDisabled('#removePicked'))
  await p.click('#restorePicked')
  assert.equal((await stored(p)).shell,undefined)
@@ -5079,4 +5081,164 @@ test('P22.14 · 旋转柜抽屉移动途中撞到横杆，减小行程后无冲�
  }`,'')
  const [a,b,c]=await p.evaluate(()=>checkDrawer())
  assert.equal(a,'');assert.match(b,/横杆/);assert.equal(c,'')
+})
+
+test('P22.15 · 墙图缩放对准光标，拖线新墙与精确数值同源，取消无写入',async t=>{
+ const p=await workspace(t)
+ await p.click('[data-tool=wall]');await p.click('[data-command=shellPlan]')
+ const map=p.locator('#shellMap'),r=await map.boundingBox()
+ const x=r.x+r.width*.62,y=r.y+r.height*.47
+ const matrix=()=>map.evaluate(el=>{const m=el.getContext('2d').getTransform();return [m.a,m.d,m.e,m.f]})
+ const base=await matrix()
+ await p.mouse.move(x,y);await p.mouse.wheel(0,-520);await p.waitForTimeout(180)
+ const [a,d,e,f]=await matrix()
+ assert.ok(a>base[0]*1.5)
+ assert.ok(Math.abs((1120*.62-e)/a-(1120*.62-base[2])/base[0])<25)
+ await p.click('#addWall')
+ await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+55,y+28)
+ await p.keyboard.press('Escape');await p.mouse.up()
+ assert.ok(await p.isVisible('#shellDialog'))
+ assert.equal(await stored(p),null)
+ await p.keyboard.down('Alt')
+ await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+55,y+28);await p.mouse.up()
+ await p.keyboard.up('Alt')
+ const length=+await p.inputValue('#wallLength')
+ assert.ok(Math.abs(length-Math.hypot(55*1120/r.width/a,28*840/r.height/d))<3,String(length))
+ assert.ok(+await p.inputValue('#wallDegrees')<0)
+ assert.equal(await stored(p),null)
+ if(process.env.PLAN_SHOTS)await p.screenshot({path:process.env.PLAN_SHOTS+'/wall.png'})
+})
+test('P22.15 · 墙图点家具只显示一个属性面板，返回后仍可拖动',async t=>{
+ const p=await workspace(t)
+ await p.click('[data-tool=wall]');await p.click('[data-command=shellPlan]')
+ const r=await p.locator('#shellMap').boundingBox()
+ const sofa=await p.evaluate(()=>items.find(o=>o.type==='沙发'))
+ const x=r.x+(sofa.x+200)*r.width/14400,y=r.y+(10600-sofa.y)*r.height/10800
+ await p.mouse.click(x,y)
+ assert.equal(await p.locator('dialog:modal').count(),0)
+ assert.ok(await p.isVisible('#property:not(:modal)'))
+ await p.click('#returnShell')
+ await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+7,y);await p.mouse.up()
+ assert.ok((await stored(p)).items.find(o=>o.type==='沙发').x>sofa.x)
+ await p.mouse.click(x+7,y)
+ assert.ok(await p.isVisible('#returnShell'))
+})
+test('P22.15 · 距墙按实际高度过滤窗台，保留净距端点和小数',async t=>{
+ const p=await open(t,`window.checkDistances=()=>{
+  const o={type:'茶几',x:8000,y:3400,lift:1000,size:[500,450,380],r:0,mat:0,tint:null}
+  const walls=[['墙体/窗台',8300,3000,0,8430,4000,900],['墙体/高墙',8600.25,3000,950,8800,4000,2700]]
+  return wallDistances(o,walls)[2]
+ }`,'')
+ const g=await p.evaluate(()=>checkDistances())
+ assert.deepEqual([g.from,g.to,g.gap],[[8250,3400],[8600.25,3400],350.25])
+})
+
+test('P22.15 · 漫游拖动编辑短距离脱离原吸附，松手提交，撤销复原',async t=>{
+ const p=await open(t,`window.focusWasher=()=>{
+  X=6270;Y=602;Z=1550;yaw=-PI/2;pitch=-.43;invalidate()
+  return serviceFromHit('洗衣机').x
+ }`,'')
+ await p.setViewportSize({width:834,height:960})
+ await p.click('[data-view-to=enter]')
+ await p.click('#editDrag')
+ const before=await p.evaluate(()=>focusWasher())
+ const r=await p.locator('#walkcanvas').boundingBox()
+ const x=r.x+r.width/2,y=r.y+r.height/2
+ await p.mouse.move(x,y);await p.mouse.down()
+ await p.mouse.move(x,y+14,{steps:3})
+ assert.ok(await p.isVisible('#dragGhost'),await p.innerText('#dragHint'))
+ const read=()=>p.evaluate(()=>items.find(o=>o.type==='洗衣机').x)
+ assert.equal(await read(),before)
+ await p.mouse.up()
+ assert.ok(await read()>before,await p.innerText('#dragHint'))
+ await p.click('#workUndo')
+ assert.equal(await read(),before)
+})
+
+test('P22.15 · 俯视图、布置、组合、饰品和管线图缩放后反算同一个点，平移不编辑',async t=>{
+ const p=await open(t,`window.mapProbe=(id,x,y)=>{
+  const el=$(id),r=el.getBoundingClientRect(),e={clientX:x,clientY:y}
+  if(el===c)return ground(x-r.left,y-r.top)
+  if(el===board)return pointer(e)
+  if(el===batchMap)return batchPoint(e)
+  if(el===netMap)return worldNet(netPixel(e),0)
+  return mapPoint(el,e)
+ }`,'')
+ await p.setViewportSize({width:1400,height:910})
+ async function zoom(id){
+  const map=p.locator('#'+id)
+  await map.scrollIntoViewIfNeeded()
+  const r=await map.boundingBox(),x=Math.round(r.x+r.width*.54),y=Math.round(r.y+r.height*.45)
+  const read=(a,b)=>p.evaluate(args=>mapProbe(...args),[id,a,b])
+  const a=await read(x,y),b=await read(x+30,y)
+  await p.mouse.move(x,y);await p.mouse.wheel(0,-640);await p.waitForTimeout(360)
+  const c=await read(x,y),d=await read(x+30,y)
+  assert.ok(Math.abs(a[0]-c[0])+Math.abs(a[1]-c[1])<25,id+' '+a+' '+c)
+  assert.ok(d[0]-c[0]<(b[0]-a[0])*.7,id)
+  await p.mouse.down({button:'right'});await p.mouse.move(x+30,y);await p.mouse.up({button:'right'})
+  await p.waitForTimeout(150)
+  assert.ok(Math.abs((await read(x+30,y))[0]-a[0])<25,id)
+ }
+ await p.click('[data-view-to=plan]');await zoom('cv')
+ await p.click('[data-tool=furniture]')
+ for(const [tool,id] of [['arrangePlan','floorEdit'],['batchPlan','batchMap'],['decorPlan','decorMap'],['netPlan','netMap']]){
+  if(id==='netMap')await p.click('[data-tool=pipe]')
+  await p.click('[data-command='+tool+']')
+  await zoom(id)
+  await p.keyboard.press('Escape')
+ }
+ assert.equal(await stored(p),null)
+})
+test('P22.15 · 画墙精确长度、两侧净距标线、拆除隐藏并从列表恢复',async t=>{
+ const p=await workspace(t)
+ await p.click('[data-tool=wall]');await p.click('[data-command=shellPlan]')
+ const map=p.locator('#shellMap')
+ await p.click('#addWall')
+ const r=await map.boundingBox()
+ const move=(x,y)=>p.mouse.move(r.x+(x+200)*r.width/14400,r.y+(10600-y)*r.height/10800)
+ await move(8000,5590);await p.mouse.down();await move(9450,5590);await p.mouse.up()
+ await p.fill('#wallLength','1400.25')
+ await p.fill('#wallY','5590')
+ await p.fill('#wallDegrees','0')
+ await p.click('#wallApply')
+ const name='墙体/隔墙1',wall=(await stored(p))?.shell?.walls[name]
+ assert.ok(wall,await p.innerText('#shellFeedback'))
+ assert.equal(wall[3]-wall[0],1400.25)
+ assert.match(await p.innerText('#wallDesc'),/1400\.25 ×/)
+ assert.match(await p.innerText('#shellMeasure'),/墙长 1400\.25.*侧净距/)
+ if(process.env.PLAN_SHOTS)await p.screenshot({path:process.env.PLAN_SHOTS+'/range.png'})
+ await p.click('#wallToggle')
+ assert.equal(await p.innerText('#shellMeasure'),'')
+ assert.ok(await p.isHidden('#wallForm'))
+ await p.click('#wallToggle')
+ await p.reload()
+ assert.deepEqual((await current(p)).shell.walls[name],wall)
+})
+
+test('P22.15 · 家具布置中的净距输入框可以聚焦和取消，关闭属性回到原图',async t=>{
+ const p=await workspace(t)
+ await p.click('[data-tool=furniture]');await p.click('[data-command=arrangePlan]')
+ await p.click('#resizePiece')
+ await p.locator('#propGaps [data-gap]').first().click({timeout:3000})
+ assert.ok(await p.isVisible('#property:modal #measureValue:focus'))
+ await p.fill('#measureValue','100.25')
+ await p.click('#directSize [type=button]')
+ await p.click('#propClose')
+ assert.ok(await p.isVisible('#layoutEdit:modal'))
+ assert.equal(await stored(p),null)
+})
+
+test('P22.15 · 门窗宽度标明两侧余量，图纸平移模式退出后可直接拖画',async t=>{
+ const p=await workspace(t)
+ await p.click('[data-tool=wall]');await p.click('[data-command=shellPlan]')
+ for(const tab of ['pickFrame','pickWindow']){
+  await p.click('#'+tab)
+  assert.match(await p.innerText('#shellMeasure'),/^洞宽 [\d.]+ · 起点至洞口 [\d.]+ · 洞口至终点 [\d.]+ mm$/)
+ }
+ await p.click('#pickWall')
+ await p.click('#shellDialog [aria-label="平移图纸"]')
+ assert.ok(await p.isVisible('#shellMap.planHand'))
+ await p.click('#addWall')
+ assert.ok(await p.isVisible('#shellMap.drawingWall:not(.planHand)'))
+ assert.equal(await stored(p),null)
 })

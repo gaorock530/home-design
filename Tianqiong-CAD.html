@@ -13,14 +13,14 @@ body{margin:0;background:#151a21}
 #viewLoad[aria-busy=true] i:after{will-change:transform}
 @media(prefers-reduced-motion:reduce){#viewLoad{--fade:0s}#viewLoad i:after{animation:none;width:100%}}
 </style>
-<link rel="stylesheet" href="app/workspace.css?v=428a776dd61659ae">
+<link rel="stylesheet" href="app/workspace.css?v=2b9ddb02e74bf595">
 <link rel="stylesheet" href="app/ui/controls.css?v=ca4bade04be4daa6">
 <script defer src="app/vendor/three.min.js?v=9f506fdbafaf0029"></script>
 <script defer src="app/house.js?v=a0c1ae76381a702c"></script>
 <script defer src="app/geometry.js?v=7a0b36ab53175b3b"></script>
 <script defer src="app/ui/controls.js?v=64f2dc9ccbb38c75"></script>
 <script defer src="app/render/interior.js?v=d2d8a405439b63ae"></script>
-<script defer src="app/studio.js?v=9270b941bad1a50d"></script>
+<script defer src="app/studio.js?v=1d71f7837f631143"></script>
 </head>
 <body>
 <div id="viewLoad" role="status" aria-busy="true">
@@ -123,6 +123,7 @@ body{margin:0;background:#151a21}
 <dialog id="property" aria-labelledby="propTitle">
 <i id="pickDot" hidden></i>
 <div class="row"><h2 id="propTitle"></h2><button id="propClose">关闭 ×</button></div>
+<button id="returnShell" hidden>← 返回墙体与门窗</button>
 <small id="propScope"></small><small id="propProduct" hidden></small>
 <form id="sceneTimingForm" hidden></form>
 <form id="propForm">
@@ -290,7 +291,7 @@ body{margin:0;background:#151a21}
 <div id="boardStrip" hidden class="stripControls"></div><small id="pieceSize"></small><small id="productSpec" hidden></small>
 <div class="editRow"><select id="moveAngle" aria-label="相对朝向"></select><input aria-label="朝向度数" type="number" id="moveDegrees" min="-360" max="360" step="any" required><select id="moveRoom" aria-label="放置房间"></select><button id="placePiece">放置</button></div>
 <button id="resizePiece">编辑尺寸与材质</button>
-<div id="wallGaps" title="从家具外沿量至投影范围内最近的落地实墙，忽略中间家具"></div><details id="roomChecks">
+<div id="wallGaps" title="从家具外沿向四个方向量至高度相交的最近实墙，忽略中间家具"></div><details id="roomChecks">
 <summary>开门与通道净距</summary>
 <div class="editRow"><label for="clearWidth">目标净宽</label><input id="clearWidth" type="number" min="1" max="14045" required value="800"> mm</div>
 <small>点空地测两个方向的净宽。红色为受阻、不足或待复核。目标仅供比较。</small>
@@ -450,8 +451,8 @@ body{margin:0;background:#151a21}
 <div><div class="dRow endTools"><button id="multiWall" aria-pressed="false">多选 / 框选</button>
 <div class="dRow" id="pickedTools" hidden><b id="pickedCount" role="status"></b><button id="clearPicked">清空</button><button id="restorePicked">恢复</button><button id="removePicked">拆除所选</button></div>
 <button id="endPlan" aria-pressed="false">显示全部墙端</button><small>拖 A / B 改形 · 拖墙身平移</small></div><canvas width="1120" height="840" id="shellMap" aria-label="户型墙段与门洞，亦可使用右侧列表选择"></canvas>
-<p role="status" id="shellFeedback"></p>
-<div id="wallSelection" hidden></div><p id="multiHelp" hidden>点墙选中或取消，拖框追加相交墙段。虚线为已拆墙，门窗上方墙段请按编号勾选。</p>
+<output id="shellMeasure"></output><p role="status" id="shellFeedback"></p>
+<div id="wallSelection" hidden></div><p id="multiHelp" hidden>点墙选中或取消，拖框追加相交墙段。已拆墙不在图上显示，恢复请在编号列表勾选。</p>
 <div id="wallHelp"><p>共用端点一起移动，按 Alt 可分开。绿点跟随墙面，红点待吸附。</p>
 <small>青色门洞、蓝色窗户沿墙滑动。松手保存，单位 mm。</small></div><div class="dRow"><strong id="areaSum"></strong><button id="snapPlan" aria-pressed="true">自动吸附</button></div>
 <div id="areaList"></div><p>按墙内多边形计算，带框门洞分隔空间，不扣家具。点击房间选地面材质。</p></div>
@@ -481,7 +482,7 @@ body{margin:0;background:#151a21}
 </div>
 <div class="dRow"><button type="button" id="locateWall" aria-pressed="false">图上定位</button><button type="button" id="wallReset">还原</button><button class="accent" id="wallApply">应用墙体</button></div>
 </form>
-<div class="dRow"><button id="addWall">＋ 新墙</button><button id="wallToggle"></button><button id="newDoor">在此开门</button><button id="newWindow">在此开窗</button></div>
+<div class="dRow"><button id="addWall">＋ 拖画新墙</button><button id="wallToggle"></button><button id="newDoor">在此开门</button><button id="newWindow">在此开窗</button></div>
 </div>
 <form id="windowTab" hidden>
 <label>窗户<select id="winSelect"></select></label>

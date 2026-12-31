@@ -109,7 +109,7 @@ function loadWall(label){
  $('wallDegrees').value=+wrapAngle((v-y>u-x?90:0)+(shell.angles?.[label]||0)).toFixed(5)
  const values=[(u+x)/2,(v+y)/2,Math.max(u-x,v-y),Math.min(u-x,v-y),t-z]
  wallFields.forEach((k,i)=>$('wall'+k).value=+values[i].toFixed(7))
- $('wallDesc').textContent=(draft?'新墙预览，应用后可开门窗':'长 × 高 × 厚　'+sizeText([values[2],t-z,values[3]])+' · 底高 '+Math.round(z))
+ $('wallDesc').textContent=(draft?'新墙预览，应用后可开门窗':'长 × 高 × 厚　'+sizeText([values[2],t-z,values[3]],gapMM)+' · 底高 '+gapMM(z))
  $('wallForm').hidden=removed
  $('wallToggle').hidden=!!draft
  $('wallToggle').textContent=removed?'恢复墙体':'拆除墙体'
@@ -120,8 +120,10 @@ function loadWall(label){
  $('newWindow').hidden=!windowHosts.has(label)
 }
 function positionMode(on){
+ if(on)planView(shellSheet).exitPan?.()
  $('locateWall').setAttribute('aria-pressed',String(on))
- $('locateWall').textContent=on?'请点平面图':'图上定位'
+ $('locateWall').textContent=on?'拖画或点选':'图上定位'
+ $('shellMap').classList.toggle('drawingWall',on)
 }
 $('locateWall').onclick=()=>positionMode($('locateWall').getAttribute('aria-pressed')!=='true')
 function wallTurn(){
@@ -136,12 +138,13 @@ $('wallForm').oninput=drawShell
 $('addWall').onclick=()=>{
  const id=partitionNames.find(n=>!currentWalls.has(n))
  if(!id){$('shellFeedback').textContent='已达到 48 段新墙上限。';return}
- showShell(false,id,'点击平面图放置中心，也可输入坐标。')
+ showShell(false,id,'按住拖画新墙 · Shift 正交 · Alt 取消吸附 · 单击定位中心')
  positionMode(true)
 }
 $('wallForm').onsubmit=e=>{
  e.preventDefault()
  const next=structuredClone(shell),name=$('wallSelect').value
+ if(+$('wallLength').value<+$('wallDepth').value){$('shellFeedback').textContent='墙长不能小于墙厚';return}
  ;(next.walls??={})[name]=wallInput()
  if(wallTurn())(next.angles??={})[name]=wallTurn()
  else if(next.angles)delete next.angles[name]

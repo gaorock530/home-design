@@ -2,6 +2,7 @@
 const shellSheet=$('shellMap'),ghost=$('dragGhost'),dragHint=$('dragHint')
 // Keep the draft selection outside the scheme. Only applyRun commits geometry.
 function setPicking(on){
+ if(on)planView(shellSheet).exitPan?.()
  if(on&&frameMode)showShell(false)
  if(wallRect)suppressTap=true
  wallRect=null
@@ -35,9 +36,9 @@ function drawWallPicks(ctx){
  ctx.save()
  ctx.lineWidth=55
  for(const name of wallRect?.preview||wallPicking){
+  if(shell.removed.includes(name))continue
   traceBox(ctx,wallShape(name))
   ctx.fillStyle='#f17842';ctx.strokeStyle='#a23918'
-  ctx.setLineDash(shell.removed.includes(name)?[100,65]:[])
   ctx.fill();ctx.stroke()
  }
  if(wallRect?.box){
@@ -67,13 +68,12 @@ shellSheet.onpointerdown=e=>{
  const [x,y]=mapPoint(shellSheet,e)
  // Match the visible floor footprint. Lintels and voids are not drag targets.
  const walls=wallBases.filter(b=>currentWalls.has(b[0]))
- for(const name of shell.removed)if(currentWalls.get(name)[3]===0)walls.push(wallShape(name))
  wallRect={id:e.pointerId,x,y,walls}
  shellSheet.setPointerCapture(e.pointerId)
 }
 function updateRect(e){
  const {x,y}=wallRect,[u,v]=mapPoint(shellSheet,e)
- const scale=14400/shellSheet.getBoundingClientRect().width
+ const scale=14400/shellSheet.getBoundingClientRect().width/planView(shellSheet).k
  wallRect.box=Math.hypot(u-x,v-y)<4*scale?null:
   ['',Math.min(x,u)-1,Math.min(y,v)-1,0,Math.max(x,u)+1,Math.max(y,v)+1,2800]
  wallRect.preview=new Set(wallPicking)
@@ -97,7 +97,7 @@ shellSheet.onpointerup=e=>{
  wallRect=null
  if(box)wallPicking=preview
  else{
-  const hit=walls.find(b=>inBox(b,x,y))||walls.find(b=>inBox(b,x,y,70))
+  const hit=walls.find(b=>inBox(b,x,y))||walls.find(b=>inBox(b,x,y,70/planView(shellSheet).k))
   if(hit&&!wallPicking.delete(hit[0]))wallPicking.add(hit[0])
  }
  refreshPicks()
@@ -125,10 +125,14 @@ for(const id of ['snapPlan','snapWalk','snapBoard','snapDecor','batchSnap'])$(id
 }
 syncSnap()
 $('editDrag').onclick=()=>{
+ release()
  const on=$('dragPanel').hidden
+ cv.classList.toggle('dragEditing',on)
  $('dragPanel').hidden=!on
  UI.pressed($('editDrag'),on)
  $('opts').hidden=true
  pinWall=null;screenPins=[];$('wallPins').hidden=true
  if(on)choosePose('move')
+ $('editDrag').textContent=on?'退出拖动':'拖动编辑'
+ invalidate()
 }

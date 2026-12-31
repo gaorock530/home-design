@@ -90,7 +90,7 @@ function showTool(key){
 }
 for(const k of toolsList)$('tool'+k).onclick=()=>{batchPanel();showTool(k)}
 let focusLayer=false
-$('layerFocus').onclick=()=>{focusLayer=!focusLayer;batchPanel()}
+$('layerFocus').onclick=()=>{focusLayer=!focusLayer;planView(batchMap).reset?.();batchPanel()}
 function batchPoint(e){
  const r=batchMap.getBoundingClientRect(),m=batchMap.getContext('2d').getTransform()
  return [((e.clientX-r.left)*batchMap.width/r.width-m.e)/m.a,((e.clientY-r.top)*batchMap.height/r.height-m.f)/m.d]

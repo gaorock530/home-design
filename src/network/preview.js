@@ -44,6 +44,7 @@ function studyMap(){
  if(!study)return
  const index=$('repairIndex').value
  $('houseMap').replaceChildren(sheetDrawing(study,layer,index===''?null:+index))
+ planView($('houseMap')).refresh?.()
  const u=study.lines[index]
  $('lineInfo').textContent=u?'#'+(+index+1)+' · '+u.type+' Ø'+u.dia+' · Z '+Math.round(u.z)+' → '+Math.round(u.z2)+' mm · '+(pieces(u).reduce((n,v)=>n+distance3(terminal(v,0),terminal(v,1)),0)/1000).toFixed(2)+' m':'尺寸为水平投影 mm · 点图中编号局部重排'
  $('houseLegend').replaceChildren(...utilityKinds.filter(t=>!layer||trade(t)===layer).map(type=>{

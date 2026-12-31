@@ -2268,8 +2268,8 @@ function dimensionLayer(pen,w,h,d,used,walk){
   if(!fits(a)||!fits(b)||value<.5)return false
   let [x,y]=a,[u,v]=b
   const L=Math.hypot(u-x,v-y)
-  if(L<(record?8:13)*d)return false
-  const text=record?.gap||Math.round(value)+' mm'
+  if(L<(record?.gap?1:record?8:13)*d)return false
+  const text=record?.gap||+(value.toFixed(2))+' mm'
   if(!widths.has(text))widths.set(text,pen.measureText(text).width)
   const half=widths.get(text)/2+(record?8:5)*d,r=(record?12:9)*d
   const tx=(u-x)/L,ty=(v-y)/L
@@ -2301,9 +2301,9 @@ function dimensionLayer(pen,w,h,d,used,walk){
    pen.lineWidth=1.35*d;pen.strokeStyle=color;pen.stroke()
    pen.translate(pos,offset)
    if(tx<-.001||Math.abs(tx)<=.001&&ty>0)pen.rotate(Math.PI)
-   pen.fillStyle=record?.gap?'#814922':record?'#116459':'#12242bf5';pen.beginPath();pen.roundRect(-half,-r,2*half,2*r,5*d);pen.fill()
+   pen.fillStyle=record?.fill||(record?.gap?'#814922':record?'#116459':'#12242bf5');pen.beginPath();pen.roundRect(-half,-r,2*half,2*r,5*d);pen.fill()
    if(record){
-    pen.strokeStyle=record.gap?'#ffd597':'#95efda';pen.lineWidth=d;pen.stroke()
+    pen.strokeStyle=record.gap&&!record.fill?'#ffd597':'#95efda';pen.lineWidth=d;pen.stroke()
     record(cx/d,cy/d,2*half/d,2*r/d,Math.atan2(ty,tx))
    }
    pen.fillStyle=color;pen.fillText(text,0,0)
@@ -2367,7 +2367,7 @@ function dimensionLayer(pen,w,h,d,used,walk){
    return [u/d,v/d]
   }
  }
- return {draw,span,handle}
+ return {draw,span,handle,blocks:box=>used.some(q=>overlap(q,box))||lines.some(l=>crosses(l,box))}
 }
 
 ;
@@ -2376,7 +2376,8 @@ const swingLabels=['西铰向北','东铰向北','西铰向南','东铰向南']
 const verticalDoor=b=>{const p=b.local||b;return p[5]-p[2]>p[4]-p[1]}
 const swingOptions=b=>verticalDoor(b)?['南铰向东','北铰向东','南铰向西','北铰向西']:swingLabels
 const defaultSwing=b=>['房门/主卫','房门/公卫','房门/儿童房'].includes(b[0])?0:2
-const sizeText=values=>values.map(Math.round).join(' × ')
+const gapMM=n=>+n.toFixed(2)
+const sizeText=(values,format=Math.round)=>values.map(format).join(' × ')
 const componentType={'墙体':'wallDims','玻璃':'glassDims','房门':'doorDims','灯具':'lightDims'}
 function componentRows(all=false,geometryOnly=false){
  const rows=[]
@@ -2390,7 +2391,7 @@ function componentRows(all=false,geometryOnly=false){
   const q=b.quad
   const width=q?Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1]):u-x
   const depth=q?Math.hypot(q[2][0]-q[1][0],q[2][1]-q[1][1]):v-y
-  const size=lamp?sizeText([width+epsilonMM,depth+epsilonMM])+' · 底高 '+Math.round(z):sizeText([Math.max(width,depth),t-z,Math.min(width,depth)])
+  const size=lamp?sizeText([width+epsilonMM,depth+epsilonMM])+' · 底高 '+Math.round(z):sizeText([Math.max(width,depth),t-z,Math.min(width,depth)],key==='wallDims'?gapMM:Math.round)
   const info=door?swingOptions(b)[swings[name]??defaultSwing(b)]:lamp?'发光面':'底高 '+Math.round(z)
   const title=name.slice(3).replace(/^CAD(\d+)$/,'墙段 $1')+(door?'门':key==='glassDims'&&!name.includes('移门')?'玻璃':'')
   rows.push({box:b,key,title,size,info,x,y,z,u,v,t})
@@ -2485,7 +2486,16 @@ function sizeLabels(pen,project,w,h,d,walkRoom=-1,used=[],selected=studio?.piece
   targets.push({box,z,top,key,score,o})
  }
  const {parts,objects}=measurementGeometry(),room=rooms[walkRoom]
- for(const {box,x,y,z,u,v,t,key} of parts){
+ const measuredWalls=new Set(),focus=studio?.wall()
+ for(const part of parts){
+  let {box,x,y,z,u,v,t,key}=part
+  if(key==='wallDims'&&currentWalls.has(box[0])){
+   if(measuredWalls.has(box[0]))continue
+   measuredWalls.add(box[0])
+   const host=currentWalls.get(box[0])
+   box=twist(host,host,shell.angles?.[host[0]])
+   ;[,x,y,z,u,v,t]=box
+  }
   if(walk&&(x>room[4]+150||u<room[1]-150||y>room[5]+150||v<room[2]-150))continue
   add(box,z,t,key)
  }
@@ -2494,15 +2504,16 @@ function sizeLabels(pen,project,w,h,d,walkRoom=-1,used=[],selected=studio?.piece
  }
  // One representative per enabled category. Never use the thin edge
  // of a wall, pane or door as a substitute for a hidden length.
+ const planWallsOnly=pen.canvas===c&&mode===1&&measurements.wallDims&&measureKeys.filter(k=>measurements[k]).length===1
  const shown=new Set(),overview=measureKeys.filter(k=>measurements[k]).length>1
  // In perspective the wall behind a sofa can project across its seat.
  // Use only one visible subject and prefer furniture over the structure.
- targets.sort((a,b)=>walk&&!!a.o!==!!b.o?(a.o?-1:1):b.score-a.score)
+ targets.sort((a,b)=>Number(b.box[0]===focus)-Number(a.box[0]===focus)||(walk&&!!a.o!==!!b.o?(a.o?-1:1):b.score-a.score))
  for(const {box,z,top,key,o} of targets){
-  if(shown.has(key))continue
+  if(shown.has(key)&&!planWallsOnly)continue
   const ring=outline(box)
   const long=verticalDoor(box)?1:0
-  const axes=overview&&!walk?[long]:o?[0,1,2]:key==='lightDims'?[0,1]:[long,2]
+  const axes=box[0]===focus&&key==='wallDims'?[long,1-long,2]:overview&&!walk?[long]:o?[0,1,2]:key==='lightDims'?[0,1]:[long,2]
   if(ruler.draw(ring,z,top,project,axes,editor?.fields(box,o)))shown.add(key)
   if(walk&&shown.size)break
  }
@@ -2811,7 +2822,17 @@ viewLoad.painted()
 
 ;
 /* src/overview/controls.js */
-function scale(f){clearTimeout(zooming);zooming=setTimeout(()=>{zooming=0;draw()},135);zoom=Math.max(.48,Math.min(6,zoom*f));studio?.syncView();draw()}
+function scale(f,e){
+ const old=zoom
+ clearTimeout(zooming);zooming=setTimeout(()=>{zooming=0;draw()},135)
+ zoom=Math.max(.48,Math.min(mode===1?16:6,zoom*f))
+ if(mode===1){
+  const t=zoom/old
+  dx=dx*t+(1-t)*(e?e.offsetX-c.clientWidth/2:0)
+  dy=dy*t+(1-t)*(e?e.offsetY-c.clientHeight/2:0)
+ }
+ studio?.syncView();draw()
+}
 function select(i){selected=i;$('read').textContent=i<0?'户型总览':people[i][0]+' · '+people[i][1]/10+' cm　点击地面放置';for(let j=0;j<3;j++)$('p'+j).classList.toggle('on',i===j);draw()}
 function place(i,x,y){
 let r=[245,212,149][i],q=people[i],j=getRoom(x,y)
@@ -2837,7 +2858,7 @@ c.onpointerup=e=>{if(drag&&Math.hypot(e.offsetX-drag[0],e.offsetY-drag[1])<4){if
 c.onpointercancel=()=>{move=drag=null;flushSave();draw()};for(let i=0;i<3;i++)$('p'+i).onclick=()=>{$('persons').checked=true;savePlan();select(i===selected?-1:i)}
 $('home').onclick=()=>{people.splice(0,3,...start.map(q=>q.slice()));savePlan();select(-1)}
 $('persons').onchange=()=>select(-1);$('fixtures').onchange=draw;$('scene').onchange=lighting;$('power').oninput=()=>{queueSave();clearTimeout(sliding);sliding=setTimeout(()=>{sliding=0;draw()},140);lighting()}
-c.oncontextmenu=e=>e.preventDefault();c.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.001))}
+c.oncontextmenu=e=>e.preventDefault();c.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.001),e)}
 ;['iso','plan'].forEach((id,i)=>$(id).onclick=()=>view(i))
 $('reset').onclick=()=>{view(0);$('read').textContent='户型总览'}
 $('plus').onclick=()=>scale(1.2);$('minus').onclick=()=>scale(1/1.2)
@@ -2853,6 +2874,110 @@ $('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObject
 window.onresize=draw;view(0);palette(0);loadPlan()
 
 ;(()=>{
+/* src/ui/plan-zoom.js */
+// Offsets are fractions of the actual viewport, independent of CSS size and DPR.
+const planViews=new WeakMap()
+function planView(el){return planViews.get(el)||{k:1,x:0,y:0}}
+function planZoom(el,paint,enabled=()=>true){
+ const state={k:1,x:0,y:0}
+ planViews.set(el,state)
+ const bar=document.createElement('div'),stage=el===board||el.id==='pair'?el.parentNode:document.createElement('div')
+ if(stage!==el.parentNode){stage.className='planStage';el.before(stage);stage.append(el)}
+ bar.className='planZoom';stage.append(bar)
+ el.tabIndex=0
+ el.title='滚轮缩放 · 中键或右键拖动平移 · 0 复位'
+ let hand=false,pan,skip=false
+ function button(title,text,action){
+  const b=document.createElement('button')
+  b.type='button';b.title=title;b.setAttribute('aria-label',title)
+  b.textContent=text;b.onclick=action;bar.append(b)
+  return b
+ }
+ const grip=button('平移图纸','✥',()=>{
+  hand=!hand;UI.pressed(grip,hand);el.classList.toggle('planHand',hand)
+ })
+ UI.pressed(grip,false)
+ button('缩小图纸','−',()=>scaleAt(1/1.4))
+ const home=button('还原图纸','100%',()=>scaleAt(0))
+ button('放大图纸','＋',()=>scaleAt(1.4))
+ function update(k,x,y){
+  const bound=n=>clamp(n,1-k,0)
+  Object.assign(state,{k,x:bound(x),y:bound(y)})
+  home.textContent=Math.round(k*100)+'%'
+  paint()
+ }
+ function scaleAt(f,x=.5,y=.5){
+  if(!enabled()||pan)return
+  const k=clamp(f*state.k,1,16),ratio=k/state.k
+  update(k,x+(state.x-x)*ratio,y+(state.y-y)*ratio)
+ }
+ el.addEventListener('wheel',e=>{
+  if(!enabled()||e.buttons||pan||grab||gesture||poseDrag||netDrag||batchDrag||wallRect||wallLine)return
+  const r=el.getBoundingClientRect()
+  e.preventDefault()
+  scaleAt(Math.exp(-e.deltaY*(e.deltaMode ? .04 : .002)),(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)
+ },{passive:false})
+ el.addEventListener('keydown',e=>{
+  if(!enabled()||!['+','=','-','0'].includes(e.key))return
+  e.preventDefault();e.stopPropagation();scaleAt(e.key==='0'?0:e.key==='-'?1/1.4:1.4)
+ })
+ el.addEventListener('contextmenu',e=>{if(enabled())e.preventDefault()})
+ el.addEventListener('pointerdown',e=>{
+  skip=false
+  if(!enabled()||e.button===0&&!hand)return
+  e.preventDefault();e.stopImmediatePropagation();skip=true
+  el.setPointerCapture(e.pointerId)
+  pan={id:e.pointerId,...state,clientX:e.clientX,clientY:e.clientY}
+ },true)
+ el.addEventListener('pointermove',e=>{
+  if(pan?.id!==e.pointerId)return
+  e.stopImmediatePropagation()
+  const r=el.getBoundingClientRect()
+  update(pan.k,pan.x+(e.clientX-pan.clientX)/r.width,pan.y+(e.clientY-pan.clientY)/r.height)
+ },true)
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(type,e=>{
+  if(pan?.id!==e.pointerId)return
+  pan=null;e.stopImmediatePropagation()
+ },true)
+ el.addEventListener('click',e=>{if(skip)e.stopImmediatePropagation()},true)
+ state.exitPan=()=>{if(hand)grip.click()}
+ state.reset=()=>{state.exitPan();Object.assign(state,{k:1,x:0,y:0});home.textContent='100%'}
+ el.closest('dialog')?.addEventListener('close',()=>{
+  if(el===shellSheet&&properties.open&&!$('returnShell').hidden)return
+  state.reset()
+  if(paint===paintStatic)paintStatic()
+ })
+ function paintStatic(){
+  const {x,y,k}=state
+  for(const child of el.children)if(child.matches('svg,canvas')){
+   if(child.id==='imageB')child.style.clipPath='inset(0 0 0 calc((var(--split) - '+x*100+'%) / '+k+'))'
+   child.style.transformOrigin='0 0'
+   child.style.transform='translate('+100*x+'%,'+100*y+'%) scale('+k+')'
+  }
+ }
+ if(!paint)paint=paintStatic
+ state.refresh=paint
+ return state
+}
+function installPlanViews(){
+ planZoom(shellSheet,drawShell)
+ planZoom(board,paintBoard)
+ planZoom(decorMap,drawDecor)
+ planZoom(batchMap,drawBatch)
+ planZoom(heatMap,showHeat)
+ planZoom(netMap,()=>{if(netDisplay)renderNet(...netDisplay)},()=>!inScene)
+ for(const el of document.querySelectorAll('#cadSheet svg,#kidLayout svg,#siteMap,#mini')){
+  const clip=document.createElement('div')
+  clip.className='planClip';el.before(clip);clip.append(el)
+  planZoom(clip)
+ }
+ planZoom($('pair'))
+ const house=$('houseMap')
+ house.classList.add('planClip')
+ planZoom(house)
+}
+
+;
 /* src/walk/camera.js */
 const screen=$('tour'),cv=$('walkcanvas'),ctx=cv.getContext('2d',{alpha:false}),mini=$('mini'),mc=mini.getContext('2d'),PI=Math.PI,clamp=(x,l,h)=>Math.max(l,Math.min(x,h))
 const spots=[['客厅',10040,4370,255],['玄关',13000,5740,270],['餐厅',8070,6530,17],['厨房',6800,7880,292],['儿童房',2780,6970,344],['主卧',2900,4430,208],['工作室',6190,4320,240],['东次卧',13130,4490,212],['主卫',1770,5390,313],['公卫',4820,6650,336],['客厅阳台',9920,800,270],['餐厅阳台',8680,9770,180],['工作室 · 窗边回看',5270,2200,-2,-.38]]
@@ -6099,7 +6224,7 @@ function loadProperty(){
  }else{
   const {b,id,label}=surfaceCatalog.get(picked),value=surfaces[picked]
   $('propTitle').textContent=id?label:'墙面 · '+label
-  $('propScope').textContent=zoneKey(picked)?zones[+picked.slice(3)-1].area.toFixed(2)+' m² · 淋浴湿区单独选材':id?'仅应用到这个地面分区。':'墙段长 × 高 × 厚　'+sizeText([Math.max(b[4]-b[1],b[5]-b[2]),b[6]-b[3],Math.min(b[4]-b[1],b[5]-b[2])])+' mm · 背面独立'
+  $('propScope').textContent=zoneKey(picked)?zones[+picked.slice(3)-1].area.toFixed(2)+' m² · 淋浴湿区单独选材':id?'仅应用到这个地面分区。':'墙段长 × 高 × 厚　'+sizeText([Math.max(b[4]-b[1],b[5]-b[2]),b[6]-b[3],Math.min(b[4]-b[1],b[5]-b[2])],gapMM)+' mm · 背面独立'
   if(!id){
    $('faceSide').replaceChildren(...sides.map(s=>new Option('朝'+s,wallKey(b,s))))
    $('faceSide').value=picked
@@ -6120,6 +6245,9 @@ function inspect(target,event){
  if(isPane(target))return openShell(null,null,target.slice(3))
  if(isFrame(target))return openShell(null,target.slice(3))
  release();$('opts').hidden=$('finishes').hidden=true
+ const fromShell=$('shellDialog').open
+ if(fromShell)$('shellDialog').close()
+ $('returnShell').hidden=!fromShell
  picked=target
  const dot=$('pickDot')
  dot.hidden=!event
@@ -6143,6 +6271,12 @@ inspectOverview=(b,side,e)=>{
  else if(b.owner)inspect(b.owner,e)
  else if(b[3]===-120)inspect(b[0],e)
  else if(b[0].startsWith('墙体/'))inspect(wallKey(b,side||((b[4]-b[1])>(b[5]-b[2])?'南':'东')),e)
+}
+$('returnShell').onclick=()=>{
+ if(studio&&!studio.canLeave())return
+ properties.close()
+ $('shellDialog').showModal()
+ drawShell()
 }
 $('propClose').onclick=()=>properties.close()
 $('faceSide').onchange=e=>{picked=e.target.value;$('pickDot').hidden=true;loadProperty()}
@@ -8017,11 +8151,12 @@ function directionalGaps(o,barriers){
   return {label,...best}
  })
 }
-function wallDistances(o){
- return directionalGaps(o,wallBases)
+function wallDistances(o,boxes=M.B){
+ const z=elevation(o),top=z+dimensions(o)[2]
+ return directionalGaps(o,boxes.filter(b=>b[0].startsWith('墙体/')&&b[3]<top-.001&&b[6]>z+.001))
 }
 function gapSummary(o){
- return '距墙 mm　'+wallDistances(o).map(g=>g.label+' '+(g.from?mm(g.gap):'—')).join(' / ')
+ return '距墙 mm　'+wallDistances(o).map(g=>g.label+' '+(g.from?gapMM(g.gap):'—')).join(' / ')
 }
 function measurementLine(from,to,label,color){
  const {x,y,scale:s}=projection
@@ -8285,7 +8420,8 @@ function frame(){
  let box=r?[r[1]-320,r[2]-320,r[4]+320,r[5]+320]:[-80,-80,14130,10500]
  let w=board.clientWidth,h=board.clientHeight
  let scale=Math.min((w-18)/(box[2]-box[0]),(h-42)/(box[3]-box[1]))
- return {scale,x:w/2-(box[0]+box[2])/2*scale,y:h/2-10+(box[1]+box[3])/2*scale}
+ const {k,x,y}=planView(board)
+ return {scale:scale*k,x:(w/2-(box[0]+box[2])/2*scale)*k+x*w,y:(h/2-10+(box[1]+box[3])/2*scale)*k+y*h}
 }
 function paintBoard(){
  if(!editing||!board.clientWidth||!board.clientHeight)return
@@ -8347,8 +8483,22 @@ function paintBoard(){
   for(const line of dress.utilities)markUtility(pen,line,false)
   pen.restore()
  }
- sizeLabels(pen,(a,b)=>[x+a*s,y-b*s],w/d,h/d,1,-1,[],focusPiece)
- if($('roomChecks').open)drawChecks()
+ const occupied=[]
+ sizeLabels(pen,(a,b)=>[x+a*s,y-b*s],w/d,h/d,1,-1,occupied,focusPiece)
+ if($('roomChecks').open){
+  drawChecks()
+  if(focusPiece&&!probe){
+   pen.save()
+   const ruler=dimensionLayer(pen,w/d,h/d,1,occupied,false)
+   for(const gap of wallDistances(focusPiece)){
+    if(!gap.from||gap.gap<.01)continue
+    const project=([a,b])=>[x+a*s,y-b*s],label=()=>{}
+    label.gap=gap.label+' '+gapMM(gap.gap)+' mm'
+    ;[12,-12,34,-34].some(k=>ruler.span(project(gap.from),project(gap.to),gap.gap,k,false,label))
+   }
+   pen.restore()
+  }
+ }
  pen.fillStyle='#36544e';pen.font='12px system-ui';pen.textAlign='left';pen.fillText('↑ 北',12,17)
 }
 $('hideTones').innerHTML=hides.map((c,i)=>'<button style="flex:1;padding:5px 0;background:'+c+';color:'+(i===0||i===4?'white':'#282522')+'" data-hide="'+i+'">'+(i+1)+'号色</button>').join('')
@@ -8582,6 +8732,7 @@ $('serviceList').onchange=e=>{
 }
 
 function pickZone(j){
+ planView(board).reset?.()
  editRoom=j;$('zone').value=String(j)
  focusPiece=items.find(o=>roomOf(o)===j&&!rug(o))||(j===-1?items.find(o=>!rug(o)):null)
  refresh()
@@ -8725,8 +8876,7 @@ board.onpointermove=e=>{
   return
  }
  const o=focusPiece,delta=[x-gesture.x-o.x,y-gesture.y-o.y]
- const [dx,dy]=snapEnabled&&!e.altKey?alignMove(footprint(o),delta,gesture.axes):delta
- const fit=furnitureSeat(o,mm(o.x+dx),mm(o.y+dy),snapEnabled&&!e.altKey,gesture.obs)
+ const fit=dragSeat(o,footprint(o),delta,snapEnabled&&!e.altKey,gesture)
  if(fit.issue){
   hoverMsg=fit.issue+' · 保留上次有效位置'
  }else{
@@ -9217,7 +9367,7 @@ let poseDrag
 decorMap.onpointerdown=e=>{
  if(e.button!==0||poseDrag)return
  const [x,y]=mapPoint(decorMap,e)
- let best,d=Math.max(185,11*14400/decorMap.clientWidth)
+ let best,d=Math.max(185,11*14400/decorMap.clientWidth)/planView(decorMap).k
  for(const item of accessories.values()){
   if(item.value===false||!inCategory(item))continue
   const p=decorPose(item),delta=Math.hypot(p.x-x,p.y-y)
@@ -9236,7 +9386,7 @@ decorMap.onpointermove=e=>{
  const t=poseDrag
  if(!t||t.id!==e.pointerId)return
  const [x,y]=mapPoint(decorMap,e)
- if(!t.move&&Math.hypot(x-t.x,y-t.y)<65)return
+ if(!t.move&&Math.hypot(x-t.x,y-t.y)*planView(decorMap).k<65)return
  t.move=poseProposal(t.entry,e.clientX-t.start,x-t.x,y-t.y,snapEnabled&&!e.altKey)
  setPose(t.move.next);drawDecor()
  $('decorHint').toggleAttribute('data-error',!!t.move.issue)
@@ -9780,7 +9930,7 @@ function showTool(key){
 }
 for(const k of toolsList)$('tool'+k).onclick=()=>{batchPanel();showTool(k)}
 let focusLayer=false
-$('layerFocus').onclick=()=>{focusLayer=!focusLayer;batchPanel()}
+$('layerFocus').onclick=()=>{focusLayer=!focusLayer;planView(batchMap).reset?.();batchPanel()}
 function batchPoint(e){
  const r=batchMap.getBoundingClientRect(),m=batchMap.getContext('2d').getTransform()
  return [((e.clientX-r.left)*batchMap.width/r.width-m.e)/m.a,((e.clientY-r.top)*batchMap.height/r.height-m.f)/m.d]
@@ -11085,7 +11235,10 @@ function netDepth([x,y,z]){
  return ((x-X)*Math.sin(yaw)+(y-Y)*Math.cos(yaw))*Math.cos(pitch)+(z-Z)*Math.sin(pitch)
 }
 function projectNet([x,y,z]){
- if(!inScene)return [(x+200)/10,(10600-y)/10]
+ if(!inScene){
+  const v=planView(netMap)
+  return [(x+200)*v.k/10+v.x*netMap.width,(10600-y)*v.k/10+v.y*netMap.height]
+ }
  const dx=x-X,dy=y-Y,dz=z-Z,forward=dx*Math.sin(yaw)+dy*Math.cos(yaw)
  const depth=netDepth([x,y,z])
  if(depth<24)return null
@@ -11093,7 +11246,10 @@ function projectNet([x,y,z]){
  return [netMap.width/2+f*(dx*Math.cos(yaw)-dy*Math.sin(yaw)),netMap.height/2-f*(dz*Math.cos(pitch)-forward*Math.sin(pitch))]
 }
 function worldNet([x,y],z){
- if(!inScene)return [10*x-200,10600-10*y,z]
+ if(!inScene){
+  const v=planView(netMap)
+  return [10*(x-v.x*netMap.width)/v.k-200,10600-10*(y-v.y*netMap.height)/v.k,z]
+ }
  const side=(x-netMap.width/2)/cameraScale(),up=(netMap.height/2-y)/cameraScale()
  const fw=Math.cos(pitch)-up*Math.sin(pitch),t=(z-Z)/(Math.sin(pitch)+up*Math.cos(pitch))
  if(!(t>=24&&t<23000))return null
@@ -11113,6 +11269,7 @@ function setLook(on){
 }
 function setScene(on){
  inScene=on;setLook(false)
+ if(netMap.nextElementSibling?.classList.contains('planZoom'))netMap.nextElementSibling.hidden=on
  $('netScene').setAttribute('aria-pressed',String(on))
  $('netScene').textContent=on?'切回平面图':'三维视角'
  $('netAim').hidden=$('netDown').hidden=$('netLook').hidden=!on
@@ -11150,7 +11307,9 @@ $('utilities').onclose=()=>{
  if(directNet){directNet=false;if(editor.open)editor.close();else editor.onclose()}
  if(active)invalidate()
 }
+let netDisplay
 function renderNet(lines,selected,checks){
+ netDisplay=[lines,selected,checks]
  const ctx=netMap.getContext('2d')
  if(inScene)ctx.drawImage(netBackdrop,0,0)
  else{
@@ -11921,6 +12080,7 @@ function studyMap(){
  if(!study)return
  const index=$('repairIndex').value
  $('houseMap').replaceChildren(sheetDrawing(study,layer,index===''?null:+index))
+ planView($('houseMap')).refresh?.()
  const u=study.lines[index]
  $('lineInfo').textContent=u?'#'+(+index+1)+' · '+u.type+' Ø'+u.dia+' · Z '+Math.round(u.z)+' → '+Math.round(u.z2)+' mm · '+(pieces(u).reduce((n,v)=>n+distance3(terminal(v,0),terminal(v,1)),0)/1000).toFixed(2)+' m':'尺寸为水平投影 mm · 点图中编号局部重排'
  $('houseLegend').replaceChildren(...utilityKinds.filter(t=>!layer||trade(t)===layer).map(type=>{
@@ -12397,13 +12557,15 @@ function planBase(c,focus=[]){
   const k=Math.max(.1,Math.min(.88,1050/(u-a),780/(v-b)))
   ctx.setTransform(k,0,0,-k,720-k*(a+u)/2,540+k*(b+v)/2)
  }else ctx.setTransform(c.width/14400,0,0,-c.height/10800,c.width/72,c.height*10600/10800)
+ const {k,x,y}=planView(c),m=ctx.getTransform()
+ ctx.setTransform(k*m.a,0,0,k*m.d,k*m.e+x*c.width,k*m.f+y*c.height)
  ctx.fillStyle='#fffdf6'
  for(const [,x,y,,u,v] of rooms)ctx.fillRect(x,y,u-x,v-y)
  return ctx
 }
 function mapPoint(canvas,e){
- const r=canvas.getBoundingClientRect()
- return [(e.clientX-r.left)*14400/r.width-200,10600-(e.clientY-r.top)*10800/r.height]
+ const r=canvas.getBoundingClientRect(),m=canvas.getContext('2d').getTransform()
+ return [((e.clientX-r.left)*canvas.width/r.width-m.e)/m.a,((e.clientY-r.top)*canvas.height/r.height-m.f)/m.d]
 }
 function planWalls(ctx,boxes){
  ctx.fillStyle='#214741'
@@ -12426,8 +12588,8 @@ const distance2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 function endpointWalls(){
  return [...currentWalls.values()].filter(b=>b[3]===0&&!shell.removed.includes(b[0])&&Math.max(b[4]-b[1],b[5]-b[2])>=100)
 }
-function closestJoint(point,skip){
- let best,limit=170
+function closestJoint(point,skip,limit=170){
+ let best
  const walls=endpointWalls().filter(b=>!skip.has(b[0]))
  function consider(p,b,kind){
   const d=distance2(p,point)
@@ -12485,7 +12647,7 @@ function endpointProposal(t,dx,dy,snap){
  if(!issue)issue=wallConflict(next,skip)
  const angle=wrapAngle(Math.atan2(point[1]-other[1],point[0]-other[0])*180/PI+(end?0:180))
  const label=joint?joint.kind+' '+joint.name.slice(3):moving.length>1?'联动 '+moving.length+' 段':'墙端'
- return {next,dx:0,dy:0,guides,point,outlines,issue,text:issue||label+' · '+Math.round(distance2(other,point))+' mm · '+mm(angle)+'°'}
+ return {next,dx:0,dy:0,guides,point,outlines,issue,text:issue||label+' · '+gapMM(distance2(other,point))+' mm · '+mm(angle)+'°'}
 }
 const endMode=()=>$('endPlan').getAttribute('aria-pressed')==='true'
 function pin(ctx,x,y,r,label){
@@ -12498,7 +12660,7 @@ function pin(ctx,x,y,r,label){
 }
 // Keep handles legible on narrow touch screens. Coordinates in the plan are mm.
 function pinRadius(){
- return clamp(144000/($('shellMap').clientWidth||475),195,440)
+ return clamp(144000/($('shellMap').clientWidth||475),195,440)/planView(shellSheet).k
 }
 function planEndpoints(ctx){
  if(frameMode!==false)return
@@ -12689,7 +12851,7 @@ function loadWall(label){
  $('wallDegrees').value=+wrapAngle((v-y>u-x?90:0)+(shell.angles?.[label]||0)).toFixed(5)
  const values=[(u+x)/2,(v+y)/2,Math.max(u-x,v-y),Math.min(u-x,v-y),t-z]
  wallFields.forEach((k,i)=>$('wall'+k).value=+values[i].toFixed(7))
- $('wallDesc').textContent=(draft?'新墙预览，应用后可开门窗':'长 × 高 × 厚　'+sizeText([values[2],t-z,values[3]])+' · 底高 '+Math.round(z))
+ $('wallDesc').textContent=(draft?'新墙预览，应用后可开门窗':'长 × 高 × 厚　'+sizeText([values[2],t-z,values[3]],gapMM)+' · 底高 '+gapMM(z))
  $('wallForm').hidden=removed
  $('wallToggle').hidden=!!draft
  $('wallToggle').textContent=removed?'恢复墙体':'拆除墙体'
@@ -12700,8 +12862,10 @@ function loadWall(label){
  $('newWindow').hidden=!windowHosts.has(label)
 }
 function positionMode(on){
+ if(on)planView(shellSheet).exitPan?.()
  $('locateWall').setAttribute('aria-pressed',String(on))
- $('locateWall').textContent=on?'请点平面图':'图上定位'
+ $('locateWall').textContent=on?'拖画或点选':'图上定位'
+ $('shellMap').classList.toggle('drawingWall',on)
 }
 $('locateWall').onclick=()=>positionMode($('locateWall').getAttribute('aria-pressed')!=='true')
 function wallTurn(){
@@ -12716,12 +12880,13 @@ $('wallForm').oninput=drawShell
 $('addWall').onclick=()=>{
  const id=partitionNames.find(n=>!currentWalls.has(n))
  if(!id){$('shellFeedback').textContent='已达到 48 段新墙上限。';return}
- showShell(false,id,'点击平面图放置中心，也可输入坐标。')
+ showShell(false,id,'按住拖画新墙 · Shift 正交 · Alt 取消吸附 · 单击定位中心')
  positionMode(true)
 }
 $('wallForm').onsubmit=e=>{
  e.preventDefault()
  const next=structuredClone(shell),name=$('wallSelect').value
+ if(+$('wallLength').value<+$('wallDepth').value){$('shellFeedback').textContent='墙长不能小于墙厚';return}
  ;(next.walls??={})[name]=wallInput()
  if(wallTurn())(next.angles??={})[name]=wallTurn()
  else if(next.angles)delete next.angles[name]
@@ -12831,11 +12996,7 @@ function drawShell(){
  ctx.fillStyle='#e6e5d9'
  for(const b of M.B)if(/^(家具|柜体|厨卫)\//.test(b[0])&&b[3]<900&&visible(b)){traceBox(ctx,b);ctx.fill()}
  planWalls(ctx,wallBases)
- ctx.lineWidth=48;ctx.strokeStyle='#9d4c31';ctx.setLineDash([100,64])
- for(const name of shell.removed){
-  const b=currentWalls.get(name);traceBox(ctx,twist(b,b,shell.angles?.[name]));ctx.stroke()
- }
- ctx.setLineDash([])
+ $('shellMeasure').textContent=''
  for(const g of frameGroups.values()){
   const f=shell.frames[g.label]||(!g.host&&frameDefault(g))
   if(!f||f.mode==='fill')continue
@@ -12848,21 +13009,43 @@ function drawShell(){
  if(wallPicking){drawWallPicks(ctx);return}
  const g=frameMode==='window'?windowHosts.get($('winHost').value):currentGroup()
  const local=['',...(frameMode==='window'?winCut(g,winInput()):frameMode?opening(g,frameInput()):wallInput())]
- traceBox(ctx,frameMode?orientHost(local,g):twist(local,local,wallTurn()))
- ctx.strokeStyle='#d46824';ctx.lineWidth=65;ctx.stroke()
- const batch=$('autoRun').open?selectedRun():$('cadPreview').getAttribute('aria-pressed')==='true'?cadRun:[]
+ const name=$('wallSelect').value
+ let selected=(frameMode||!shell.removed.includes(name))&&local.slice(1,7).every(Number.isFinite)&&
+  (frameMode?orientHost(local,g):twist(local,local,wallTurn()))
+ const moving=grab?.canvas===shellSheet&&grab.b&&grab.move?.next
+ if(moving?.walls?.[grab.name]){
+  const b=[grab.name,...moving.walls[grab.name]]
+  selected=twist(b,b,moving.angles?.[grab.name])
+ }
+ const zoom=planView(shellSheet).k
+ if(selected){traceBox(ctx,selected);ctx.strokeStyle='#d46824';ctx.lineWidth=42/zoom;ctx.stroke()}
+ const batch=($('autoRun').open?selectedRun():$('cadPreview').getAttribute('aria-pressed')==='true'?cadRun:[]).filter(n=>!shell.removed.includes(n))
  if(!frameMode&&batch.length){
-  ctx.strokeStyle='#c13828';ctx.lineWidth=90
+  ctx.strokeStyle='#c13828';ctx.lineWidth=60/zoom
   const segments=batch.map(name=>{const b=currentWalls.get(name);return twist(b,b,shell.angles?.[name])})
   const [a,b,,u,v]=bounds(segments),pad=pinRadius()+95
   ctx.strokeRect(a-pad,b-pad,u-a+2*pad,v-b+2*pad)
   for(const box of segments){traceBox(ctx,box);ctx.stroke()}
  }
- ctx.save();ctx.scale(1,-1);ctx.font='bold 265px system-ui';ctx.textAlign='center';ctx.fillStyle='#245044'
+ const ruler=selected&&!batch.length&&wallRulers(ctx,selected,g,moving?grab.name:name,moving?false:frameMode)
+ const occupied=[]
+ const m=ctx.getTransform(),pad=pinRadius()*m.a
+ if(selected)occupied.push([m.a*selected[1]+m.e-pad,m.d*selected[5]+m.f-pad,m.a*selected[4]+m.e+pad,m.d*selected[2]+m.f+pad])
+ ctx.save();ctx.scale(1,-1);ctx.font='bold '+265/zoom+'px system-ui';ctx.textAlign='center';ctx.fillStyle='#245044'
  for(const z of zones){
   if(z.area<.6)continue
-  ctx.fillText(z.id+' '+z.name,z.x,-z.y-20,Math.min(2200,700*Math.sqrt(z.area)))
-  if(z.area>1.2)ctx.fillText(z.area.toFixed(2)+' m²',z.x,-z.y+285)
+  const label=z.id+' '+z.name,max=Math.min(2200,700*Math.sqrt(z.area))
+  const r=Math.min(max,ctx.measureText(label).width)*m.a/2+3
+  for(const [dx,dy] of [[0,0],[0,760],[0,-760],[1150,0],[-1150,0]]){
+   const u=z.x+dx/zoom,v=z.y+dy/zoom
+   if((dx||dy)&&zoneAt(u,v)!==z)continue
+   const x=m.a*u+m.e,y=m.d*v+m.f,box=[x-r,y-300*m.a/zoom,x+r,y+345*m.a/zoom]
+   if(ruler&&ruler.blocks(box)||occupied.some(b=>overlap(b,box)))continue
+   occupied.push(box)
+   ctx.fillText(label,u,-v-20/zoom,max)
+   if(z.area>1.2)ctx.fillText(z.area.toFixed(2)+' m²',u,-v+285/zoom)
+   break
+  }
  }
  ctx.restore()
  for(const {p} of mountedObjects())if(p.mount.kind==='wall'){
@@ -12870,7 +13053,7 @@ function drawShell(){
   ctx.fillStyle=p.mount.lost?'#b5411b':'#147258';ctx.fill()
   ctx.lineWidth=34;ctx.strokeStyle='white';ctx.stroke()
  }
- planEndpoints(ctx)
+ if(!moving)planEndpoints(ctx)
 }
 function showShell(frame,label,message='',host){
  if(wallPicking)setPicking(false)
@@ -12918,6 +13101,7 @@ function openShell(wall,frame,pane){
  if(properties.open)properties.close()
  showShell(pane?'window':!!frame,pane||frame||wall)
  $('shellDialog').showModal()
+ drawShell()
 }
 function commitShell(next,frame,label,reverse=false){
  const issue=shellIssue(next)
@@ -13015,6 +13199,7 @@ $('shellUndo').onclick=()=>{
 const shellSheet=$('shellMap'),ghost=$('dragGhost'),dragHint=$('dragHint')
 // Keep the draft selection outside the scheme. Only applyRun commits geometry.
 function setPicking(on){
+ if(on)planView(shellSheet).exitPan?.()
  if(on&&frameMode)showShell(false)
  if(wallRect)suppressTap=true
  wallRect=null
@@ -13048,9 +13233,9 @@ function drawWallPicks(ctx){
  ctx.save()
  ctx.lineWidth=55
  for(const name of wallRect?.preview||wallPicking){
+  if(shell.removed.includes(name))continue
   traceBox(ctx,wallShape(name))
   ctx.fillStyle='#f17842';ctx.strokeStyle='#a23918'
-  ctx.setLineDash(shell.removed.includes(name)?[100,65]:[])
   ctx.fill();ctx.stroke()
  }
  if(wallRect?.box){
@@ -13080,13 +13265,12 @@ shellSheet.onpointerdown=e=>{
  const [x,y]=mapPoint(shellSheet,e)
  // Match the visible floor footprint. Lintels and voids are not drag targets.
  const walls=wallBases.filter(b=>currentWalls.has(b[0]))
- for(const name of shell.removed)if(currentWalls.get(name)[3]===0)walls.push(wallShape(name))
  wallRect={id:e.pointerId,x,y,walls}
  shellSheet.setPointerCapture(e.pointerId)
 }
 function updateRect(e){
  const {x,y}=wallRect,[u,v]=mapPoint(shellSheet,e)
- const scale=14400/shellSheet.getBoundingClientRect().width
+ const scale=14400/shellSheet.getBoundingClientRect().width/planView(shellSheet).k
  wallRect.box=Math.hypot(u-x,v-y)<4*scale?null:
   ['',Math.min(x,u)-1,Math.min(y,v)-1,0,Math.max(x,u)+1,Math.max(y,v)+1,2800]
  wallRect.preview=new Set(wallPicking)
@@ -13110,7 +13294,7 @@ shellSheet.onpointerup=e=>{
  wallRect=null
  if(box)wallPicking=preview
  else{
-  const hit=walls.find(b=>inBox(b,x,y))||walls.find(b=>inBox(b,x,y,70))
+  const hit=walls.find(b=>inBox(b,x,y))||walls.find(b=>inBox(b,x,y,70/planView(shellSheet).k))
   if(hit&&!wallPicking.delete(hit[0]))wallPicking.add(hit[0])
  }
  refreshPicks()
@@ -13138,13 +13322,135 @@ for(const id of ['snapPlan','snapWalk','snapBoard','snapDecor','batchSnap'])$(id
 }
 syncSnap()
 $('editDrag').onclick=()=>{
+ release()
  const on=$('dragPanel').hidden
+ cv.classList.toggle('dragEditing',on)
  $('dragPanel').hidden=!on
  UI.pressed($('editDrag'),on)
  $('opts').hidden=true
  pinWall=null;screenPins=[];$('wallPins').hidden=true
  if(on)choosePose('move')
+ $('editDrag').textContent=on?'退出拖动':'拖动编辑'
+ invalidate()
 }
+
+;
+/* src/structure/drawing.js */
+// Use the local wall axes for lengths, opening offsets and wall-to-wall
+// distances. The nearest face on each normal is measured at the midpoint.
+function wallRulers(ctx,box,g,name,mode=frameMode){
+ const ring=outline(box),vertical=mode?g.vertical:verticalDoor(box)
+ const [a,b,c]=vertical?[ring[0],ring[3],ring[2]]:ring
+ const length=distance2(a,b),depth=distance2(b,c)
+ if(!(length>0&&depth>0))return
+ const m=ctx.getTransform(),d=shellSheet.width/(shellSheet.clientWidth||480)
+ const project=([x,y])=>[x*m.a+m.e,y*m.d+m.f]
+ ctx.save();ctx.resetTransform()
+ const ruler=dimensionLayer(ctx,shellSheet.width,shellSheet.height,d,[],false)
+ const values=[]
+ function mark(label,p,q,offset){
+  const n=distance2(p,q)
+  values.push(label+' '+gapMM(n))
+  if(n<.05)return
+  const caption=()=>{}
+  caption.gap=gapMM(n)+' mm'
+  caption.fill=label.endsWith('净距')?'#255878':'#116459'
+  for(const k of [offset,-offset,offset*2,-offset*2])
+   if(ruler.span(project(p),project(q),n,d*k,false,caption))break
+ }
+ mark(mode?'洞宽':'墙长',a,b,vertical?-28:28)
+ if(mode){
+  const u=vertical?2:1,local=box.local||box
+  const point=t=>[a[0]+(b[0]-a[0])*t/length,a[1]+(b[1]-a[1])*t/length]
+  mark('起点至洞口',point(g.lo-local[u]),a,vertical?-28:28)
+  mark('洞口至终点',b,point(g.hi-local[u]),vertical?-28:28)
+ }else{
+  mark('厚',b,c,vertical?-22:22)
+  const mid=[(a[0]+c[0])/2,(a[1]+c[1])/2],angle=Math.atan2(c[1]-b[1],c[0]-b[0])
+  const points=[Infinity,Infinity]
+  for(const wall of wallBases){
+   if(wall[0]===name)continue
+   const q=outline(wall).map(([x,y])=>rotated(x-mid[0],y-mid[1],0,0,-angle*180/PI))
+   const span=spanAt(orientedBox(wall,q),0,0)
+   if(!span)continue
+   if(span[0]>=depth/2-.001)points[1]=Math.min(points[1],span[0])
+   if(span[1]<=-depth/2+.001)points[0]=Math.min(points[0],-span[1])
+  }
+  points.forEach((n,i)=>{
+   if(!Number.isFinite(n))return
+   const ux=(i?1:-1)*Math.cos(angle),uy=(i?1:-1)*Math.sin(angle)
+   const at=t=>[mid[0]+ux*t,mid[1]+uy*t]
+   const label=Math.abs(ux)>Math.abs(uy)?ux>0?'东':'西':uy>0?'北':'南'
+   mark(label+'侧净距',at(depth/2),at(n),Math.min(22,length*m.a/(2*d)+10))
+  })
+ }
+ ctx.restore()
+ $('shellMeasure').textContent=values.join(' · ')+' mm'
+ return ruler
+}
+
+let wallLine=null
+function linePoint(e){
+ const p=mapPoint(shellSheet,e)
+ if(snapEnabled&&!e.altKey){
+  const hit=closestJoint(p,new Set(),Math.min(170,pinRadius()))
+  if(hit)return hit.point
+ }
+ return p.map(mm)
+}
+shellSheet.addEventListener('pointerdown',e=>{
+ if(e.button||wallPicking||frameMode||wallLine||shellSheet.classList.contains('planHand')||
+   $('locateWall').getAttribute('aria-pressed')!=='true'||currentWalls.has($('wallSelect').value))return
+ wallLine={id:e.pointerId,x:e.clientX,y:e.clientY,start:linePoint(e),
+  fields:['X','Y','Length','Degrees','Axis'].map(k=>[$('wall'+k),$('wall'+k).value])}
+ shellSheet.setPointerCapture(e.pointerId)
+})
+function updateLine(e){
+ const t=wallLine
+ if(!t||e.pointerId!==t.id)return
+ if(!t.drag&&Math.hypot(e.clientX-t.x,e.clientY-t.y)<4)return
+ t.drag=true
+ const [x,y]=t.start
+ let [u,v]=linePoint(e)
+ const limit=e.shiftKey?Infinity:snapEnabled&&!e.altKey?pinRadius()*.5:0
+ if(Math.min(Math.abs(u-x),Math.abs(v-y))<limit){
+  if(Math.abs(u-x)>Math.abs(v-y))v=y
+  else u=x
+ }
+ const len=Math.hypot(u-x,v-y)
+ t.valid=len>=Math.max(100,+$('wallDepth').value)
+ if(!t.valid){$('shellFeedback').textContent='请拉长墙段，墙长需至少 100 mm 且不小于墙厚。';return}
+ const angle=Math.atan2(v-y,u-x)*180/PI
+ $('wallAxis').value=Math.abs(v-y)>Math.abs(u-x)?'y':'x'
+ for(const [k,n] of Object.entries({X:(x+u)/2,Y:(y+v)/2,Length:len,Degrees:angle}))
+  $('wall'+k).value=+n.toFixed(k==='Degrees'?4:2)
+ $('shellFeedback').textContent='起点 '+[x,y].map(mm).join(', ')+' → 终点 '+[u,v].map(mm).join(', ')+' mm · '+mm(angle)+'°'
+ drawShell()
+}
+function finishLine(e){
+ if(!wallLine||e.pointerId!==wallLine.id)return
+ const released=e.type==='pointerup'
+ if(released)updateLine(e)
+ const t=wallLine
+ wallLine=null
+ if(released&&!t.drag)return
+ suppressTap=true
+ if(!released||!t.valid){
+  for(const [el,value] of t.fields)el.value=value
+  if(!released)$('shellFeedback').textContent='已取消拖画，重新拖动可继续。'
+ }else{
+  positionMode(false)
+  $('shellFeedback').textContent+=' · 核对后点「确认新增」'
+ }
+ drawShell()
+}
+shellSheet.addEventListener('pointermove',updateLine)
+for(const event of ['pointerup','pointercancel','lostpointercapture'])shellSheet.addEventListener(event,finishLine)
+window.addEventListener('keydown',e=>{
+ if(!wallLine||e.key!=='Escape')return
+ e.preventDefault();e.stopImmediatePropagation()
+ finishLine({pointerId:wallLine.id})
+},true)
 
 ;
 /* src/structure/drag.js */
@@ -13161,7 +13467,7 @@ function* dragTargets(){
  for(const o of items.slice().reverse().sort(topFirst))if(!rug(o)||!pref.hideRug&&!muted('客厅地毯',o))yield {o,name:o.type,box:footprint(o)}
 }
 function shellSheetTarget(x,y){
- const matches=[...dragTargets()].filter(t=>inBox(t.box,x,y,t.o?0:55))
+ const matches=[...dragTargets()].filter(t=>inBox(t.box,x,y,t.o?0:55/planView(shellSheet).k))
  return matches.find(t=>!t.b||!t.b[3])||matches[0]
 }
 function walkTarget(hit){
@@ -13194,6 +13500,18 @@ function alignMove(box,delta,axes,guides=[]){
   return offset
  })
 }
+function dragSeat(o,box,delta,snap,t,guides=[]){
+ const [dx,dy]=snap?alignMove(box,delta,t.axes,guides):delta
+ const fit=furnitureSeat(o,mm(o.x+dx),mm(o.y+dy),snap,t.obs)
+ // A short pull away from a wall must be able to break the old snap.
+ const [x,y]=delta
+ if(snap&&!o.lift&&!wallAppliance(o.type)&&
+    (fit.issue||x*(fit.candidate.x-o.x)+y*(fit.candidate.y-o.y)<.25*(x*x+y*y))){
+  const free=furnitureSeat(o,mm(o.x+x),mm(o.y+y),false,t.obs)
+  if(!free.issue){guides.length=0;return free}
+ }
+ return fit
+}
 function proposal(t,dx,dy,snap){
  const {b,o,name,box,g,w,frame}=t
  const guides=[]
@@ -13208,17 +13526,17 @@ function proposal(t,dx,dy,snap){
   next=structuredClone(shell)
   if(w)(next.windows??={})[name]={...w,offset:Math.round(offset)}
   else next.frames[name]={...frame,shift:g.lo+offset-g.start}
-  text='距墙端 '+Math.round(offset)+' mm'
+  text='距墙端 '+gapMM(offset)+' mm'
  }else{
-  if(snap)[dx,dy]=alignMove(box,[dx,dy],t.axes,guides)
-  dx=mm(dx);dy=mm(dy)
   if(o){
-   const fit=furnitureSeat(o,o.x+dx,o.y+dy,snap,t.obs)
+   const fit=dragSeat(o,box,[dx,dy],snap,t,guides)
    dx=fit.candidate.x-o.x;dy=fit.candidate.y-o.y
    const lift=elevation(fit.candidate)
    return {dx,dy,guides,issue:fit.issue,candidate:fit.candidate,lift,
     text:name+' · '+(fit.issue||fit.label+'　'+Math.round(o.x+dx)+' × '+Math.round(o.y+dy)+' mm')}
   }else{
+   if(snap)[dx,dy]=alignMove(box,[dx,dy],t.axes,guides)
+   dx=mm(dx);dy=mm(dy)
    next=structuredClone(shell)
    ;(next.walls??={})[name]=[b[1]+dx,b[2]+dy,b[3],b[4]+dx,b[5]+dy,b[6]]
   }
@@ -13278,7 +13596,8 @@ function previewMove(t){
 for(const canvas of [shellSheet,cv]){
  const walk=canvas===cv
  canvas.addEventListener('pointerdown',e=>{
-  if(!walk&&wallPicking)return
+  if(!walk)suppressTap=false
+  if(!walk&&(wallPicking||shellSheet.classList.contains("planHand")))return
   if(grab||e.button!==0||(walk?$('dragPanel').hidden:$('locateWall').getAttribute('aria-pressed')==='true'))return
   const hit=walk&&pickWalk(e,true)
   let t=walk?walkTarget(hit.target):planEndTarget(...mapPoint(canvas,e))||shellSheetTarget(...mapPoint(canvas,e))
@@ -13287,11 +13606,18 @@ for(const canvas of [shellSheet,cv]){
    if(t){pinWall=t.name;showPins();dragHint.textContent=t.name.slice(3)+' · 拖动 A / B 或靠近端点的墙面'}
   }
   const transform=walk&&(poseTool==='rotate'||poseTool==='scale')
-  if(transform&&!t?.o&&!t?.dec){
-   dragHint.textContent='请在家具、饰品或灯具上左右拖动'
+  if(walk&&(!t||transform&&!t.o&&!t.dec||poseTool==='end'&&t.end==null)){
+   dragHint.textContent=transform?'请按住家具、饰品或灯具左右拖动':poseTool==='end'?'点墙显示端点，再拖 A 或 B':'未选中可移动物件 · 拖空白处环视'
+   if(transform)e.stopImmediatePropagation()
    return
   }
   if(!t)return
+  if(walk){
+   if(studio&&!studio.canLeave())return
+   if(properties.open)properties.close()
+   dragHint.removeAttribute('data-error')
+   dragHint.textContent=t.name+' · '+(transform?'左右拖动':'按住并拖动')+' · Esc 取消'
+  }
   const id=t.o?'f'+items.indexOf(t.o):t.dec?'d'+t.dec.id:null
   if(id&&e.shiftKey){e.stopImmediatePropagation();openBatch(id);return}
   const grouped=t.o?.group||t.dec?.value?.group
@@ -13303,7 +13629,7 @@ for(const canvas of [shellSheet,cv]){
   }
   e.stopImmediatePropagation();canvas.setPointerCapture(e.pointerId)
   grab={...t,walk,canvas,status:walk?dragHint:$('shellFeedback'),id:e.pointerId,x:e.clientX,y:e.clientY,axes:anchors(t),
-   obs:t.o&&obstacleList(t.o),f:hit?.f,scale:walk?(t.depth||hit.depth)/hit.f:14400/shellSheet.getBoundingClientRect().width}
+   obs:t.o&&obstacleList(t.o),f:hit?.f,scale:walk?(t.depth||hit.depth)/hit.f:14400/shellSheet.getBoundingClientRect().width/planView(shellSheet).k}
  },true)
  function update(e){
   const t=grab
@@ -13323,7 +13649,11 @@ for(const canvas of [shellSheet,cv]){
   else if(t.dec){
    t.move=poseProposal(t.dec,u,dx,dy,snapEnabled&&!e.altKey)
    t.box=decorBox(t.move.next,t.dec)
-  }else t.move=proposal(t,dx,dy,snapEnabled&&!e.altKey)
+  }else{
+   const snap=snapEnabled&&!e.altKey
+   t.move=proposal(t,dx,dy,snap)
+   if(t.o&&!t.move.issue)t.valid=t.move
+  }
   previewMove(t)
  }
  canvas.addEventListener('pointermove',update)
@@ -13349,6 +13679,7 @@ for(const canvas of [shellSheet,cv]){
   }
   if(!t.move){if(t.end!=null){if(!walk){suppressTap=true;showShell(false,t.name)}return}if(t.dec)openDecor(t.dec.id);else if(walk)pickWalk(e);return}
   if(!walk)suppressTap=true
+  if(t.o&&t.move.issue&&t.valid)t.move={...t.valid,text:t.move.issue+' · 停在上个有效位置'}
   const {issue,dx,dy,next}=t.move
   if(t.dec){
    if(!issue)t.status.textContent=saveDecor('replace',t.dec,next)?t.move.text+' · 已保存':'保存失败，请备份'
@@ -13377,12 +13708,11 @@ for(const canvas of [shellSheet,cv]){
  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,finish)
 }
 let suppressTap=false
-shellSheet.addEventListener('pointerdown',()=>{suppressTap=false})
 shellSheet.onclick=e=>{
  if(wallPicking||suppressTap)return
  const [x,y]=mapPoint(shellSheet,e)
  if(!frameMode&&$('locateWall').getAttribute('aria-pressed')==='true'){
-  $('wallX').value=Math.round(x);$('wallY').value=Math.round(y)
+  $('wallX').value=gapMM(x);$('wallY').value=gapMM(y)
   positionMode(false);drawShell();return
  }
  const t=shellSheetTarget(x,y)
@@ -13444,6 +13774,8 @@ directEdit=(()=>{
  function openValue(button,o,label,i,gap){
   if(turn||studio&&!studio.canLeave())return
   release()
+  if(properties.matches(':modal'))properties.append(form)
+  else if(form.parentNode===properties)document.body.append(form)
   edit={o,i,gap}
   form.querySelector('label').textContent=label
   input.min=gap?0:1
@@ -13457,7 +13789,10 @@ directEdit=(()=>{
  }
  const gapTitle=g=>g.label+'侧 · '+(g.kind==='wall'?'距墙 ':'距 ')+g.name
  let gapOwner=null
- properties.addEventListener('close',()=>{gapOwner=null})
+ properties.addEventListener('close',()=>{
+  gapOwner=null
+  if(form.parentNode===properties){dismiss();document.body.append(form)}
+ })
  function listGaps(o){
   if(gapOwner!==o)gapOwner=null
   const list=$('propGaps')
@@ -13482,8 +13817,8 @@ directEdit=(()=>{
    for(const g of gaps){
     const b=document.createElement('button')
     b.type='button';b.dataset.gap=g.id;b.title=gapTitle(g)
-    b.textContent=g.label+' '+mm(g.gap)+' · '+g.name
-    b.setAttribute('aria-label',b.title+' '+mm(g.gap)+' mm')
+    b.textContent=g.label+' '+gapMM(g.gap)+' · '+g.name
+    b.setAttribute('aria-label',b.title+' '+gapMM(g.gap)+' mm')
     b.onclick=()=>openValue(b,o,b.title,null,g)
     list.append(b)
    }
@@ -13491,13 +13826,16 @@ directEdit=(()=>{
  }
  function drawGaps(o,project,ruler,d,kind){
   if(gapOwner!==o)return
-  const z=elevation(o)+Math.min(80,dimensions(o)[2]/2)
+  const base=elevation(o)
   for(const g of pieceGaps(o).slice().sort((a,b)=>a.gap-b.gap)){
    if(g.kind!==kind||g.gap<.5)continue
+   const lo=Math.max(base,g.box.owner?elevation(g.box.owner):g.box[3])
+   const hi=Math.min(base+dimensions(o)[2],g.box[6]+(g.box.owner?elevation(g.box.owner):0))
+   const z=lo+Math.min(80,(hi-lo)/2)
    const a=project(...g.from,z),b=project(...g.to,z)
    const title=gapTitle(g)
-   const record=field(title+' '+mm(g.gap)+' mm',el=>openValue(el,o,title,null,g))
-   record.gap=(g.kind==='wall'?'墙 ':'净 ')+mm(g.gap)+' mm'
+   const record=field(title+' '+gapMM(g.gap)+' mm',el=>openValue(el,o,title,null,g))
+   record.gap=(g.kind==='wall'?'墙 ':'净 ')+gapMM(g.gap)+' mm'
    ;[14,-14,38,-38,62,-62,84,-84].some(k=>ruler.span(a,b,g.gap,k*d,false,record))
   }
  }
@@ -13743,6 +14081,7 @@ directEdit=(()=>{
 function ceilingPanel(){
  const form=$('ceilingPlan'),fields=form.elements,room=fields.room
  const canvas=form.querySelector('canvas'),pen=canvas.getContext('2d'),status=form.querySelector('small')
+ const view=planZoom(canvas,preview)
  const inputs=Array.from(fields).filter(el=>el.name&&el!==room)
  const select=$('lightIndex'),preset=$('lightScene'),level=$('lightLevel')
  let regions,lights,index=0,coords,drag
@@ -13781,9 +14120,9 @@ function ceilingPanel(){
   }
   pen.clearRect(0,0,500,232)
   if(!validCeilings([v])){status.textContent='请核对下吊、边宽和灯具行列数';return}
-  const [,x,y,,u,w]=ceilingBounds(v),s=Math.min(464/(u-x),198/(w-y))
+  const [,x,y,,u,w]=ceilingBounds(v),s=Math.min(464/(u-x),198/(w-y))*view.k
   const {boxes,sources}=ceilingDesign(v,preset.selectedIndex)
-  coords={s,cx:(x+u)/2,cy:(y+w)/2}
+  coords={s,cx:(x+u)/2-(250*(view.k-1)+500*view.x)/s,cy:(y+w)/2+(116*(view.k-1)+232*view.y)/s}
   pen.save();pen.translate(250,116);pen.scale(s,-s);pen.translate(-coords.cx,-coords.cy)
   pen.fillStyle='#2c3844'
   const region=ceilingZone(v)
@@ -13881,7 +14220,7 @@ function ceilingPanel(){
  canvas.onpointermove=e=>{if(e.pointerId===drag)place(point(e))}
  canvas.onlostpointercapture=()=>{drag=null}
  form.oninput=e=>{if(e.target!==room)preview()}
- room.onchange=load
+ room.onchange=()=>{view.reset();load()}
  $('scene').addEventListener('change',()=>{if(regions){preset.selectedIndex=+$('scene').value;refresh()}})
  form.onsubmit=e=>{e.preventDefault();commit(false)}
  $('resetCeiling').onclick=()=>commit(true)
@@ -14117,7 +14456,7 @@ function createWorkspace(){
   if(!canLeave())e.stopImmediatePropagation()
  },true)
  $('propReset').addEventListener('click',()=>{dirty=true})
- properties.addEventListener('input',e=>{if(!e.target.closest('#propStrip,#poseLibrary')&&e.target.id!=='faceSide')dirty=true})
+ properties.addEventListener('input',e=>{if(!e.target.closest('#propStrip,#poseLibrary,#directSize')&&e.target.id!=='faceSide')dirty=true})
  properties.addEventListener('close',()=>{
   if(properties.open)return
   if(active)invalidate()
@@ -14214,6 +14553,7 @@ function createWorkspace(){
   resetting(){if(!replaying)resetHistory()},
   left(){body.classList.remove('overlay');body.classList.toggle('panelOff',compact.matches);refreshPanel()},
   selection(){return zone},
+  wall(){return properties.open&&surfaceCatalog.get(picked)?.b?.[0]},
   piece(){return properties.open&&items.includes(picked)?picked:null},
   blank(){if(!canLeave())return;if(properties.open)properties.close();else if(zone)collapse()}}
 }
@@ -14221,6 +14561,7 @@ function createWorkspace(){
 ;
 /* src/start.js */
 studio=createWorkspace();view(0)
+if(studio)installPlanViews()
 if(location.hash==='#planning'){
  openNetwork(false)
  $('houseOpen').click()

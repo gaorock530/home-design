@@ -2,7 +2,8 @@ const swingLabels=['西铰向北','东铰向北','西铰向南','东铰向南']
 const verticalDoor=b=>{const p=b.local||b;return p[5]-p[2]>p[4]-p[1]}
 const swingOptions=b=>verticalDoor(b)?['南铰向东','北铰向东','南铰向西','北铰向西']:swingLabels
 const defaultSwing=b=>['房门/主卫','房门/公卫','房门/儿童房'].includes(b[0])?0:2
-const sizeText=values=>values.map(Math.round).join(' × ')
+const gapMM=n=>+n.toFixed(2)
+const sizeText=(values,format=Math.round)=>values.map(format).join(' × ')
 const componentType={'墙体':'wallDims','玻璃':'glassDims','房门':'doorDims','灯具':'lightDims'}
 function componentRows(all=false,geometryOnly=false){
  const rows=[]
@@ -16,7 +17,7 @@ function componentRows(all=false,geometryOnly=false){
   const q=b.quad
   const width=q?Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1]):u-x
   const depth=q?Math.hypot(q[2][0]-q[1][0],q[2][1]-q[1][1]):v-y
-  const size=lamp?sizeText([width+epsilonMM,depth+epsilonMM])+' · 底高 '+Math.round(z):sizeText([Math.max(width,depth),t-z,Math.min(width,depth)])
+  const size=lamp?sizeText([width+epsilonMM,depth+epsilonMM])+' · 底高 '+Math.round(z):sizeText([Math.max(width,depth),t-z,Math.min(width,depth)],key==='wallDims'?gapMM:Math.round)
   const info=door?swingOptions(b)[swings[name]??defaultSwing(b)]:lamp?'发光面':'底高 '+Math.round(z)
   const title=name.slice(3).replace(/^CAD(\d+)$/,'墙段 $1')+(door?'门':key==='glassDims'&&!name.includes('移门')?'玻璃':'')
   rows.push({box:b,key,title,size,info,x,y,z,u,v,t})
@@ -111,7 +112,16 @@ function sizeLabels(pen,project,w,h,d,walkRoom=-1,used=[],selected=studio?.piece
   targets.push({box,z,top,key,score,o})
  }
  const {parts,objects}=measurementGeometry(),room=rooms[walkRoom]
- for(const {box,x,y,z,u,v,t,key} of parts){
+ const measuredWalls=new Set(),focus=studio?.wall()
+ for(const part of parts){
+  let {box,x,y,z,u,v,t,key}=part
+  if(key==='wallDims'&&currentWalls.has(box[0])){
+   if(measuredWalls.has(box[0]))continue
+   measuredWalls.add(box[0])
+   const host=currentWalls.get(box[0])
+   box=twist(host,host,shell.angles?.[host[0]])
+   ;[,x,y,z,u,v,t]=box
+  }
   if(walk&&(x>room[4]+150||u<room[1]-150||y>room[5]+150||v<room[2]-150))continue
   add(box,z,t,key)
  }
@@ -120,15 +130,16 @@ function sizeLabels(pen,project,w,h,d,walkRoom=-1,used=[],selected=studio?.piece
  }
  // One representative per enabled category. Never use the thin edge
  // of a wall, pane or door as a substitute for a hidden length.
+ const planWallsOnly=pen.canvas===c&&mode===1&&measurements.wallDims&&measureKeys.filter(k=>measurements[k]).length===1
  const shown=new Set(),overview=measureKeys.filter(k=>measurements[k]).length>1
  // In perspective the wall behind a sofa can project across its seat.
  // Use only one visible subject and prefer furniture over the structure.
- targets.sort((a,b)=>walk&&!!a.o!==!!b.o?(a.o?-1:1):b.score-a.score)
+ targets.sort((a,b)=>Number(b.box[0]===focus)-Number(a.box[0]===focus)||(walk&&!!a.o!==!!b.o?(a.o?-1:1):b.score-a.score))
  for(const {box,z,top,key,o} of targets){
-  if(shown.has(key))continue
+  if(shown.has(key)&&!planWallsOnly)continue
   const ring=outline(box)
   const long=verticalDoor(box)?1:0
-  const axes=overview&&!walk?[long]:o?[0,1,2]:key==='lightDims'?[0,1]:[long,2]
+  const axes=box[0]===focus&&key==='wallDims'?[long,1-long,2]:overview&&!walk?[long]:o?[0,1,2]:key==='lightDims'?[0,1]:[long,2]
   if(ruler.draw(ring,z,top,project,axes,editor?.fields(box,o)))shown.add(key)
   if(walk&&shown.size)break
  }

@@ -1,4 +1,14 @@
-function scale(f){clearTimeout(zooming);zooming=setTimeout(()=>{zooming=0;draw()},135);zoom=Math.max(.48,Math.min(6,zoom*f));studio?.syncView();draw()}
+function scale(f,e){
+ const old=zoom
+ clearTimeout(zooming);zooming=setTimeout(()=>{zooming=0;draw()},135)
+ zoom=Math.max(.48,Math.min(mode===1?16:6,zoom*f))
+ if(mode===1){
+  const t=zoom/old
+  dx=dx*t+(1-t)*(e?e.offsetX-c.clientWidth/2:0)
+  dy=dy*t+(1-t)*(e?e.offsetY-c.clientHeight/2:0)
+ }
+ studio?.syncView();draw()
+}
 function select(i){selected=i;$('read').textContent=i<0?'户型总览':people[i][0]+' · '+people[i][1]/10+' cm　点击地面放置';for(let j=0;j<3;j++)$('p'+j).classList.toggle('on',i===j);draw()}
 function place(i,x,y){
 let r=[245,212,149][i],q=people[i],j=getRoom(x,y)
@@ -24,7 +34,7 @@ c.onpointerup=e=>{if(drag&&Math.hypot(e.offsetX-drag[0],e.offsetY-drag[1])<4){if
 c.onpointercancel=()=>{move=drag=null;flushSave();draw()};for(let i=0;i<3;i++)$('p'+i).onclick=()=>{$('persons').checked=true;savePlan();select(i===selected?-1:i)}
 $('home').onclick=()=>{people.splice(0,3,...start.map(q=>q.slice()));savePlan();select(-1)}
 $('persons').onchange=()=>select(-1);$('fixtures').onchange=draw;$('scene').onchange=lighting;$('power').oninput=()=>{queueSave();clearTimeout(sliding);sliding=setTimeout(()=>{sliding=0;draw()},140);lighting()}
-c.oncontextmenu=e=>e.preventDefault();c.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.001))}
+c.oncontextmenu=e=>e.preventDefault();c.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.001),e)}
 ;['iso','plan'].forEach((id,i)=>$(id).onclick=()=>view(i))
 $('reset').onclick=()=>{view(0);$('read').textContent='户型总览'}
 $('plus').onclick=()=>scale(1.2);$('minus').onclick=()=>scale(1/1.2)

@@ -855,3 +855,24 @@ footer .measures{display:flex;flex-wrap:wrap;align-items:center;border:0;padding
 #pointLights:not([hidden]){display:grid;gap:8px}
 #ceilingPlan canvas{touch-action:none;cursor:crosshair}
 #ceilingPlan .pair button[hidden]{display:none}
+
+.planStage,.planClip{position:relative;min-width:0;overflow:hidden}
+.planClip{touch-action:none}
+.planZoom{position:absolute;bottom:6px;right:6px;display:flex;gap:2px;padding:3px;border-radius:9px;background:#15232bef;box-shadow:0 1px 6px #0002}
+body.studio .planZoom button,body.studio #workPanel .planZoom button,body.studio #tour .planZoom button{
+ width:auto;min-width:27px;height:28px;min-height:0;margin:0;padding:0 6px;border:none;border-radius:6px;background:transparent;color:#fafdfc;font:600 13px system-ui
+}
+body.studio .planZoom button:is(:hover,[aria-pressed=true],:focus-visible){background:#246658!important}
+body.studio .planHand,body.studio .planHand *{cursor:grab!important}
+#layoutEdit .sheet .planZoom{top:6px;bottom:auto}
+#tour #mapbox .planZoom{display:none}
+#compare .planZoom{bottom:52px}
+.planZoom[hidden]{display:none}
+.studio #property:modal{inset:0;margin:auto;width:min(430px,94vw);max-height:88dvh}
+.studio #property:modal::backdrop{background:#0a1019ad}
+#shellMap.drawingWall{cursor:crosshair}
+#shellMeasure{display:block;font:600 13px/1.7 system-ui;font-variant-numeric:tabular-nums;color:#126558}
+#shellMeasure:not(:empty){margin-top:8px}
+#walkcanvas.dragEditing{cursor:move}
+#tour #dragGhost{z-index:1}
+#tour #dragPanel{z-index:3}

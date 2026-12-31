@@ -33,7 +33,10 @@ function netDepth([x,y,z]){
  return ((x-X)*Math.sin(yaw)+(y-Y)*Math.cos(yaw))*Math.cos(pitch)+(z-Z)*Math.sin(pitch)
 }
 function projectNet([x,y,z]){
- if(!inScene)return [(x+200)/10,(10600-y)/10]
+ if(!inScene){
+  const v=planView(netMap)
+  return [(x+200)*v.k/10+v.x*netMap.width,(10600-y)*v.k/10+v.y*netMap.height]
+ }
  const dx=x-X,dy=y-Y,dz=z-Z,forward=dx*Math.sin(yaw)+dy*Math.cos(yaw)
  const depth=netDepth([x,y,z])
  if(depth<24)return null
@@ -41,7 +44,10 @@ function projectNet([x,y,z]){
  return [netMap.width/2+f*(dx*Math.cos(yaw)-dy*Math.sin(yaw)),netMap.height/2-f*(dz*Math.cos(pitch)-forward*Math.sin(pitch))]
 }
 function worldNet([x,y],z){
- if(!inScene)return [10*x-200,10600-10*y,z]
+ if(!inScene){
+  const v=planView(netMap)
+  return [10*(x-v.x*netMap.width)/v.k-200,10600-10*(y-v.y*netMap.height)/v.k,z]
+ }
  const side=(x-netMap.width/2)/cameraScale(),up=(netMap.height/2-y)/cameraScale()
  const fw=Math.cos(pitch)-up*Math.sin(pitch),t=(z-Z)/(Math.sin(pitch)+up*Math.cos(pitch))
  if(!(t>=24&&t<23000))return null
@@ -61,6 +67,7 @@ function setLook(on){
 }
 function setScene(on){
  inScene=on;setLook(false)
+ if(netMap.nextElementSibling?.classList.contains('planZoom'))netMap.nextElementSibling.hidden=on
  $('netScene').setAttribute('aria-pressed',String(on))
  $('netScene').textContent=on?'切回平面图':'三维视角'
  $('netAim').hidden=$('netDown').hidden=$('netLook').hidden=!on
@@ -98,7 +105,9 @@ $('utilities').onclose=()=>{
  if(directNet){directNet=false;if(editor.open)editor.close();else editor.onclose()}
  if(active)invalidate()
 }
+let netDisplay
 function renderNet(lines,selected,checks){
+ netDisplay=[lines,selected,checks]
  const ctx=netMap.getContext('2d')
  if(inScene)ctx.drawImage(netBackdrop,0,0)
  else{

@@ -45,8 +45,7 @@ board.onpointermove=e=>{
   return
  }
  const o=focusPiece,delta=[x-gesture.x-o.x,y-gesture.y-o.y]
- const [dx,dy]=snapEnabled&&!e.altKey?alignMove(footprint(o),delta,gesture.axes):delta
- const fit=furnitureSeat(o,mm(o.x+dx),mm(o.y+dy),snapEnabled&&!e.altKey,gesture.obs)
+ const fit=dragSeat(o,footprint(o),delta,snapEnabled&&!e.altKey,gesture)
  if(fit.issue){
   hoverMsg=fit.issue+' · 保留上次有效位置'
  }else{
