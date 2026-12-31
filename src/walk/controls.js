@@ -1,3 +1,8 @@
+// A short keystroke may begin and end between two expensive frames.
+const pendingSteps=new Set()
+function walkKey(e){
+ return e.code&&e.code!=='Unidentified'?e.code:/^[wasd]$/i.test(e.key)?'Key'+e.key.toUpperCase():''
+}
 function wake(){
  if(active&&!tick&&!document.hidden){last=performance.now();tick=requestAnimationFrame(loop)}
 }
@@ -5,9 +10,13 @@ function invalidate(){dirty=true;wake()}
 function loop(time){
 if(!active)return
 let dt=clamp((time-last)/1000,0,.075);last=time
-let held=k=>+keys.has(k),l=held('KeyD')-held('KeyA')+stickX,f=held('KeyW')+held('ArrowUp')-held('KeyS')-held('ArrowDown')+stickY,rot=held('ArrowRight')-held('ArrowLeft'),tilt=held('KeyE')-held('KeyQ'),speed=dt*(held('ShiftLeft')||held('ShiftRight')?2600:1460)/Math.max(1,Math.hypot(l,f))
+let held=k=>+(keys.has(k)||pendingSteps.has(k)),l=held('KeyD')-held('KeyA')+stickX,f=held('KeyW')+held('ArrowUp')-held('KeyS')-held('ArrowDown')+stickY,rot=held('ArrowRight')-held('ArrowLeft'),tilt=held('KeyE')-held('KeyQ'),speed=dt*(held('ShiftLeft')||held('ShiftRight')?2600:1460)/Math.max(1,Math.hypot(l,f))
 if(rot||tilt){yaw+=rot*dt*1.72;pitch=clamp(pitch+tilt*dt*1.22,-1.42,1.42);invalidate()}
-if(l||f)step(l*speed,f*speed)
+if(l||f){
+ const amount=pendingSteps.size?Math.max(speed,32/Math.max(1,Math.hypot(l,f))):speed
+ step(l*amount,f*amount)
+}
+pendingSteps.clear()
 let shifting=!!(l||f||rot||tilt||(pan&&dirty));if(shifting)settle=time+145;let moving=shifting||time<settle
 if(shifting&&quality&&dt>0){stats+=dt;if(++frames===24){let mean=stats/frames;frames=stats=0
 if(gpu){if(mean>.024)frameBudget=Math.max(200000,Math.round(frameBudget*.68));else if(mean<.0176)frameBudget=Math.min(1250000,Math.round(frameBudget*1.14))}
@@ -15,7 +24,7 @@ else if(mean>.027)softBudget=Math.max(59000,Math.round(softBudget*.8));else if(m
 if(!walkPending&&(dirty||quality!==moving)){paint(moving);dirty=false;quality=moving;viewLoad.painted()}
 tick=moving?requestAnimationFrame(loop):0
 }
-function release(){settle=0;keys.clear();pad=pan=null;stickX=stickY=0;$('stick').style.transform=''}
+function release(){settle=0;keys.clear();pendingSteps.clear();pad=pan=null;stickX=stickY=0;$('stick').style.transform=''}
 function leave(){if(!active)return;walkPending=null;viewLoad.overview(mode);$('finishes').hidden=true;active=false;release();cancelAnimationFrame(tick);tick=0;screen.hidden=true;$('opts').hidden=true;draw();$('enter').focus();studio?.left()}
 $('enter').onclick=()=>startTour(false)
 let entering,walkCache
@@ -29,9 +38,10 @@ if(studio){
  // Allow the browser to composite the transition before GL setup and mesh assembly.
  await nextPaint();await nextPaint()
  if(entering!==ticket)return
+ const assets=plateAssets(snapshot(true))
  initRenderer()
  requestMaps()
- await Promise.all([plateAssets(snapshot(true)),texturesReady])
+ await Promise.all([assets,texturesReady])
  if(entering!==ticket)return
  viewLoad.show('加载漫游场景 · 准备光影')
  await nextPaint()
@@ -162,17 +172,25 @@ let joy=$('pad')
 joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);pad=e.pointerId;joy.onpointermove(e)}
 joy.onpointermove=e=>{if(e.pointerId!==pad)return;let b=joy.getBoundingClientRect(),x=(e.clientX-b.left-b.width/2)/(b.width*.31),y=(e.clientY-b.top-b.height/2)/(b.height*.31),k=Math.max(1,Math.hypot(x,y));stickX=x/k;stickY=-y/k;wake();$('stick').style.transform='translate('+stickX*b.width*.31+'px,'+(-stickY*b.height*.31)+'px)'}
 joy.onpointerup=joy.onlostpointercapture=joy.onpointercancel=e=>{if(e.pointerId===pad){pad=null;stickX=stickY=0;$('stick').style.transform=''}}
-window.addEventListener('keydown',e=>{if($('property').open||$('schedule').open||$('solarDialog').open||document.querySelector('.design[open]'))return
+window.addEventListener('keydown',e=>{
+if(!active||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog:modal'))return
+const code=walkKey(e)
+if(/^Key[WASD]$/.test(code)){
+ if(e.target.isContentEditable||e.target.matches?.('input,textarea,select'))return
+ if(!keys.has(code))pendingSteps.add(code)
+ keys.add(code);wake();e.preventDefault();return
+}
+if($('property').open)return
 if(e.code==='Escape'&&!$('opts').hidden&&!document.querySelector('dialog[open]')){$('closeOpts').click();return}
 if(!$('finishes').hidden){
  if(e.code==='Escape'){$('finishes').hidden=true;return}
  if(['SELECT','INPUT'].includes(e.target.tagName))return
 }
-if($("compare").open||$("draft").open||$("layoutEdit").open||$("kidLayout").open||document.getElementById("cadSheet").open||!active||e.altKey||e.ctrlKey||e.metaKey)return;if(e.code==='Escape'){if(!$('dragPanel').hidden)$('editDrag').click();else leave();return}
+if(e.code==='Escape'){if(!$('dragPanel').hidden)$('editDrag').click();else leave();return}
 if(e.code.startsWith('Arrow')&&['INPUT','SELECT'].includes(e.target.tagName))return
 if(/^Digit[123]$/.test(e.code)){choose(+e.code.slice(-1)-1);return}if(e.code==='KeyR')go(0)
-if(/^(Key[WASDQE]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)){keys.add(e.code);wake();e.preventDefault()}})
-window.addEventListener('keyup',e=>keys.delete(e.code))
+if(/^(Key[QE]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)){keys.add(e.code);wake();e.preventDefault()}})
+window.addEventListener('keyup',e=>keys.delete(walkKey(e)))
 document.addEventListener('visibilitychange',()=>{
  if(!active)return
  if(document.hidden){release();cancelAnimationFrame(tick);tick=0}

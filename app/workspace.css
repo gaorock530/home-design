@@ -176,7 +176,14 @@ body{font-size:13px}button,label,select{padding:6px 10px}#power{width:85px}#desc
 #property #saveTiming{width:100%;color:#aeefdf}
 #property :is(#saveTiming,#sceneSettings)[hidden]{display:none}
 #caseDrawing{position:static;width:100%;height:auto;background:#f3eee6;border-radius:9px}
-#property #bayFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
+#property #bayFields{display:grid;gap:6px;margin:10px 0}
+#property #bayFields article{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:2px 10px;padding:6px 10px;border:1px solid #83959e54;border-radius:10px}
+#property #bayFields article label{min-width:0}
+#property #bayFields article input,#property #bayFields article select{width:100%;min-width:0}
+#property #bayFields article label:nth-child(3){grid-column:1/-1}
+#property #bayFields article label[hidden]{display:none}
+#caseBill{margin:12px 0}
+#caseTotals{font-size:12px;line-height:1.8;white-space:pre-line;max-height:190px;overflow:auto;font-variant-numeric:tabular-nums}
 #property #bayFields label{margin:4px 0}
 #property #cabinetTools .row label{flex:1}
 #property #cabinetTools,#property #mountTools{margin:12px 0}
@@ -831,3 +838,11 @@ footer .measures{display:flex;flex-wrap:wrap;align-items:center;border:0;padding
 .studio #property #propGaps small{grid-column:1/-1;font-size:12px;display:flex;align-items:center;justify-content:space-between}
 .studio #property #propGaps button{font-size:12px;padding:4px 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;min-width:0;color:#ffd99b}
 
+
+#ceilingPlan{display:grid;gap:10px}
+#ceilingPlan canvas{width:100%;height:auto;border-radius:10px;background:#10161d;position:static}
+.studio #workPanel #ceilingPlan label{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;font-size:12px;min-width:0;padding:0;color:var(--muted)}
+.studio #workPanel #ceilingPlan label[hidden]{display:none}
+#ceilingPlan :is(input,select){width:100%;min-width:0}
+#ceilingPlan input[type=range]{accent-color:#83dcca}
+.studio #workPanel #ceilingPlan .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}

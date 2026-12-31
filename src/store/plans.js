@@ -26,7 +26,7 @@ function syncSnap(){
 function snapshot(display=false){
  const auto=studio&&!modelChoice&&display!==true
  return {format:planKey,...(snapEnabled?{}:{snap:false}),
-  ...(dress.engineering||dress.services||dress.utilities?.length||Object.keys(dress.prices||{}).length||dress.install||dress.added.length||Object.keys(dress.overrides).length?{dress:structuredClone(dress)}:{}),
+  ...(dress.ceilings||dress.engineering||dress.services||dress.utilities?.length||Object.keys(dress.prices||{}).length||dress.install||dress.added.length||Object.keys(dress.overrides).length?{dress:structuredClone(dress)}:{}),
   ...(JSON.stringify(outside)!==JSON.stringify(defaultSite())?{outside:structuredClone(outside)}:{}),
   ...(hasChanges(shell)||Object.keys(shell.symbols||{}).length?{shell:structuredClone(shell)}:{}),
   ...(solar?{solar:{...solar}}:{}),...(modelChoice&&!fineSofa&&!fineSet&&!fineRoom?{modelChoice:true}:{}),

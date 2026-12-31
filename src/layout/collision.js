@@ -26,6 +26,7 @@ function removeHost(o){
  // tabletop objects keep the ordinary floor fallback.
  for(const part of integralParts(o))removeHost(part)
  const index=items.indexOf(o)
+ updateCaseLines(o,true)
  for(const p of planObjects(items,dress)){
   if(p?.mount?.kind!=='table')continue
   if(p.mount.host===index){

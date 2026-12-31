@@ -186,11 +186,12 @@ function loadMap(id,detail){
  return request
 }
 async function stageMaps(ids,key){
+ const details=gpu?Promise.all([...ids.map(id=>loadMap(id,true)),loadIndirect()]):null
  await Promise.all(ids.map(id=>loadMap(id,false)))
  if(key&&mapKey!==key)return
  if(gpu){
   if(key)refreshTextures()
-  await Promise.all([...ids.map(id=>loadMap(id,true)),loadIndirect()])
+  await details
  }
  if(!key||mapKey!==key)return
  const missing=ids.filter(id=>{

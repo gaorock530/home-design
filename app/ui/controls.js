@@ -36,9 +36,10 @@ const UI=(()=>{
  }
 // A single pending frame owns the transition, including rapid tab changes.
  function loading(el){
-  let pending=true,timer
+  let pending=true,timer,since=performance.now()
   function show(label){
    clearTimeout(timer)
+   if(!pending)since=performance.now()
    pending=true
    el.classList.add('switching')
    el.querySelector('span').textContent=label
@@ -47,7 +48,9 @@ const UI=(()=>{
   function painted(){
    if(!pending)return
    pending=false
-   timer=setTimeout(()=>el.setAttribute('aria-busy','false'),matchMedia('(prefers-reduced-motion: reduce)').matches?0:150)
+   // Count time already spent preparing the view towards the minimum dwell.
+   const remaining=matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.max(0,150-performance.now()+since)
+   timer=setTimeout(()=>el.setAttribute('aria-busy','false'),remaining)
   }
   function overview(i){show(['加载轴测视图','加载平面图','加载完整墙高'][i])}
   return {show,overview,painted}

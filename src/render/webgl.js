@@ -284,6 +284,31 @@ const motion=new T.RawShaderMaterial({uniforms:U,vertexShader:material.vertexSha
  fragmentShader:material.fragmentShader,defines:{MOVING:1},
  depthWrite:false,depthFunc:T.EqualDepth})
 const movingMaterials=[motion,windowMaterial],stillMaterials=[material,windowMaterial]
+// Preserve full shadow and mirror passes. Only the main camera can discard
+// off-screen triangles. Adjacent visible pages share one indexed draw.
+const frustum=new T.Frustum(),projection=new T.Matrix4(),pages=[]
+const depthMaterials=[depthOnly,depthOnly]
+function rangeBounds(indices,buf,stride,start,end,layer){
+ const vertex=new T.Vector3()
+ for(let i=start;i<end;i+=12288){
+  const limit=Math.min(end,i+12288),box=new T.Box3()
+  for(let j=i;j<limit;j++)box.expandByPoint(vertex.fromArray(buf,indices[j]*stride))
+  pages.push({start:i,count:limit-i,layer,box})
+ }
+}
+function visibleRanges(){
+ if(!pages.length)return
+ cam.updateMatrixWorld()
+ frustum.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+ const g=combined.geometry
+ g.clearGroups()
+ let last
+ for(const {box,start,count,layer} of pages){
+  if(!frustum.intersectsBox(box))continue
+  if(last&&last.materialIndex===layer&&last.start+last.count===start)last.count+=count
+  else{g.addGroup(start,count,layer);last=g.groups.at(-1)}
+ }
+}
 const loads=new Map()
 let combined=null,retired=false,warmed=false
 el.style.cssText='position:absolute;inset:0;pointer-events:none;filter:none'
@@ -296,7 +321,7 @@ loads.clear()
 reflective=items.filter(o=>o.type===piano||o.type===vanity)
 U.grainMap.value=sofaAsset?.grain||null;U.clothMap.value=sofaAsset?.twill||null
 const stride=13,indices=new Uint32Array(mesh.reduce((n,f)=>n+f[0].length-2,0)*3)
-const buf=new Float32Array(indices.length*stride),shared=new Map()
+const buf=new Float32Array(indices.length*stride)
 // One continuous range per material. Single-material depth and reflection passes use both ranges.
 mesh.sort((a,b)=>(a[6]===5)-(b[6]===5))
 let offset=0,cursor=0,glassStart=indices.length
@@ -320,13 +345,13 @@ for(let i=1;i<V.length-1;i++)for(let k=0;k<3;k++){
  // Blender vertices already have split normals, UV seams and baked contact.
  // Keep flat architectural faces separate so they can still be recoloured.
  if(pt.normal&&ao){
-  const existing=shared.get(pt)
+  const existing=pt.bufferIndex
   if(existing!==undefined){indices[cursor++]=existing;continue}
   if(walkMotors.has(owner))pt.slot=offset/stride
-  shared.set(pt,offset/stride)
+  pt.bufferIndex=offset/stride
  }
  indices[cursor++]=offset/stride
- buf.set(pt,offset)
+ buf[offset]=pt[0];buf[offset+1]=pt[1];buf[offset+2]=pt[2]
  buf[offset+3]=c[0]*factor;buf[offset+4]=c[1]*factor;buf[offset+5]=c[2]*factor
  if(pt.normal)buf.set(pt.normal,offset+6)
  else{buf[offset+6]=x;buf[offset+7]=y;buf[offset+8]=z}
@@ -340,6 +365,9 @@ if(owner?.mount||accessory)loadRange(loads,motorHost(owner,accessory),firstSlot,
 const geo=new T.BufferGeometry(),packed=new T.InterleavedBuffer(buf.subarray(0,offset),stride)
 geo.setIndex(new T.BufferAttribute(indices,1))
 for(let [name,n,k] of [['position',3,0],['col',3,3],['norm',3,6],['info',2,9],['texcoord',2,11]])geo.setAttribute(name,new T.InterleavedBufferAttribute(packed,n,k))
+pages.length=0
+rangeBounds(indices,buf,stride,0,glassStart,0)
+rangeBounds(indices,buf,stride,glassStart,indices.length,1)
 geo.addGroup(0,glassStart,0)
 geo.addGroup(glassStart,indices.length-glassStart,1)
 if(combined){world.remove(combined);combined.geometry.dispose()}
@@ -348,6 +376,14 @@ combined=new T.Mesh(geo,material);combined.frustumCulled=false;world.add(combine
 this.light()
 },pose(owner,draft,running){
  if(!writeMotor(walkMotors.get(owner),draft,combined?.geometry))return false
+ // Articulated vertices can leave their upload-time bounds.
+ if(pages.length){
+  const g=combined.geometry,end=g.index.count,glass=pages.find(p=>p.layer)?.start??end
+  g.clearGroups()
+  g.addGroup(0,glass,0)
+  g.addGroup(glass,end-glass,1)
+  pages.length=0
+ }
  moveLoads(loads,owner,draft,combined.geometry)
  const now=performance.now()
  if(!running||now-lastMotorShadow>=45){shadowKey=null;lastMotorShadow=now}
@@ -403,8 +439,9 @@ cam.lookAt(X+Math.sin(yaw)*Math.cos(pitch)*1000,Y+Math.cos(yaw)*Math.cos(pitch)*
 U.role.value=role
 updateShadow()
 mirrors(w,h,moving)
+visibleRanges()
 if(moving){
- combined.material=depthOnly;renderer.render(world,cam)
+ combined.material=depthMaterials;renderer.render(world,cam)
  renderer.autoClear=false;combined.material=movingMaterials
 }else combined.material=stillMaterials
 renderer.render(world,cam);renderer.autoClear=true

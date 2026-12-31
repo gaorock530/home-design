@@ -15,6 +15,7 @@
     "network/specification",
     "model/decor",
     "model/placement",
+    "lighting/ceiling",
     "lighting/daylight",
     "overview/people",
     "export/scene",
@@ -84,6 +85,7 @@
     "structure/selection",
     "structure/drag",
     "ui/direct",
+    "ui/ceiling",
     "ui/workspace",
     "start"
   ],

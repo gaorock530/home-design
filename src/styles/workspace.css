@@ -202,3 +202,11 @@
 .studio #property #propGaps small{grid-column:1/-1;font-size:12px;display:flex;align-items:center;justify-content:space-between}
 .studio #property #propGaps button{font-size:12px;padding:4px 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;min-width:0;color:#ffd99b}
 
+
+#ceilingPlan{display:grid;gap:10px}
+#ceilingPlan canvas{width:100%;height:auto;border-radius:10px;background:#10161d;position:static}
+.studio #workPanel #ceilingPlan label{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;font-size:12px;min-width:0;padding:0;color:var(--muted)}
+.studio #workPanel #ceilingPlan label[hidden]{display:none}
+#ceilingPlan :is(input,select){width:100%;min-width:0}
+#ceilingPlan input[type=range]{accent-color:#83dcca}
+.studio #workPanel #ceilingPlan .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}

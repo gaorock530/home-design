@@ -118,6 +118,7 @@ function applyPieces(){
   placed.push({o,boxes:boxes.filter(Boolean)})
  }
  collectDecor()
+ if(dress.ceilings)applyCeilings()
 }
 function setFinishes(colors){
  for(let [,id,opts] of finishes)colors[id]=pref['color'+id]||opts[choice(id)]?.[1]||themePalette[id]

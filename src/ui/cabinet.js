@@ -37,7 +37,8 @@ function builtInControls(o){
   const {bays,shelves}=cabinetSpec(o)
   $('bayCount').value=bays.length
   $('shelfCount').value=shelves
-  editBays(bays)
+  $('caseRate').value=o.cabinet?.rate??180
+  editBays(bays,o.cabinet)
  }
 }
 function availableWalls(){
@@ -57,16 +58,48 @@ $('propRoom').addEventListener('change',availableWalls)
 for(const id of ['sizeX','sizeY'])$(id).addEventListener('change',availableWalls)
 function builtInDraft(o){
  if(wallAppliance(o.type))return {hang:+$('hangHeight').value,face:$('hangWall').value}
- if(cabinetTypes[o.type])return {cabinet:{bays:Array.from($('bayFields').querySelectorAll('select'),s=>s.value),shelves:+$('shelfCount').value}}
+ if(cabinetTypes[o.type]){
+  const rows=Array.from($('bayFields').children)
+  const cfg={bays:rows.map(row=>row.querySelector('select').value),shelves:+$('shelfCount').value}
+  const spans=rows.map(row=>+row.querySelector('.span').value)
+  const levels=rows.map(row=>{
+   const field=row.querySelector('.levels')
+   return !field.disabled&&field.value.trim()?field.value.trim().split(/[,，\s]+/).map(Number):[]
+  })
+  const opened=rows.map(row=>+row.querySelector('.openBay').value)
+  if(spans.some(Boolean))cfg.spans=spans
+  if(levels.some(v=>v.length))cfg.levels=levels
+  if(opened.some(Boolean))cfg.opened=opened
+  const rate=+$('caseRate').value
+  if(rate!==180)cfg.rate=rate
+  return {cabinet:cfg}
+ }
 }
-function editBays(bays){
+function editBays(bays,cfg={}){
  const options=cabinetOptions(picked.type)
  $('bayFields').replaceChildren(...Array.from({length:+$('bayCount').value},(_,i)=>{
   const label=document.createElement('label'),field=document.createElement('select')
   field.replaceChildren(...options.map(n=>new Option(n,n)))
   field.value=bays[i]||'层板'
   label.append('第 '+(i+1)+' 格',field)
-  return label
+  const row=document.createElement('article')
+  row.innerHTML='<label>净宽 mm<input class="span" type="number" min="1" max="14045" placeholder="自动"></label><label>层板高度 mm<input class="levels" placeholder="如 400,850,1300"></label><label>开合<button class="openBay" type="button">关闭</button></label><button type="button" class="shutDrawer" hidden>收回抽屉</button>'
+  row.prepend(label)
+  row.querySelector('.span').value=cfg.spans?.[i]||''
+  row.querySelector('.levels').value=cfg.levels?.[i]?.join(',')||''
+  const button=row.querySelector('button')
+  button.value=cfg.opened?.[i]||0
+  button.onclick=()=>{
+   const count=drawerCount({type:picked.type,size:[0,0,+$('sizeZ').value]},field.value)
+   button.value=(+button.value+1)%(count+1)
+   button.dispatchEvent(new window.Event('input',{bubbles:true}))
+  }
+  row.querySelector('.shutDrawer').onclick=()=>{
+   button.value=0
+   button.dispatchEvent(new window.Event('input',{bubbles:true}))
+  }
+  field.onchange=()=>{button.value=0;drawCabinet()}
+  return row
  }))
  drawCabinet()
 }
@@ -78,14 +111,31 @@ $('fillKitchen').onclick=()=>{
  editBays(['洗碗机','水槽 780','烤箱','燃气灶'])
  $('sizeX').dispatchEvent(new window.Event('input',{bubbles:true}))
 }
-$('bayCount').onchange=()=>editBays(builtInDraft(picked).cabinet.bays)
-$('shelfCount').onchange=$('bayFields').onchange=drawCabinet
+$('bayCount').onchange=()=>{
+ const {cabinet}=builtInDraft(picked)
+ editBays(cabinet.bays,cabinet)
+}
+$('shelfCount').onchange=$('bayFields').oninput=$('caseRate').oninput=drawCabinet
 function drawCabinet(){
  const size=Array.from('XYZ',k=>+$('size'+k).value)
+ for(const row of $('bayFields').children){
+  const name=row.querySelector('select').value
+  const levels=row.querySelector('.levels'),button=row.querySelector('button')
+  levels.parentElement.hidden=levels.disabled=!['柜门','层板'].includes(name)
+  const count=drawerCount({type:picked.type,size},name)
+  button.parentElement.hidden=!count
+  if(+button.value>count)button.value=0
+  row.querySelector('.shutDrawer').hidden=name!=='抽屉'||!+button.value
+  button.textContent=name==='抽屉'?(+button.value?'第 '+button.value+' 屉 · 下一屉':'拉开抽屉'):(+button.value?'关门':'开门')
+ }
  const o={...picked,...builtInDraft(picked),size,tint:customTint}
  const canvas=$('caseDrawing'),pen=canvas.getContext('2d')
  pen.clearRect(0,0,canvas.width,canvas.height)
- const {issue,widths}=cabinetLayout(o)
+ const {widths,issue:fit}=cabinetLayout(o)
+ const issue=fit||(!validSize(size)||!validCabinet(o)?'请检查净宽、层板（最多 10 块，整数毫米）和单价':'')
+ $('caseTotals').textContent=issue||caseBudget(o).text
+ $('exportCuts').disabled=!!issue
+ $('caseSupply').textContent=o.cabinet.bays.some(n=>inserts[n])?'应用时自动对接水电燃气。默认源点为示例，开孔与管线须复核。':''
  $('caseIssue').textContent=issue||'各格净宽 · '+widths.map(x=>Math.round(x)).join(' / ')+' mm'
  canvas.hidden=!!issue
  if(issue)return
@@ -103,4 +153,34 @@ function drawCabinet(){
    if(rect[3]>24)pen.fillText(b.unit.type.split(' ').at(-1),rect[0]+rect[2]/2,rect[1]+rect[3]/2+6,rect[2]-4)
   }
  }
+}
+
+function caseBudget(draft){
+ const rows=[['柜号','柜型','格号','部件','长 mm','宽 mm','厚 mm','单价 元/m²','计价面积 m²','金额 元','中心距柜左 mm','开孔中心距前沿或设备底距地 mm']]
+ let total=0,count=0,current=0
+ const parts=[]
+ for(const [i,item] of items.entries()){
+  if(!cabinetTypes[item.type])continue
+  const o=item===picked?draft:item,cut=[],rate=o.cabinet?.rate??180
+  cabinetParts(o,cut)
+  for(const {label,long,short,thick,bay,center,base} of cut){
+   const area=thick?long*short/1e6:0,cost=Math.round(area*rate*100)/100
+   rows.push([i+1,o.type,bay||'左侧',label,long.toFixed(1),short.toFixed(1),thick.toFixed(1),rate,area.toFixed(4),cost.toFixed(2),center?.toFixed(1),base?.toFixed(1)])
+   total+=cost
+   if(thick)count++
+   if(o===draft){
+    current+=cost
+    parts.push(label+'  '+[long,short,...(thick?[thick]:[])].map(Math.round).join(' × '))
+   }
+  }
+ }
+ return {rows,text:['本柜 ¥'+current.toFixed(2)+' · 全屋 '+count+' 块 ¥'+total.toFixed(2),...parts].join('\n')}
+}
+$('exportCuts').onclick=()=>{
+ const draft={...picked,...builtInDraft(picked),size:Array.from('XYZ',k=>+$('size'+k).value)}
+ if(!validSize(draft.size)||!validCabinet(draft))return
+ const a=document.createElement('a')
+ a.download='全屋柜体拆单-含当前预览.csv'
+ a.href=URL.createObjectURL(new Blob(['\ufeff'+caseBudget(draft).rows.map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}))
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }

@@ -223,7 +223,7 @@ function addPiece(type,src,initial){
   items.push({...chairPose(),group:o.group})
  }
  if(rug(o))pref.hideRug=false
- const issue=confirmMove(before)
+ const issue=confirmMove(before,o)
  if(issue){pref.hideRug=hidden;refresh(issue);return}
  focusPiece=o
  refresh('已添加 '+type);savePlan()

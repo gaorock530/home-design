@@ -53,6 +53,8 @@ function modelParts(models,colors,type,parts,o,decor,emit){
   const {pos,norm,index,uv,tag,contact}=part,points=[],joint=rig&&rig(part)
   for(let j=0,i=0;j<pos.length;j+=3,i+=2){
    const p=[k.x+1000*sign*sx*pos[j],k.y-sign*sy*1000*pos[j+2],base+1000*pos[j+1]]
+   // Standalone sinks may still sit on a legacy, uncut countertop.
+   if(type===fittingNames.Bowl&&!o.inset&&p[2]<base+6)p[2]=base+6+(p[2]-base-6)/31
    p.normal=[sign*norm[j]/sx,-sign*norm[j+2]/sy,norm[j+1]]
    if(joint)joint(j,p,p.normal)
    if(side){
@@ -102,6 +104,6 @@ const usesProxy=o=>o.decor&&Object.keys(o.decor).some(k=>/枕|被|毯/.test(k))
 function embeddedPiece(b){
  const {type,x,y,width,depth,height}=b.source.unit
  const [dx,dy]=turnVec(x,y,b.owner.r),hob=type==='厨房灶具'
- return {type,x:b.owner.x+dx,y:b.owner.y+dy,r:(b.owner.r+Number(hob))%4,mat:0,
+ return {type,inset:true,x:b.owner.x+dx,y:b.owner.y+dy,r:(b.owner.r+Number(hob))%4,mat:0,
   size:hob?[depth,width,height]:[width,depth,height]}
 }

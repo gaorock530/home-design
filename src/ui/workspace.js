@@ -20,9 +20,10 @@ function createWorkspace(){
  $('opts').append($('matWalk'),$('arrangeTour'),document.querySelector('#tour .top button[onclick]'))
  $('peopleTools').append($('reset'))
  const {icon,pressed,entry}=UI
+ const loadCeiling=ceilingPanel()
  UI.icons(document)
- const names={space:'空间',wall:'结构',furniture:'家具',mat:'选材',pipe:'水电',sun:'光照'}
- const headings={space:'全屋概览',wall:'墙体与门窗',furniture:'家具与软装',mat:'材料与纹理',pipe:'水电与燃气',sun:'光照与环境',dim:'尺寸标注',export:'导出与备份'}
+ const names={space:'空间',wall:'结构',furniture:'家具',mat:'选材',pipe:'水电',sun:'灯光'}
+ const headings={space:'全屋概览',wall:'墙体与门窗',furniture:'家具与软装',mat:'材料与纹理',pipe:'水电与燃气',sun:'灯光与吊顶',dim:'尺寸标注',export:'导出与备份'}
  const panes=[...panel.children].filter(el=>el.id.endsWith('Pane'))
  let tool='space',zone=null,dirty=false,lastScene,returnFocus
  const labels=[]
@@ -124,6 +125,7 @@ function createWorkspace(){
   $('workTitle').textContent=zone?title(zone):headings[tool]
   for(const el of panes)el.hidden=el.id!==tool+'Pane'
   for(const b of rail.children)pressed(b,b.dataset.tool===(zone?'space':tool))
+  if(tool==='sun')loadCeiling()
   if(tool==='space')spaces()
   if(tool==='room')listPieces($('roomPieces'),o=>zoneAt(o.x,o.y)===zone)
   if(tool==='furniture')furnitureList()
@@ -178,6 +180,10 @@ function createWorkspace(){
  $('cycleScene').onclick=()=>{$('scene').selectedIndex=(scene+1)%3;$('scene').dispatchEvent(new window.Event('change'))}
  $('project').onclick=$('saveState').onclick=()=>{if(canLeave()){if(properties.open)properties.close();$('draftPlan').click()}}
  $('matWalk').onclick=()=>openTool('mat')
+ const lighting=document.createElement('button')
+ lighting.textContent=headings.sun
+ lighting.onclick=()=>openTool('sun')
+ $('matWalk').after(lighting)
  for(const id of ['more','editDrag','kidBtn'])$(id).addEventListener('click',e=>{
   if(!canLeave()){e.stopImmediatePropagation();return}
   body.classList.remove('overlay')

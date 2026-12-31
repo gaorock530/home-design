@@ -100,10 +100,10 @@ function validUtilities(d){
   (d.utilities===undefined||Array.isArray(d.utilities)&&d.utilities.length<=200&&d.utilities.every((u,i)=>
    utilityKinds.includes(u?.type)&&validRoute(u,i,d.utilities)&&(u.link===undefined||(
     integer(u.link?.host,0,199)&&typeof u.link.name==='string'&&integer(u.link.end,0,pipeKind(u)?1:0)&&
-    within(u.link.a,-.5,.5)&&within(u.link.b,-.5,.5)&&within(u.link.c,0,1)))&&point(u.x,u.y,u.z)&&(pipeKind(u)?
+    (u.link.bay===undefined||u.link.name==='定制橱柜'&&integer(u.link.bay,0,7))&&within(u.link.a,-.5,.5)&&within(u.link.b,-.5,.5)&&within(u.link.c,0,1)))&&point(u.x,u.y,u.z)&&(pipeKind(u)?
     point(u.x2,u.y2,u.z2)&&within(u.dia,1,1000):
     [u.w,u.d,u.h].every(v=>within(v,1,2000))&&within(u.angle,-360,360))))
 }
 function validDress(d){
- return d&&validUtilities(d)&&(d.services===undefined||typeof d.services==='boolean')&&validOverrides(d.overrides)&&Array.isArray(d.added)&&d.added.length<=200&&d.added.every(v=>validDecor(v))
+ return d&&validCeilings(d.ceilings)&&validUtilities(d)&&(d.services===undefined||typeof d.services==='boolean')&&validOverrides(d.overrides)&&Array.isArray(d.added)&&d.added.length<=200&&d.added.every(v=>validDecor(v))
 }

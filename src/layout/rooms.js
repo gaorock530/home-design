@@ -25,6 +25,7 @@ function placeCandidate(o,prefix,size,anchor,rests,recline,setup){
  if(cabinetTypes[o.type]){
   const {issue}=cabinetLayout(candidate)
   if(issue)return {error:issue}
+  if(!validCabinet(candidate))return {error:'请检查净宽、层板高度和板材单价'}
  }
  if(wallAppliance(o.type)&&!validCabinet(candidate))return {error:'请核对设备底高和层高'}
  if(rests!=null){

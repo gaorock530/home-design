@@ -82,6 +82,67 @@ function utilityNeeds(type){
  if(/冰箱|电脑桌|学习桌|洗漱台|洗衣机|洗碗机|智能马桶|热水器|烘干机|空调|钢琴|电视柜|烤箱|升降桌|电动沙发/.test(type))needs.push('电线')
  return needs
 }
+// Each embedded connection is keyed by cabinet, compartment and network.
+// Its normalized coordinates are recalculated after a divider moves.
+function cabinetPorts(o){
+ if(o.type!=='定制橱柜')return []
+ const [w,,h]=dimensions(o),{widths}=cabinetLayout(o),ports=[]
+ let left=18-w/2
+ cabinetSpec(o).bays.forEach((name,bay)=>{
+  const center=left+widths[bay]/2
+  left+=widths[bay]+18
+  if(!inserts[name])return
+  for(const type of utilityNeeds(inserts[name][0])){
+   const x=center+(type==='上水'?-90:type==='电线'?90:0)
+   ports.push({type,name,bay,end:drainage({type})?0:1,a:x/w,b:.5,c:(type==='下水'?150:type==='燃气'?h-110:350)/h})
+  }
+ })
+ return ports
+}
+function connectCase(lines,o,rules){
+ const host=items.indexOf(o)
+ for(const {type,name,...port} of cabinetPorts(o)){
+  const index=supplyTypes.indexOf(type)
+  const match=lines.find(u=>u.link?.host===host&&u.link.bay===port.bay&&u.type===type)
+  if(match){
+   if(type==='电线'&&match.link.appliance!==name){
+    if(name==='洗碗机')match.watts=1828
+    else delete match.watts
+   }
+   Object.assign(match.link,port,{appliance:name})
+   continue
+  }
+  const u={type,auto:true,house:true,mode:rules.mode,dia:[25,50,110,25,20][index],link:{...port,host,name:o.type,appliance:name}}
+  if(type==='电线'){
+   u.cores=3;u.circuit='厨房'
+   if(name==='洗碗机')u.watts=1828
+  }
+  if(drainage(u)&&rules.minFall!=null)u.slope=rules.minFall
+  if(rules.slot&&['上水','电线'].includes(type))u.groove={kind:rules.slot,w:u.dia+20,d:u.dia+10}
+  setTerminal(u,1-port.end,rules.sources[index])
+  setTerminal(u,port.end,joint(u).target)
+  lines.push(u)
+ }
+}
+function updateCaseLines(o,remove=false){
+ if(o.type!=='定制橱柜')return ''
+ const host=items.indexOf(o),ports=remove?[]:cabinetPorts(o)
+ const lines=dress.utilities||[],next=[],remap=new Map()
+ for(const [i,u] of lines.entries()){
+  if(u.link?.host===host&&u.link.bay!=null&&!ports.some(p=>p.bay===u.link.bay&&p.type===u.type))continue
+  remap.set(i,next.length)
+  next.push(u)
+ }
+ if(next.length===lines.length&&!ports.length)return ''
+ if(ports.filter(p=>!next.some(u=>u.link?.host===host&&u.link.bay===p.bay&&u.type===p.type)).length+next.length>200)return '管线超过 200 项，未应用'
+ for(const u of next)if(u.parent!=null){
+  if(remap.has(u.parent))u.parent=remap.get(u.parent)
+  else delete u.parent
+ }
+ if(!remove)connectCase(next,o,dress.engineering||engineeringDefaults)
+ dress.utilities=next
+ return ''
+}
 function wholeNetwork(old,rules){
  // Manual records and any upstream segments they depend on form a stable
  // prefix. Regenerating never consumes furniture slots twice.
@@ -126,6 +187,7 @@ function wholeNetwork(old,rules){
   const circuit=type==='电线'?(/冰箱|厨房|洗碗机|烤箱/.test(o.type)?'厨房':/洗漱台|洗衣机|马桶/.test(o.type)?'厨卫':'普通插座'):''
   add(type,point,circuit,equipmentLink(segment({type},point,point),o,out?0:1))
  }
+ for(const o of items)if(o.type==='定制橱柜')connectCase(lines,o,rules)
  for(let i=0;i<fixed;i++){
   const v=lines[i]
   if(pipeKind(v)||lines.some(u=>u.type==='电线'&&(u.parent===i||

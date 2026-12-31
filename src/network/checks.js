@@ -43,7 +43,7 @@ let routeKey='',networkReport=[]
 syncNetwork=()=>{
  const lines=dress.utilities
  if(!lines?.length){networkReport=[];routeKey='';return}
- const signature=()=>JSON.stringify([lines,dress.engineering,items.map(o=>[o.type,o.x,o.y,o.r,o.size,o.lift]),shell,dress.services])
+ const signature=()=>JSON.stringify([lines,dress.engineering,items.map(o=>[o.type,o.x,o.y,o.r,o.size,o.lift,o.hang,o.cabinet]),shell,dress.services])
  if(signature()===routeKey)return
  planNetwork(lines)
  routeKey=signature()

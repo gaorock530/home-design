@@ -1,0 +1,48 @@
+<mxfile host="app.diagrams.net">
+<diagram name="柜体定制与接管"><mxGraphModel grid="1" pageWidth="650" pageHeight="920"><root>
+<mxCell id="0"/><mxCell id="1" parent="0"/>
+<mxCell id="n0" value="衣柜、书柜、橱柜 · 1 至 8 格" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#cbf2e7;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="90" y="45" width="470" height="68" as="geometry"/></mxCell>
+<mxCell id="n1" value="输入逐格净宽及层板高度，空格分配余量" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="90" y="160" width="470" height="68" as="geometry"/></mxCell>
+<mxCell id="e1" edge="1" parent="1" source="n0" target="n1" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n2" value="校验净宽、层高、启闭占位" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="90" y="275" width="470" height="68" as="geometry"/></mxCell>
+<mxCell id="e2" edge="1" parent="1" source="n1" target="n2" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n3" value="按板件算料，台面按整板计价，开孔单列" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="90" y="390" width="470" height="68" as="geometry"/></mxCell>
+<mxCell id="e3" edge="1" parent="1" source="n2" target="n3" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n4" value="应用后按柜体、格号、介质绑定厨电支线" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="90" y="505" width="470" height="68" as="geometry"/></mxCell>
+<mxCell id="e4" edge="1" parent="1" source="n3" target="n4" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n5" value="恢复原有手工线路并刷新自动路由与冲突提示" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="90" y="620" width="470" height="68" as="geometry"/></mxCell>
+<mxCell id="e5" edge="1" parent="1" source="n4" target="n5" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n6" value="保存到当前方案，可撤销或导出清单" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#cbf2e7;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="90" y="735" width="470" height="68" as="geometry"/></mxCell>
+<mxCell id="e6" edge="1" parent="1" source="n5" target="n6" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+</root></mxGraphModel></diagram>
+<diagram name="灯光与吊顶"><mxGraphModel grid="1" pageWidth="650" pageHeight="920"><root>
+<mxCell id="0"/><mxCell id="1" parent="0"/>
+<mxCell id="n0" value="工作区「灯光」或漫游设置「灯光与吊顶」" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#cbf2e7;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="90" y="45" width="470" height="68" as="geometry"/></mxCell>
+<mxCell id="n1" value="选择原始 CAD 区域，读入已保存的设计" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="90" y="160" width="470" height="68" as="geometry"/></mxCell>
+<mxCell id="e1" edge="1" parent="1" source="n0" target="n1" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n2" value="预览吊顶、灯阵、灯带和净高" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="90" y="275" width="470" height="68" as="geometry"/></mxCell>
+<mxCell id="e2" edge="1" parent="1" source="n1" target="n2" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n3" value="校验并应用，或恢复原照明" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="90" y="390" width="470" height="68" as="geometry"/></mxCell>
+<mxCell id="e3" edge="1" parent="1" source="n2" target="n3" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n4" value="替换本区顶灯，保留局部灯具" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="90" y="505" width="470" height="68" as="geometry"/></mxCell>
+<mxCell id="e4" edge="1" parent="1" source="n3" target="n4" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n5" value="重建场景照明与漫游顶面，保存方案" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#cbf2e7;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="90" y="620" width="470" height="68" as="geometry"/></mxCell>
+<mxCell id="e5" edge="1" parent="1" source="n4" target="n5" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+</root></mxGraphModel></diagram>
+<diagram name="漫游与渲染"><mxGraphModel grid="1" pageWidth="650" pageHeight="920"><root>
+<mxCell id="0"/><mxCell id="1" parent="0"/>
+<mxCell id="n0" value="键盘 W A S D 事件" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#cbf2e7;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="90" y="45" width="470" height="68" as="geometry"/></mxCell>
+<mxCell id="n1" value="排除输入框、模态窗口与组合键" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="90" y="160" width="470" height="68" as="geometry"/></mxCell>
+<mxCell id="e1" edge="1" parent="1" source="n0" target="n1" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n2" value="记录按下与单次步进，唤醒渲染循环" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="90" y="275" width="470" height="68" as="geometry"/></mxCell>
+<mxCell id="e2" edge="1" parent="1" source="n1" target="n2" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n3" value="按帧处理方向、速度和碰撞，失焦清空" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="90" y="390" width="470" height="68" as="geometry"/></mxCell>
+<mxCell id="e3" edge="1" parent="1" source="n2" target="n3" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n4" value="主视图剔除视锥外的静态索引区间" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="90" y="505" width="470" height="68" as="geometry"/></mxCell>
+<mxCell id="e4" edge="1" parent="1" source="n3" target="n4" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n5" value="合并同材质相邻区间，动态姿态恢复完整范围" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#eaf1f6;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="90" y="620" width="470" height="68" as="geometry"/></mxCell>
+<mxCell id="e5" edge="1" parent="1" source="n4" target="n5" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="n6" value="输出画面，静止时休眠" style="rounded=1;whiteSpace=wrap;fontSize=16;fillColor=#cbf2e7;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="90" y="735" width="470" height="68" as="geometry"/></mxCell>
+<mxCell id="e6" edge="1" parent="1" source="n5" target="n6" style="endArrow=block;strokeColor=#588271"><mxGeometry relative="1" as="geometry"/></mxCell>
+</root></mxGraphModel></diagram>
+</mxfile>

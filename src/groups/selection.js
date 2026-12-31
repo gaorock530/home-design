@@ -142,6 +142,10 @@ function insertModel(data,dx,dy,angle,snap,scale=1){
  }
  const ids=new Set()
  for(const p of copy.items){ids.add('f'+items.length);items.push(p)}
+ for(const p of copy.items){
+  const error=updateCaseLines(p)
+  if(error){restoreObjects(before);return {error}}
+ }
  for(const p of copy.dress.added){ids.add('d+'+dress.added.length);dress.added.push(p)}
  applyPieces()
  const result=batchTransform(ids,dx,dy,angle,false,snap,{before,pivot:data.center,scale})

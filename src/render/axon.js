@@ -170,14 +170,16 @@ function createPlate(canvas,gl){
    const parts=models.get(o.type)
    if(!parts||!boxes.length||usesProxy(o)||!boxes.some(visible))continue
    const id=ids.get(boxes.find(b=>!b.accessory)||boxes[0]),[sx,sy,sz]=scaleFactors(o)
-   const dz=boxes[0].source.unit?boxes[0][3]-kit.get(o.type).z:boxes[0].dz
+   const origin=kit.get(o.type),[c,s]=turnVec(1,0,o.r)
+   const dz=boxes[0].source.unit?boxes[0][3]-origin.z:boxes[0].dz
    modelParts(models,palette,o.type,parts,o,false,(points,index,tint,mat,strip,part)=>{
     trackMotor(motors,o,part,xyz.length/3,boxes[0].dz)
     for(const v of points){
-     ;[v[0],v[1]]=position(o,v[0],v[1])
+     const x=(v[0]-origin.x)*sx,y=(v[1]-origin.y)*sy
+     v[0]=o.x+c*x-s*y;v[1]=o.y+s*x+c*y
      v[2]=scaledZ(o,v[2],dz)
-     const [x,y,z]=v.normal
-     v.normal=[...turnVec(x/sx,y/sy,o.r),z/sz]
+     const n=v.normal,nx=n[0]/sx,ny=n[1]/sy
+     n[0]=c*nx-s*ny;n[1]=s*nx+c*ny;n[2]/=sz
     }
     batch(id,0,mat,tint,points,index)
    })

@@ -178,7 +178,7 @@ function lighting(){
     for(let i=left;i<=right;i++){
      if(squares[i]+dy2>5*radius2)continue
      const cell=j*300+i,at=cell*3,f=kernel[i]*row*(permeability ? .06+.94*lightPath(x,y,i*50-500,j*50-500):roomGrid[cell]===room?1:.07)
-     field[at]+=f;field[at+1]+=f*(k===1?.95:.804);field[at+2]+=f*(k===1?.88:.56)
+     field[at]+=f;field[at+1]+=f*(k===4?1:k===1?.95:.804);field[at+2]+=f*(k===4?1.07:k===1?.88:.56)
     }
    }
   }

@@ -191,9 +191,9 @@ function restoreObjects(state){
  items=data.items;dress=data.dress
  applyPieces()
 }
-function confirmMove(before){
+function confirmMove(before,edited){
  pruneGroups()
- const issue=followSurfaces()
+ const issue=followSurfaces()||(edited&&updateCaseLines(edited))
  if(!issue){checkpoint(before);return ''}
  const index=items.indexOf(focusPiece),selected=items.indexOf(picked)
  restoreObjects(before)

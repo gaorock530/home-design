@@ -161,7 +161,7 @@ function openLayout(){
  $('clearWidth').value=clearance
  release();$('opts').hidden=$('finishes').hidden=true
  roomOptions($('zone'))
- $('pieceType').replaceChildren(...[...products.keys(),...[...kit.keys()].filter(t=>!products.has(t))].map(t=>new Option(t,t)))
+ $('pieceType').replaceChildren(...[...products.keys(),...[...kit.keys()].filter(t=>!products.has(t))].filter(t=>!cabinetTypes[t]&&t!==wallTV&&t!==wallHood).map(t=>new Option(t,t)))
  $('pieceType').onchange=()=>{
   const type=$('pieceType').value
   seriesOptions(type,$('seriesSize'))

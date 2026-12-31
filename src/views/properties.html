@@ -45,11 +45,16 @@
 <small>宽深按原始方向填写。换房时自动寻找空位。</small>
 <div class="row"><label>朝向<select id="propAngle"></select></label><label>角度 °<input id="propDegrees" type="number" min="-360" max="360" step="any" required></label><label>放置房间<select id="propRoom"></select></label></div>
 <section id="cabinetTools" hidden>
-<b>柜体分格</b><small>从左到右 · 净宽自动分配</small>
+<b>柜体分格</b><small>净宽留空自动分配 · 层板高度从柜底算起</small>
 <button id="fillKitchen" type="button" hidden>填入厨电四件套 · 柜宽至少 3100 mm</button>
 <div class="row"><label>分格数<select id="bayCount"></select></label><label>每格层板数<select id="shelfCount"></select></label></div>
 <canvas id="caseDrawing" width="560" height="256" role="img" aria-label="柜体正立面预览"></canvas>
-<div id="bayFields"></div><small id="caseIssue" role="status"></small>
+<small id="caseIssue" role="status"></small><div id="bayFields"></div>
+<details id="caseBill"><summary>板材拆单与预算</summary>
+<label>板材综合单价 · 元/m²<input id="caseRate" type="number" min="0" max="10000" step=".01"></label>
+<small>默认 180 元/m² 为示例。按板件面积估算，含背板、抽屉及开孔前整块台面，不含五金、损耗、电器和人工。</small>
+<div id="caseTotals"></div><button type="button" id="exportCuts">导出全屋拆单 CSV</button></details>
+<small id="caseSupply"></small>
 </section>
 <div id="mountTools" hidden>
 <label>设备底边离地 · mm<input type="number" id="hangHeight" min="0" max="2800" required disabled></label>

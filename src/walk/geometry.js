@@ -321,9 +321,10 @@ function emitModel(type,parts,o,decor=false){
   if(gpu&&!decor)trackMotor(walkMotors,o,part,points,o?elevation(o)-kit.get(o.type).z:0)
   for(let i=0;i<index.length;i+=3){
    const a=points[index[i]],b=points[index[i+1]],c=points[index[i+2]]
-   const n=a.normal.map((v,j)=>(v+b.normal[j]+c.normal[j])/3)
+   const x=a.normal,y=b.normal,z=c.normal
    const shade=strip?1:(a.occlusion+b.occlusion+c.occlusion)/3
-   mesh.push([[a,b,c],tint.map(v=>v*shade),...n,0,mat])
+   mesh.push([[a,b,c],[tint[0]*shade,tint[1]*shade,tint[2]*shade],
+    (x[0]+y[0]+z[0])/3,(x[1]+y[1]+z[1])/3,(x[2]+y[2]+z[2])/3,0,mat])
   }
  })
 }
@@ -333,6 +334,8 @@ for(const [type,parts] of models){
  }else if($('fur').checked)attached(type,o=>{if(!usesProxy(o))emitModel(type,parts,o)})
 }
 const modeled=new Set()
+// The ceiling is omitted from the cutaway so rooms remain visible from above.
+for(const v of dress.ceilings||[])for(const b of ceilingDesign(v).boxes)if(b[0].startsWith('吊顶'))block(b,2)
 for(let b of walkBoxes()){
 let [n,x,y,z,u,v,t,m]=b
 if(!walkVisible(b))continue

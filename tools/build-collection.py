@@ -287,6 +287,15 @@ for s in (-1, 1):
     box('Black', (s*285, -277, 658), (8, 27, 40), 1)
     for z in (22, 38, 54):
         box('Trim', (s*247, -269, z), (57, 6, 4), 0)
+# Dark inset grip, folded steel door edges and the perforated lower plinth.
+box('Trim', (0, -279, 663), (534, 12, 6), 2)
+for x in (-277, 277):
+    box('Steel', (x, -292, 365), (1.5, 1, 512), .4)
+    for y in (-178, 172):
+        for z in (243, 488):
+            box('Trim', (298 if x > 0 else -298, y, z), (2, 88, 6), .7)
+    for j in range(4):
+        box('Black', (x*.89+j*10-15, -285, 44), (4, 4, 56), .8)
 complete((598, 585, 775))
 
 m.prefix = 'Oven'
@@ -354,6 +363,13 @@ for i in range(-5, 6):
     box('Steel', (139, -260, 187+i*10), (span*2, 1.5, 1.6), 0)
 for z in (405, 414):
     box('Keys', (-1, -267, z), (2, 1, 2), 0)
+# Return the handle into the side brackets and add a stepped oven gasket.
+for s in (-1, 1):
+    box('Steel', (s*249, -266, 326), (18, 30, 14), 3)
+    box('Trim', (s*227, -254, 182), (4, 5, 204), 1)
+    box('Trim', (0, -254, 182+s*102), (454, 5, 4), 1)
+for j in range(7):
+    box('Black', (-222+74*j, -262, 351), (62, 3, 4), .8)
 complete((595, 568, 454))
 
 
@@ -401,8 +417,11 @@ for j in range(12):
 complete((350, 600, 1660))
 
 m.prefix = 'Bowl'
-# Visible rim and insert sit above an uncut solid countertop.
-box('Black', (0, 0, 3), (780, 480, 6), 3)
+# Recess the bowl into the cutout. Nominal 180 mm depth for visualization.
+box('Black', (0, -36, -177), (746, 374, 6), 3)
+for s in (-1, 1):
+    box('Slate', (s*370, -36, -82), (6, 374, 180), 2)
+    box('Slate', (0, -36+s*184, -82), (736, 6, 180), 2)
 box('Slate', (0, 196, 8), (780, 88, 14), 5)
 for s in (-1, 1):
     box('Slate', (s*379, -39, 9), (22, 402, 14), 5)
@@ -414,6 +433,7 @@ for s in (-1, 1):
     box('Slate', (s*360, -32, 8), (5, 359, 5), 2)
 for x in (-330, 330):
     post('Trim', (x, 196, 16), (x, 196, 18), 13, 13)
+drain_start = len(m.parts)
 oval('Trim', 228, 48, 6, 142, 142, 3, 1, .3)
 post('Black', (228, 48, 8), (228, 48, 10), 55, 55)
 post('Steel', (228, 48, 10), (228, 48, 12), 48, 48)
@@ -421,6 +441,7 @@ for j in range(20):
     a = pi*j/10
     post('Black', (228+36*cos(a), 48+36*sin(a), 11),
          (228+36*cos(a), 48+36*sin(a), 13), 3, 3)
+drain = m.parts[drain_start:]
 oval('Slate', -236, -31, 7, 228, 384, 15, 5, .18)
 for s in (-1, 1):
     box('Trim', (-236+s*105, -31, 23), (15, 369, 11), 4)
@@ -438,7 +459,23 @@ box('Black', (54, 196, 100), (10, 14, 77), 4)
 post('Trim', (0, 2, 201), (0, 2, 207), 23, 23)
 post('Trim', (0, 196, 12), (0, 196, 19), 28, 28)
 box('Trim', (0, -17, 235), (12, 6, 22), 3)
-complete((780, 480, 385))
+# Fine stainless ridges around the basket and a ribbed pull-out nozzle.
+grate_start = len(m.parts)
+for i in range(11):
+    box('Steel', (228, 48+(i-5)*8, 14), (78, 1.4, 1.4), .3)
+    box('Steel', (228+(i-5)*8, 48, 14), (1.4, 78, 1.4), .3)
+for obj in drain + m.parts[grate_start:]:
+    for point in obj.data.vertices:
+        point.co.z -= .178
+for i in range(4):
+    post('Trim', (0, 2, 209+i*3), (0, 2, 210+i*3), 23, 23)
+post('Steel', (54, 196, 67), (54, 196, 78), 10, 10)
+bowl = m.parts[:]
+complete((780, 480, 565))
+for obj in bowl:
+    for point in obj.data.vertices:
+        point.co.z -= .18
+    obj.data.update()
 m.export('Fittings', {'Bowl': -2, 'Washer': -1, 'Oven': 0, 'Heater': 1, 'Rain': 2})
 
 

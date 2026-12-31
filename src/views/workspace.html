@@ -29,8 +29,19 @@
  </div>
  <div id="matPane"><div class="stack" id="finishStyle"></div><details><summary>自定义全屋颜色</summary><div id="customColors"></div></details></div>
  <div id="pipePane"><div class="stack"><button data-command="netPlan" class="primary">绘制与编辑管线</button><button id="startWhole">全屋规划与施工图</button></div><div class="list" id="workChecks"></div></div>
- <div id="sunPane"><div class="stack" id="sceneTools"></div><div class="stack">
-  <button data-command="decorPlan">布置灯具与饰品</button><button data-command="solarOpen">位置、朝向与日照</button><button data-command="envOpen">周边楼栋与玻璃</button><button data-command="heatOpen">全年日照分析</button>
+ <div id="sunPane"><div class="stack" id="sceneTools"></div><h3>灯位与吊顶</h3><div class="stack">
+  <form id="ceilingPlan">
+<label>设计区域<select name="room"></select></label>
+<canvas width="500" height="232" aria-label="吊顶与灯位预览"></canvas>
+<div class="pair"><label>吊顶<select name="style"><option>回形吊顶</option><option>平顶</option><option>原顶</option></select></label><label>下吊 mm<input name="drop" type="number" required min="60" max="450" value="150"></label></div>
+<label>边宽 mm<input name="edge" type="number" required min="120" max="600" value="300"></label>
+<div class="pair"><label>灯具<select name="kind"><option>筒灯</option><option>线性灯</option><option>无灯</option></select></label><label>色温<select name="kelvin"><option value="3000">暖光 3000 K</option><option value="4000">自然 4000 K</option><option value="6000">冷光 6000 K</option></select></label></div>
+<div class="pair"><label>行数<input name="rows" type="number" required min="1" max="4" value="2"></label><label>列数<input name="cols" type="number" required min="1" max="5" value="3"></label></div>
+<label>灯具亮度<input type="range" name="power" value="75"></label>
+<label>周边灯带<input type="range" name="strip" value="40"></label>
+<small role="status"></small><div class="pair"><button type="submit" class="primary">应用到本区</button><button type="button" id="resetCeiling">恢复原设计</button></div>
+</form>
+</div><h3>自然光与环境</h3><div class="stack"><button data-command="solarOpen">位置、朝向与日照</button><button data-command="envOpen">周边楼栋与玻璃</button><button data-command="heatOpen">全年日照分析</button>
  </div><small id="sceneNote"></small></div>
  <div id="dimPane"></div>
  <div id="exportPane"><div class="stack"><button class="primary" data-command="backup">下载当前方案 JSON</button><button data-command="save">三维模型 DAE</button><button data-command="matCSV">材料清单 CSV</button><button id="exportHouse">施工图与预算</button><button data-command="draftPlan">管理方案与导入备份</button></div><small>JSON 只备份当前方案。模型按全高导出，详见项目说明。</small></div>

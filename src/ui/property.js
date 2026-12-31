@@ -217,7 +217,7 @@ $('propForm').onsubmit=e=>{
   else picked.size=size
   picked.tint=customTint||null;picked.mat=+$('propMaterial').value
   if(before!==copyState()){
-   const error=confirmMove(before)
+   const error=confirmMove(before,picked)
    if(error){$('propError').textContent=error;return}
   }
   if(editing)refresh()

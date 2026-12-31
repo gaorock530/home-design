@@ -4784,3 +4784,142 @@ test('P22.12 narrow case, appliance preset and manual wall selection stay local 
  }
  assert.ok(changed)
 })
+
+test('P22.13 · WASD 轻触、长按、失焦、属性面板和打字互不干扰',async t=>{
+ const p=await open(t,`
+ window.walkState=()=>[X,Y,keys.size,active]
+ window.inspectInWalk=()=>inspect(items[0])
+ `,'')
+ await p.click('[data-view-to=enter]')
+ await p.waitForSelector('#viewLoad',{state:'hidden'})
+ const state=()=>p.evaluate(()=>walkState())
+ for(const key of 'wasd'){
+  const [x,y]=await state()
+  await p.keyboard.press(key)
+  await p.waitForFunction(([x,y])=>Math.hypot(walkState()[0]-x,walkState()[1]-y)>1,[x,y])
+ }
+ await p.click('#more')
+ await p.locator('#opts button').filter({hasText:'灯光与吊顶'}).click()
+ assert.ok(await p.isVisible('#ceilingPlan'))
+ await p.click('#collapsePanel')
+ await p.evaluate(()=>inspectInWalk())
+ await p.locator('#sizeX').focus()
+ const before=await state()
+ await p.keyboard.press('w')
+ await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+ assert.deepEqual(await state(),before)
+ await p.focus('#propClose')
+ await p.keyboard.down('w')
+ await p.waitForFunction(x=>Math.abs(walkState()[0]-x)>36,before[0])
+ await p.evaluate(()=>window.dispatchEvent(new Event('blur')))
+ assert.equal((await state())[2],0)
+ await p.keyboard.up('w')
+})
+
+test('P22.13 · 自由净宽、逐格层板、柜门和抽屉开合、拆单及回退',async t=>{
+ const p=await open(t,`
+ window.showCase=()=>{
+  items=[{type:'定制书柜',x:8660,y:4600,r:0,mat:1,size:[1800,430,1640],cabinet:{bays:['柜门','层板','抽屉'],shelves:2}}]
+  palette(theme);inspect(items[0])
+ }
+ window.bill=()=>[solids(items[0]).filter(b=>b[2]<4200).length,caseBudget(picked).rows]
+ `,'')
+ await p.evaluate(()=>showCase())
+ const parts=p.locator('#bayFields article')
+ await parts.nth(0).locator('.span').fill('560')
+ await parts.nth(1).locator('.levels').fill('380, 790, 1060')
+ await parts.nth(0).locator('.openBay').click()
+ await parts.nth(2).locator('.openBay').click()
+ await p.click('#caseBill summary')
+ await p.fill('#caseRate','205')
+ await p.click('#propApply')
+ assert.equal(await p.innerText('#propError'),'')
+ const plan=await stored(p),cfg=plan.items[0].cabinet
+ assert.deepEqual(cfg.opened,[1,0,1])
+ assert.deepEqual(cfg.levels[1],[380,790,1060])
+ assert.equal(cfg.rate,205)
+ const [widths,opened,rows]=await p.evaluate(()=>[cabinetLayout(items[0]).widths,...bill()])
+ assert.deepEqual(widths,[560,584,584])
+ assert.ok(opened>=2)
+ assert.equal(rows.filter(row=>row[3]==='层板').length,5)
+ assert.ok(rows.some(row=>row[3]==='抽底'))
+ assert.ok(rows.slice(1).every(row=>Math.abs(row[8]*205-row[9])<.02))
+ const download=p.waitForEvent('download')
+ await p.click('#exportCuts')
+ assert.match(fs.readFileSync(await (await download).path(),'utf8'),/定制书柜.*层板/)
+ await parts.nth(1).locator('.levels').fill('740,600')
+ await p.click('#propApply')
+ assert.match(await p.innerText('#propError'),/层板/)
+ assert.deepEqual(await stored(p),plan)
+ await parts.nth(1).locator('.levels').fill('380,790,1060')
+ await parts.nth(0).locator('.openBay').click()
+ await parts.nth(2).locator('.openBay').click()
+ await p.click('#propApply')
+ assert.deepEqual((await stored(p)).items[0].cabinet.opened,[0,0,2])
+ await parts.nth(2).locator('.shutDrawer').click()
+ await p.click('#propApply')
+ assert.equal((await stored(p)).items[0].cabinet.opened,undefined)
+ await p.reload()
+ assert.deepEqual((await current(p)).items[0].cabinet.spans,[560,0,0])
+})
+
+test('P22.13 · 橱柜开孔和七条自动支线按格更新、旋转、删除并保留手工线路',async t=>{
+ const p=await open(t,`
+ window.testPorts=()=>{
+  const o={type:'定制橱柜',x:8660,y:4600,r:0,mat:1,tint:null,size:[3260,620,900],cabinet:{bays:['洗碗机','水槽 780','烤箱','燃气灶'],shelves:1}}
+  items=[o];dress=blankDress();palette(theme)
+  dress.utilities=[{type:'上水',dia:20,x:500,y:500,z:600,x2:500,y2:1200,z2:600}]
+  updateCaseLines(o);savePlan()
+  const cuts=[];cabinetParts(o,cuts)
+  const record=()=>[validPlan(snapshot()),dress.utilities.length,...dress.utilities.slice(1).map(u=>joint(u).gap<=1)]
+  const start=record(),kinds=dress.utilities.slice(1).map(u=>u.type)
+  o.r=1;o.cabinet.spans=[720,0,0,0]
+  applyPieces();updateCaseLines(o);savePlan()
+  const rotated=record()
+  const replan=wholeNetwork(dress.utilities,engineeringDefaults).lines.filter(u=>u.link?.bay!=null).length
+  o.cabinet.bays[0]='烤箱';updateCaseLines(o)
+  const stale=dress.utilities.some(u=>u.watts===1828)
+  o.cabinet.bays[0]='柜门';updateCaseLines(o);savePlan()
+  const fewer=record()
+  removeHost(o)
+  return {stale,slabs:cuts.filter(c=>c.label==='整块台面').length,cuts:cuts.filter(c=>!c.thick).map(c=>c.long),start,kinds,rotated,replan,fewer,left:dress.utilities}
+ }`,'')
+ const r=await p.evaluate(()=>testPorts())
+ assert.equal(r.stale,false)
+ assert.equal(r.slabs,1)
+ assert.deepEqual(r.cuts,[598,752,595,887])
+ assert.deepEqual(r.kinds,['上水','下水','电线','上水','下水','电线','燃气'])
+ assert.deepEqual(r.start,[true,8,...Array(7).fill(true)])
+ assert.deepEqual(r.rotated,r.start)
+ assert.equal(r.replan,7)
+ assert.deepEqual(r.fewer,[true,5,...Array(4).fill(true)])
+ assert.equal(r.left.length,1)
+ assert.equal(r.left[0].y2,1200)
+})
+
+test('P22.13 · 分区灯位、色温、回形吊顶、灯带、恢复与撤销',async t=>{
+ const p=await workspace(t)
+ await p.click('[data-tool=sun]')
+ const input=name=>'#ceilingPlan [name='+name+']'
+ await p.fill(input('cols'),'4')
+ await p.selectOption(input('kelvin'),'6000')
+ await p.click('#ceilingPlan button[type=submit]')
+ const saved=await stored(p),v=saved.dress.ceilings[0]
+ assert.equal(v.kelvin,6000)
+ const stats=()=>p.evaluate(()=>{
+  const v=dress.ceilings[0],d=ceilingDesign(v)
+  return [d.sources.length,d.boxes.filter(b=>b[0].startsWith('吊顶')).length,lamps.filter(l=>l[5]===4).length,validPlan(snapshot())]
+ })
+ assert.deepEqual(await stats(),[12,4,12,true])
+ await p.reload()
+ assert.deepEqual(await stats(),[12,4,12,true])
+ await p.click('[data-tool=sun]')
+ await p.selectOption(input('style'),'平顶')
+ await p.click('#ceilingPlan button[type=submit]')
+ assert.deepEqual(await stats(),[8,1,8,true])
+ await p.click('#resetCeiling')
+ assert.ok(!(await stored(p)).dress?.ceilings)
+ await p.click('#workUndo')
+ assert.deepEqual(await stats(),[8,1,8,true])
+ assert.equal(await p.evaluate(()=>validCeilings([{...dress.ceilings[0],rows:99}])),false)
+})

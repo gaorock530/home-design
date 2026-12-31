@@ -28,8 +28,9 @@ function equipmentLink(u,o,end){
 }
 function joint(u){
  const l=u.link,o=items[l.host],[w,d,h]=dimensions(o)
- const [dx,dy]=rotated(l.a*w,l.b*d,0,0,90*o.r)
- const target=[o.x+dx,o.y+dy,elevation(o)+l.c*h],point=terminal(u,l.end)
+ const port=l.bay==null?l:cabinetPorts(o).find(p=>p.bay===l.bay&&p.type===u.type)||l
+ const [dx,dy]=rotated(port.a*w,port.b*d,0,0,90*o.r)
+ const target=[o.x+dx,o.y+dy,elevation(o)+port.c*h],point=terminal(u,l.end)
  return {target,point,gap:Math.hypot(...point.map((v,i)=>v-target[i]))}
 }
 // Closest points are either on a boundary or the unconstrained minimum
