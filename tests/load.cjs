@@ -6,7 +6,7 @@ const {once}=require('node:events')
 const {writeFileSync}=require('node:fs')
 const assert=require('node:assert/strict')
 
-// Optional first argument is a built P22.9 archive for the same-policy comparison.
+// Optional first argument is a built P22.10 archive for the same-policy comparison.
 const baseline=process.argv[2]
 const servers=String.raw`import gzip
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -46,7 +46,8 @@ async function main(){
   const ports=chunk.toString().trim().split(' ')
   browser=await chromium.launch({channel:'chrome',args:['--enable-gpu','--use-angle=metal']})
   const viewport={width:1440,height:960},samples=[]
-  for(const i of [0,1,1,0,1,0,0,1]){
+  const order=[0,1,1,0,1,0,0,1]
+  for(const i of baseline?[...order,...order,...order]:order){
    const page=await browser.newPage({viewport,deviceScaleFactor:1,reducedMotion:'reduce'})
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))
@@ -71,13 +72,13 @@ async function main(){
     })
     assert.equal(sample.storage,0)
     assert.equal(sample.requests,i||baseline?9:1)
-    samples.push({version:baseline?(i?'P22.10':'P22.9'):(i?'P22.4':'P22.3'),visit,...sample})
+    samples.push({version:baseline?(i?'P22.11':'P22.10'):(i?'P22.4':'P22.3'),visit,...sample})
     await page.waitForLoadState('networkidle')
    }
    assert.deepEqual(errors,[])
    await page.close()
   }
-  writeFileSync(process.argv[3]||(baseline?'docs/p22.10/load.json':'docs/p22.4/load.json'),JSON.stringify({chrome:browser.version(),viewport,samples},null,2)+'\n')
+  writeFileSync(process.argv[3]||(baseline?'docs/p22.11/load.json':'docs/p22.4/load.json'),JSON.stringify({chrome:browser.version(),viewport,samples},null,2)+'\n')
   console.table(samples)
  }finally{
   server.stdin.end()

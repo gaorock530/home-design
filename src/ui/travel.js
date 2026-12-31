@@ -7,10 +7,11 @@ function poseAt(host,target,values){
 }
 function motorPath(host,target,start){
  const a=[poseValue(start)].flat(),b=[poseValue(target)].flat()
- const at=(t,round=false)=>poseAt(host,target,b.map((v,i)=>{
-  if(t===1)return v
+ const at=(t,round=false,cap)=>poseAt(host,target,b.map((v,i)=>{
+  if(t===1)return cap?cap[i]:v
   if(!t||v===a[i])return a[i]
   const x=a[i]+(v-a[i])*t
+  if(cap)return v>a[i]?Math.min(x,cap[i]):Math.max(x,cap[i])
   return round?(v>a[i]?Math.floor(x):Math.ceil(x)):x
  }))
  const scene=motionScene(host)
@@ -32,7 +33,7 @@ function travelIssue(paths,from,to){
    const other=paths[j]
    for(const box of p.scene.sweep){
     const hit=other.scene.sweep.find(b=>collides(box,b))
-    if(hit)return {issue:'碰到'+pieceName(other.host),mark:contactMark(box,hit),host:p.host}
+    if(hit)return {peer:other.host,issue:'碰到'+pieceName(other.host),mark:contactMark(box,hit),host:p.host}
    }
   }
  }

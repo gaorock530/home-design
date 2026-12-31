@@ -162,15 +162,24 @@ function lighting(){
  if(key!==lightKey){lightKey=key;lightBasis=[]}
  if(!lightBasis[scene]){
   let field=lightBasis[scene]=new Float32Array(grid.length)
+  // Separable radial falloff. Keep the circular cutoff and wall tests in 2D.
+  const kernel=new Float64Array(300),squares=new Float64Array(300)
   for(let [x,y,,r,p,k,room] of lamps){
    let reach=Math.sqrt(5)*r,weight=p*(k===3?(scene===0?.42:.97):scene===0?.14:scene===1?.72:k===2?1.12:.48)
    let left=Math.max(0,Math.ceil((x-reach+500)/50)),right=Math.min(299,(x+reach+500)/50)
    let bottom=Math.max(0,Math.ceil((y-reach+500)/50)),top=Math.min(229,(y+reach+500)/50)
-   for(let j=bottom;j<=top;j++)for(let i=left;i<=right;i++){
-    let dist=((i*50-500-x)**2+(j*50-500-y)**2)/(r*r)
-    if(dist>5)continue
-    let cell=j*300+i,at=cell*3,f=Math.exp(-dist*1.35)*weight*(permeability ? .06+.94*lightPath(x,y,i*50-500,j*50-500):roomGrid[cell]===room?1:.07)
-    field[at]+=f;field[at+1]+=f*(k===1?.95:.804);field[at+2]+=f*(k===1?.88:.56)
+   const radius2=r*r,falloff=-1.35/radius2
+   for(let i=left;i<=right;i++){
+    squares[i]=(i*50-500-x)**2
+    kernel[i]=Math.exp(squares[i]*falloff)
+   }
+   for(let j=bottom;j<=top;j++){
+    const dy2=(j*50-500-y)**2,row=weight*Math.exp(dy2*falloff)
+    for(let i=left;i<=right;i++){
+     if(squares[i]+dy2>5*radius2)continue
+     const cell=j*300+i,at=cell*3,f=kernel[i]*row*(permeability ? .06+.94*lightPath(x,y,i*50-500,j*50-500):roomGrid[cell]===room?1:.07)
+     field[at]+=f;field[at+1]+=f*(k===1?.95:.804);field[at+2]+=f*(k===1?.88:.56)
+    }
    }
   }
  }

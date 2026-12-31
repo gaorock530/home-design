@@ -166,6 +166,15 @@ body{font-size:13px}button,label,select{padding:6px 10px}#power{width:85px}#desc
 #property #motorLimit{font-variant-numeric:tabular-nums;color:#a8ebdc;line-height:1.55;margin-bottom:5px}
 #property #useSafe{background:#9de8d7;color:#102827;margin-bottom:6px}
 #property :is(#motorLimit,#useSafe,#poseLibrary,#saveLinked)[hidden]{display:none}
+#poseList>div:has(button:nth-child(3)){grid-template-columns:minmax(0,1fr) auto auto}
+#property #sceneSettings{margin:6px 0 12px}
+#property #sceneSettings summary{font-size:13px;padding:5px 0}
+#sceneTiming fieldset{display:grid;grid-template-columns:1fr 1.15fr 1.15fr;gap:6px;padding:7px 0;border:0;border-top:1px solid #435558;margin:8px 0 0;min-width:0}
+#sceneTiming legend{padding:0 6px 0 0;color:#ace4d9;overflow-wrap:anywhere;font-size:12px}
+#property #sceneTiming label{min-width:0;font-size:12px;margin:0}
+#property #sceneTiming input{box-sizing:border-box;min-width:0;padding:4px;font-variant-numeric:tabular-nums}
+#property #saveTiming{width:100%;color:#aeefdf}
+#property :is(#saveTiming,#sceneSettings)[hidden]{display:none}
 
 /* src/styles/network.css */
 #layoutEdit .editRow:has(#serviceCatalog) button{flex:0 0 auto}

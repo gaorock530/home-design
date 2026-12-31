@@ -1,0 +1,27 @@
+<mxfile host="app.diagrams.net"><diagram name="P22.11 联动路径" id="sequence"><mxGraphModel pageWidth="945" pageHeight="827" grid="1"><root>
+<mxCell id="0"/><mxCell id="1" parent="0"/>
+<mxCell id="pick" value="选家具 → 自定义记忆与场景 → 设置" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#d9f4eb;strokeColor=#36566a;" vertex="1" parent="1"><mxGeometry x="265" y="35" width="365" height="52" as="geometry"/></mxCell>
+<mxCell id="time" value="成员按步骤分组，延时从步骤开始计算&lt;br&gt;同组共享基准时长 × 100 ÷ 速度百分比" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#d9f4eb;strokeColor=#36566a;" vertex="1" parent="1"><mxGeometry x="242" y="118" width="410" height="65" as="geometry"/></mxCell>
+<mxCell id="sweep" value="按时段检查运动包络和桌面物品&lt;br&gt;联动成员范围交叉时细分时间" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#d9f4eb;strokeColor=#36566a;" vertex="1" parent="1"><mxGeometry x="270" y="220" width="354" height="66" as="geometry"/></mxCell>
+<mxCell id="ok" value="全程可达？" style="rhombus;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e2ecff;strokeColor=#36566a;" vertex="1" parent="1"><mxGeometry x="325" y="320" width="240" height="85" as="geometry"/></mxCell>
+<mxCell id="swap" value="成员互阻时尝试逐件让位&lt;br&gt;整条新路径可达？" style="rhombus;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e2ecff;strokeColor=#36566a;" vertex="1" parent="1"><mxGeometry x="645" y="305" width="250" height="119" as="geometry"/></mxCell>
+<mxCell id="stop" value="二分定位首次阻挡&lt;br&gt;向安全侧取整，截断后续动作" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffe8c3;strokeColor=#36566a;" vertex="1" parent="1"><mxGeometry x="647" y="475" width="242" height="68" as="geometry"/></mxCell>
+<mxCell id="run" value="按计划预览，逐帧复查经过区间&lt;br&gt;同时更新预览、净距和桌上物品" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#d9f4eb;strokeColor=#36566a;" vertex="1" parent="1"><mxGeometry x="267" y="474" width="358" height="70" as="geometry"/></mxCell>
+<mxCell id="cancel" value="取消或退出&lt;br&gt;还原整组预览" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffe8c3;strokeColor=#36566a;" vertex="1" parent="1"><mxGeometry x="34" y="475" width="169" height="68" as="geometry"/></mxCell>
+<mxCell id="limit" value="已截断？" style="rhombus;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e2ecff;strokeColor=#36566a;" vertex="1" parent="1"><mxGeometry x="328" y="590" width="234" height="76" as="geometry"/></mxCell>
+<mxCell id="accept" value="标出碰撞处&lt;br&gt;点击「应用安全位置」才继续" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffe8c3;strokeColor=#36566a;" vertex="1" parent="1"><mxGeometry x="648" y="590" width="242" height="76" as="geometry"/></mxCell>
+<mxCell id="save" value="重新检查 → 整组保存 → 可一步撤销&lt;br&gt;保存出错时回滚，保留记忆目标" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#d9f4eb;strokeColor=#36566a;" vertex="1" parent="1"><mxGeometry x="265" y="715" width="360" height="68" as="geometry"/></mxCell>
+<mxCell id="e0" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;" edge="1" parent="1" source="pick" target="time"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;" edge="1" parent="1" source="time" target="sweep"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;" edge="1" parent="1" source="sweep" target="ok"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e3" value="否" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;" edge="1" parent="1" source="ok" target="swap"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e4" value="是" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;" edge="1" parent="1" source="ok" target="run"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e5" value="否" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;" edge="1" parent="1" source="swap" target="stop"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e6" value="是，调整顺序" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;exitX=0.25;exitY=0.75;entryX=0.84;entryY=0;" edge="1" parent="1" source="swap" target="run"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e7" value="停点" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;" edge="1" parent="1" source="stop" target="run"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e8" value="取消" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;" edge="1" parent="1" source="run" target="cancel"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;" edge="1" parent="1" source="run" target="limit"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e10" value="是" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;" edge="1" parent="1" source="limit" target="accept"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e11" value="否" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;" edge="1" parent="1" source="limit" target="save"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e12" value="确认" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;exitX=0.5;exitY=1;entryX=1;entryY=0.5;" edge="1" parent="1" source="accept" target="save"><mxGeometry relative="1" as="geometry"/></mxCell>
+</root></mxGraphModel></diagram></mxfile>

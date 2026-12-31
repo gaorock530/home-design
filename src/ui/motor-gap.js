@@ -91,6 +91,29 @@ function sofaClearances(host,target,scene,delta){
   return nearest
  }
 }
+// Scene peers leave the static obstacle list before planning. Measure
+// current positions (including loads), never the whole swept envelope.
+function peerClearance(paths,frames){
+ const boxes=frames.map((o,i)=>{
+  const parts=solids(o),p=paths[i]
+  for(const b of p.scene.loads){
+   const dz=dimensions(o)[2]-dimensions(p.host)[2],box=b.slice()
+   box.quad=b.quad;box[3]+=dz;box[6]+=dz
+   parts.push(box)
+  }
+  return parts
+ })
+ let nearest
+ for(const [i,p] of paths.entries()){
+  if(!p.delta.some(Boolean))continue
+  const scene={loads:p.scene.loads,obs:boxes.filter((_,j)=>j!==i).flat()}
+  const measure=p.host.type===g513?sofaClearances(p.host,p.end,scene,p.delta):
+   deskClearances(p.host,p.end,scene,p.delta[0]>=0)
+  const mark=measure(frames[i])
+  if(mark&&(!nearest||mark.gap<nearest.gap))nearest=mark
+ }
+ return nearest
+}
 function showMotorGap(mark){
  const el=$('motorGap')
  motorMark=mark

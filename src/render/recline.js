@@ -70,6 +70,8 @@ function writeMotor(ranges,o,geo){
   if(!stable)ranges.changed=null
   else ranges.changed=pose.map((v,i)=>v!==prev[i])
  }
+ const range=!rig&&deskRange(o.type,w)
+ const lift=range&&h>=range[0]&&h<=range[1]
  let begin=Infinity,end=-1
  for(const {part,slots,dz} of ranges){
   if(rig&&ranges.changed&&!ranges.changed[part.back?part.back+1:part.rest-1])continue
@@ -78,12 +80,16 @@ function writeMotor(ranges,o,geo){
    const slot=typeof slots==='number'?slots+i:slots[i].slot
    if(slot===undefined)continue
    begin=Math.min(begin,slot);end=Math.max(end,slot)
-   if(!joint){pos.setZ(slot,scaledZ(o,1000*part.pos[j+1],dz));continue}
+   if(!joint){
+    const z=1000*part.pos[j+1]
+    pos.setZ(slot,lift?z+dz+(h-750)*liftFraction(z):scaledZ(o,z,dz))
+    continue
+   }
    joint(j,p,n)
    const x=1000*part.pos[j]*w/(w>=3300?3400:3150),y=p[1]*d/1030
    pos.setXYZ(slot,o.x+c*x-s*y,o.y+s*x+c*y,dz+p[2]*h/970)
    const nx=part.norm[j]*(w>=3300?3400:3150)/3150/sx,ny=n[1]/sy,nz=n[2]/sz
-   const len=Math.hypot(nx,ny,nz)||1
+   const len=Math.sqrt(nx*nx+ny*ny+nz*nz)||1
    dir.setXYZ(slot,(c*nx-s*ny)/len,(s*nx+c*ny)/len,nz/len)
   }
  }

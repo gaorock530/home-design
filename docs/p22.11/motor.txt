@@ -1,0 +1,299 @@
+a1
+readyMs 697.8000000715256
+sofa {
+  device: 'ANGLE (Intel, ANGLE Metal Renderer: Intel(R) UHD Graphics 630, Unspecified Version)',
+  gpuFrames: 90,
+  gpuMedian: 6.357499,
+  gpu95: 9.701916,
+  frames: 90,
+  loads: 0,
+  over25ms: 2,
+  p95Ms: 16.700000000000273,
+  medianMs: 16.699999999999818,
+  maxMs: 116.60000000000036,
+  first: 0.002703458387700125,
+  last: 92,
+  view: true,
+  info: '预览完成 · 点应用修改保存',
+  gpu: false,
+  mode: 0
+}
+Wing {
+  device: 'ANGLE (Intel, ANGLE Metal Renderer: Intel(R) UHD Graphics 630, Unspecified Version)',
+  gpuFrames: 78,
+  gpuMedian: 5.135084,
+  gpu95: 6.9745,
+  frames: 78,
+  loads: 79,
+  over25ms: 1,
+  p95Ms: 16.800000000000182,
+  medianMs: 16.699999999999818,
+  maxMs: 33.29999999999927,
+  first: 750.0581192649113,
+  last: 1220,
+  view: true,
+  info: '预览完成 · 点应用修改保存',
+  gpu: false,
+  mode: 0
+}
+sofa {
+  device: 'ANGLE (AMD, ANGLE Metal Renderer: AMD Radeon Pro 555X, Unspecified Version)',
+  gpuFrames: 94,
+  gpuMedian: 3.578879,
+  gpu95: 4.228479,
+  frames: 94,
+  loads: 0,
+  over25ms: 1,
+  p95Ms: 16.700000000000728,
+  medianMs: 16.69999999999891,
+  maxMs: 49.99999999999909,
+  first: 0,
+  last: 92,
+  view: true,
+  info: '预览完成 · 点应用修改保存',
+  gpu: true,
+  mode: 0
+}
+Wing {
+  device: 'ANGLE (AMD, ANGLE Metal Renderer: AMD Radeon Pro 555X, Unspecified Version)',
+  gpuFrames: 79,
+  gpuMedian: 3.21184,
+  gpu95: 3.8376,
+  frames: 79,
+  loads: 80,
+  over25ms: 1,
+  p95Ms: 16.799999999999272,
+  medianMs: 16.69999999999891,
+  maxMs: 33.20000000000073,
+  first: 750,
+  last: 1220,
+  view: true,
+  info: '预览完成 · 点应用修改保存',
+  gpu: true,
+  mode: 0
+}
+
+b1
+readyMs 748.3000000715256
+sofa {
+  device: 'ANGLE (Intel, ANGLE Metal Renderer: Intel(R) UHD Graphics 630, Unspecified Version)',
+  gpuFrames: 88,
+  gpuMedian: 6.156334,
+  gpu95: 10.679582,
+  frames: 88,
+  loads: 0,
+  over25ms: 3,
+  p95Ms: 16.700000000000273,
+  medianMs: 16.699999999999818,
+  maxMs: 83.40000000000009,
+  first: 0,
+  last: 92,
+  view: true,
+  info: '预览完成 · 点应用修改保存',
+  gpu: false,
+  mode: 0
+}
+Wing {
+  device: 'ANGLE (Intel, ANGLE Metal Renderer: Intel(R) UHD Graphics 630, Unspecified Version)',
+  gpuFrames: 79,
+  gpuMedian: 5.450166,
+  gpu95: 7.511666,
+  frames: 79,
+  loads: 80,
+  over25ms: 2,
+  p95Ms: 16.799999999999272,
+  medianMs: 16.699999999999818,
+  maxMs: 33.30000000000018,
+  first: 750,
+  last: 1220,
+  view: true,
+  info: '预览完成 · 点应用修改保存',
+  gpu: false,
+  mode: 0
+}
+sofa {
+  device: 'ANGLE (AMD, ANGLE Metal Renderer: AMD Radeon Pro 555X, Unspecified Version)',
+  gpuFrames: 94,
+  gpuMedian: 3.483999,
+  gpu95: 4.16784,
+  frames: 94,
+  loads: 0,
+  over25ms: 2,
+  p95Ms: 16.700000000000728,
+  medianMs: 16.69999999999891,
+  maxMs: 33.30000000000109,
+  first: 0,
+  last: 92,
+  view: true,
+  info: '预览完成 · 点应用修改保存',
+  gpu: true,
+  mode: 0
+}
+Wing {
+  device: 'ANGLE (AMD, ANGLE Metal Renderer: AMD Radeon Pro 555X, Unspecified Version)',
+  gpuFrames: 80,
+  gpuMedian: 3.14096,
+  gpu95: 3.759039,
+  frames: 80,
+  loads: 81,
+  over25ms: 0,
+  p95Ms: 16.700000000000728,
+  medianMs: 16.69999999999891,
+  maxMs: 16.700000000000728,
+  first: 750.005584677515,
+  last: 1220,
+  view: true,
+  info: '预览完成 · 点应用修改保存',
+  gpu: true,
+  mode: 0
+}
+
+b2
+readyMs 712.3000000715256
+sofa {
+  device: 'ANGLE (Intel, ANGLE Metal Renderer: Intel(R) UHD Graphics 630, Unspecified Version)',
+  gpuFrames: 89,
+  gpuMedian: 5.719417,
+  gpu95: 8.530999,
+  frames: 89,
+  loads: 0,
+  over25ms: 2,
+  p95Ms: 16.800000000000182,
+  medianMs: 16.699999999999818,
+  maxMs: 116.59999999999991,
+  first: 0,
+  last: 92,
+  view: true,
+  info: '预览完成 · 点应用修改保存',
+  gpu: false,
+  mode: 0
+}
+Wing {
+  device: 'ANGLE (Intel, ANGLE Metal Renderer: Intel(R) UHD Graphics 630, Unspecified Version)',
+  gpuFrames: 78,
+  gpuMedian: 6.370584,
+  gpu95: 10.422,
+  frames: 78,
+  loads: 79,
+  over25ms: 2,
+  p95Ms: 16.800000000000182,
+  medianMs: 16.699999999999818,
+  maxMs: 33.30000000000018,
+  first: 750,
+  last: 1220,
+  view: true,
+  info: '预览完成 · 点应用修改保存',
+  gpu: false,
+  mode: 0
+}
+sofa {
+  device: 'ANGLE (AMD, ANGLE Metal Renderer: AMD Radeon Pro 555X, Unspecified Version)',
+  gpuFrames: 95,
+  gpuMedian: 3.507199,
+  gpu95: 4.135519,
+  frames: 95,
+  loads: 0,
+  over25ms: 1,
+  p95Ms: 16.700000000000728,
+  medianMs: 16.69999999999891,
+  maxMs: 33.30000000000018,
+  first: 0,
+  last: 92,
+  view: true,
+  info: '预览完成 · 点应用修改保存',
+  gpu: true,
+  mode: 0
+}
+Wing {
+  device: 'ANGLE (AMD, ANGLE Metal Renderer: AMD Radeon Pro 555X, Unspecified Version)',
+  gpuFrames: 80,
+  gpuMedian: 3.135039,
+  gpu95: 3.733439,
+  frames: 80,
+  loads: 81,
+  over25ms: 0,
+  p95Ms: 16.799999999999272,
+  medianMs: 16.69999999999891,
+  maxMs: 16.80000000000109,
+  first: 750.0055846777198,
+  last: 1220,
+  view: true,
+  info: '预览完成 · 点应用修改保存',
+  gpu: true,
+  mode: 0
+}
+
+a2
+readyMs 714.8999999761581
+sofa {
+  device: 'ANGLE (Intel, ANGLE Metal Renderer: Intel(R) UHD Graphics 630, Unspecified Version)',
+  gpuFrames: 88,
+  gpuMedian: 6.166915,
+  gpu95: 10.659332,
+  frames: 88,
+  loads: 0,
+  over25ms: 2,
+  p95Ms: 16.800000000000182,
+  medianMs: 16.699999999999818,
+  maxMs: 116.70000000000027,
+  first: 0,
+  last: 92,
+  view: true,
+  info: '预览完成 · 点应用修改保存',
+  gpu: false,
+  mode: 0
+}
+Wing {
+  device: 'ANGLE (Intel, ANGLE Metal Renderer: Intel(R) UHD Graphics 630, Unspecified Version)',
+  gpuFrames: 79,
+  gpuMedian: 5.867165,
+  gpu95: 9.382167,
+  frames: 79,
+  loads: 80,
+  over25ms: 1,
+  p95Ms: 16.700000000000728,
+  medianMs: 16.699999999999818,
+  maxMs: 33.399999999999636,
+  first: 750,
+  last: 1220,
+  view: true,
+  info: '预览完成 · 点应用修改保存',
+  gpu: false,
+  mode: 0
+}
+sofa {
+  device: 'ANGLE (AMD, ANGLE Metal Renderer: AMD Radeon Pro 555X, Unspecified Version)',
+  gpuFrames: 94,
+  gpuMedian: 3.57168,
+  gpu95: 4.206879,
+  frames: 94,
+  loads: 0,
+  over25ms: 1,
+  p95Ms: 16.700000000000728,
+  medianMs: 16.69999999999891,
+  maxMs: 50.00000000000091,
+  first: 0,
+  last: 92,
+  view: true,
+  info: '预览完成 · 点应用修改保存',
+  gpu: true,
+  mode: 0
+}
+Wing {
+  device: 'ANGLE (AMD, ANGLE Metal Renderer: AMD Radeon Pro 555X, Unspecified Version)',
+  gpuFrames: 80,
+  gpuMedian: 3.22592,
+  gpu95: 3.84576,
+  frames: 80,
+  loads: 81,
+  over25ms: 0,
+  p95Ms: 16.700000000000728,
+  medianMs: 16.69999999999891,
+  maxMs: 16.80000000000109,
+  first: 750.0021159888643,
+  last: 1220,
+  view: true,
+  info: '预览完成 · 点应用修改保存',
+  gpu: true,
+  mode: 0
+}

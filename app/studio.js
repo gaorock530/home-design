@@ -42,7 +42,10 @@ return xml+'</library_geometries><library_visual_scenes><visual_scene id="Scene"
 let a,p,zoom,dx,dy,mode,drag,ids,W,H,frame
 let directEdit,inspectOverview,hitSides,studio,axonPick,lightRevision=0
 let overviewBuffers=[],zooming=0,sliding=0
-function draw(){if(!$('tour').hidden)return;cancelAnimationFrame(frame);frame=requestAnimationFrame(render)}
+function draw(){
+ if(frame||!$('tour').hidden)return
+ frame=requestAnimationFrame(()=>{frame=0;render()})
+}
 function view(i){
  if(mode!==undefined&&mode!==i)viewLoad.overview(i)
  mode=i;a=i===1?0:studio?-.53:-.28;p=i===1?Math.PI/2:(i===2||studio) ? .82 : .98
@@ -562,10 +565,11 @@ function scaleFactors(o){
  let k=kit.get(o.type)
  return [o.size[0]/k.w,o.size[1]/k.h,o.size[2]/(k.top-k.z)]
 }
+function liftFraction(z){return Math.min(1,Math.max(0,(z-500)/150))}
 function scaledZ(o,z,dz){
  if(!o.size)return z+dz
  const rise=deskRange(o.type,o.size[0])
- if(rise&&o.size[2]>=rise[0]&&o.size[2]<=rise[1])return z+dz+(o.size[2]-750)*Math.min(1,Math.max(0,(z-500)/150))
+ if(rise&&o.size[2]>=rise[0]&&o.size[2]<=rise[1])return z+dz+(o.size[2]-750)*liftFraction(z)
  if(o.type===studyDesk&&o.size[2]>=1490&&o.size[2]<=1700)return z+dz+(o.size[2]-1590)*Math.min(1,Math.max(0,(z-80)/520))
  if(o.type===studyChair&&o.size[2]>=790&&o.size[2]<=990)return z+dz+(o.size[2]-890)*Math.min(1,Math.max(0,(z-145)/180))
  if(o.type===gaming&&o.size[2]>=1190&&o.size[2]<=1270){
@@ -1095,12 +1099,16 @@ function validPresetValue(o,v){
  const range=products.get(o.type)?.rise
  return range?integer(v,...range):o.type===g513&&Array.isArray(v)&&v.length===4&&v.every(x=>integer(x,0,100))
 }
+function validTiming(p){
+ return p.timing===undefined||p.linked&&p.timing&&integer(p.timing.step,1,200)&&
+  integer(p.timing.delay,0,60000)&&integer(p.timing.speed,25,300)
+}
 function validPresets(o){
  if(o.presets===undefined)return true
  const names=new Set()
  return Array.isArray(o.presets)&&o.presets.length<=32&&o.presets.every(p=>{
   if(!p||typeof p.name!=='string'||!p.name||p.name.length>32||p.name.trim()!==p.name||
-    typeof p.linked!=='boolean'||!validPresetValue(o,p.value))return false
+    typeof p.linked!=='boolean'||!validTiming(p)||!validPresetValue(o,p.value))return false
   const key=p.linked+':'+p.name
   if(names.has(key))return false
   names.add(key)
@@ -1741,15 +1749,24 @@ function lighting(){
  if(key!==lightKey){lightKey=key;lightBasis=[]}
  if(!lightBasis[scene]){
   let field=lightBasis[scene]=new Float32Array(grid.length)
+  // Separable radial falloff. Keep the circular cutoff and wall tests in 2D.
+  const kernel=new Float64Array(300),squares=new Float64Array(300)
   for(let [x,y,,r,p,k,room] of lamps){
    let reach=Math.sqrt(5)*r,weight=p*(k===3?(scene===0?.42:.97):scene===0?.14:scene===1?.72:k===2?1.12:.48)
    let left=Math.max(0,Math.ceil((x-reach+500)/50)),right=Math.min(299,(x+reach+500)/50)
    let bottom=Math.max(0,Math.ceil((y-reach+500)/50)),top=Math.min(229,(y+reach+500)/50)
-   for(let j=bottom;j<=top;j++)for(let i=left;i<=right;i++){
-    let dist=((i*50-500-x)**2+(j*50-500-y)**2)/(r*r)
-    if(dist>5)continue
-    let cell=j*300+i,at=cell*3,f=Math.exp(-dist*1.35)*weight*(permeability ? .06+.94*lightPath(x,y,i*50-500,j*50-500):roomGrid[cell]===room?1:.07)
-    field[at]+=f;field[at+1]+=f*(k===1?.95:.804);field[at+2]+=f*(k===1?.88:.56)
+   const radius2=r*r,falloff=-1.35/radius2
+   for(let i=left;i<=right;i++){
+    squares[i]=(i*50-500-x)**2
+    kernel[i]=Math.exp(squares[i]*falloff)
+   }
+   for(let j=bottom;j<=top;j++){
+    const dy2=(j*50-500-y)**2,row=weight*Math.exp(dy2*falloff)
+    for(let i=left;i<=right;i++){
+     if(squares[i]+dy2>5*radius2)continue
+     const cell=j*300+i,at=cell*3,f=kernel[i]*row*(permeability ? .06+.94*lightPath(x,y,i*50-500,j*50-500):roomGrid[cell]===room?1:.07)
+     field[at]+=f;field[at+1]+=f*(k===1?.95:.804);field[at+2]+=f*(k===1?.88:.56)
+    }
    }
   }
  }
@@ -3619,6 +3636,8 @@ function writeMotor(ranges,o,geo){
   if(!stable)ranges.changed=null
   else ranges.changed=pose.map((v,i)=>v!==prev[i])
  }
+ const range=!rig&&deskRange(o.type,w)
+ const lift=range&&h>=range[0]&&h<=range[1]
  let begin=Infinity,end=-1
  for(const {part,slots,dz} of ranges){
   if(rig&&ranges.changed&&!ranges.changed[part.back?part.back+1:part.rest-1])continue
@@ -3627,12 +3646,16 @@ function writeMotor(ranges,o,geo){
    const slot=typeof slots==='number'?slots+i:slots[i].slot
    if(slot===undefined)continue
    begin=Math.min(begin,slot);end=Math.max(end,slot)
-   if(!joint){pos.setZ(slot,scaledZ(o,1000*part.pos[j+1],dz));continue}
+   if(!joint){
+    const z=1000*part.pos[j+1]
+    pos.setZ(slot,lift?z+dz+(h-750)*liftFraction(z):scaledZ(o,z,dz))
+    continue
+   }
    joint(j,p,n)
    const x=1000*part.pos[j]*w/(w>=3300?3400:3150),y=p[1]*d/1030
    pos.setXYZ(slot,o.x+c*x-s*y,o.y+s*x+c*y,dz+p[2]*h/970)
    const nx=part.norm[j]*(w>=3300?3400:3150)/3150/sx,ny=n[1]/sy,nz=n[2]/sz
-   const len=Math.hypot(nx,ny,nz)||1
+   const len=Math.sqrt(nx*nx+ny*ny+nz*nz)||1
    dir.setXYZ(slot,(c*nx-s*ny)/len,(s*nx+c*ny)/len,nz/len)
   }
  }
@@ -3832,6 +3855,12 @@ function productPreview(el,o){
    if(!pack.failed)pack.request.then(paint)
    return
   }
+  if(productRenderer===undefined&&plate&&!plate.gl.isContextLost()){
+   productRenderer=plate.renderer
+   productRenderer.domElement.addEventListener('webglcontextlost',()=>{
+    productRenderer=undefined;previewObject=null
+   },{once:true})
+  }
   if(productRenderer===undefined){
    const canvas=document.createElement('canvas'),gl=window.THREE&&canvas.getContext('webgl2',{alpha:true,antialias:true})
    productRenderer=gl?new THREE.WebGLRenderer({canvas,context:gl,alpha:true}):null
@@ -3847,11 +3876,12 @@ function productPreview(el,o){
   const scale=Math.min(511/(w*Math.abs(Math.cos(el.turn))+d*Math.abs(Math.sin(el.turn))),
    252/(Math.cos(tilt)*Math.max(h,range?.[1]||0)+Math.sin(tilt)*(d*Math.abs(Math.cos(el.turn))+w*Math.abs(Math.sin(el.turn)))))
   function geometry(emit,neutral=false){
-   const local={...o,x:0,y:0,r:0}
+   const local={...o,x:0,y:0,r:0},k=kit.get(type)
+   const sx=w/k.w,sy=d/k.h
    modelParts(models,[],type,parts,local,false,(points,index,color,mat,strip,part)=>{
     for(const p of points){
-     const [x,y]=position(local,p[0],p[1])
-     p[0]=x;p[1]=neutral?p[2]:scaledZ(local,p[2],0)-h/2;p[2]=-y
+     const y=(p[1]-k.y)*sy
+     p[0]=(p[0]-k.x)*sx;p[1]=neutral?p[2]:scaledZ(local,p[2],0)-h/2;p[2]=-y
     }
     emit(points,index,color,mat,part)
    })
@@ -3892,16 +3922,20 @@ function productPreview(el,o){
    rim.position.set(2,3,-4)
    previewScene.add(previewObject,lamp,rim,new T.HemisphereLight(0xf2faff,0xe1d7cd,1.65))
    geometry((points,index,color,mat,part)=>{
-    const geo=new T.BufferGeometry(),pos=[],normal=[],tints=[],uv=[]
-    const map=mat===31&&grain?grain:null
-    for(const p of points){
-     pos.push(...p);normal.push(p.normal[0],p.normal[2],-p.normal[1])
-     if(map)uv.push(p[0]/wood.width,-p[2]/wood.height)
-     for(const v of color)tints.push((v/255)**2.2*p.occlusion*(map?255/wood.mean:1))
+    const geo=new T.BufferGeometry(),count=points.length
+    const pos=new Float32Array(count*3),normal=new Float32Array(count*3),tints=new Float32Array(count*3)
+    const map=mat===31&&grain?grain:null,uv=map&&new Float32Array(count*2)
+    const linear=color.map(v=>(v/255)**2.2*(map?255/wood.mean:1))
+    for(let i=0,j=0;i<count;i++,j+=3){
+     const p=points[i]
+     pos[j]=p[0];pos[j+1]=p[1];pos[j+2]=p[2]
+     normal[j]=p.normal[0];normal[j+1]=p.normal[2];normal[j+2]=-p.normal[1]
+     if(map){uv[2*i]=p[0]/wood.width;uv[2*i+1]=-p[2]/wood.height}
+     tints[j]=linear[0]*p.occlusion;tints[j+1]=linear[1]*p.occlusion;tints[j+2]=linear[2]*p.occlusion
     }
     for(const [name,array] of [['position',pos],['normal',normal],['color',tints]])
-     geo.setAttribute(name,new T.Float32BufferAttribute(array,3))
-    if(map)geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+     geo.setAttribute(name,new T.BufferAttribute(array,3))
+    if(map)geo.setAttribute('uv',new T.BufferAttribute(uv,2))
     if(sofa)geo.userData.part=part
     if(lifting)geo.userData.height=Float32Array.from(points,p=>p[1])
     geo.setIndex(new T.BufferAttribute(index,1))
@@ -3930,21 +3964,30 @@ function productPreview(el,o){
   }
   if(sofa&&previewObject.pose!==paint){
    const rig=sofaRig(o),v=[],n=[]
-   for(const {geometry:g} of previewObject.children){
-    const {position,normal}=g.attributes,joint=rig(g.userData.part)
+   // Keep vertices in the seat frame. Translate the envelope as a whole
+   // so one moving footrest doesn't invalidate every cushion.
+   const pose=sofaPose(o),{depth,offset}=sofaSpan(pose),ratio=d/depth
+   const prev=previewObject.channels
+   for(const mesh of previewObject.children){
+    const g=mesh.geometry,part=g.userData.part
+    mesh.position.z=-offset*ratio
+    const channel=part.back?part.back+1:part.rest-1
+    if(prev&&Math.abs(previewObject.ratio-ratio)<1e-8&&pose[channel]===prev[channel])continue
+    const {position,normal}=g.attributes,joint=rig(part)
     for(let i=0;i<position.count;i++){
      joint(i*3,v,n)
-     position.setY(i,(v[2]/970-.5)*h);position.setZ(i,-v[1]*d/1030)
+     position.setY(i,(v[2]/970-.5)*h);position.setZ(i,offset*ratio-v[1]*d/1030)
      normal.setY(i,n[2]*970/h);normal.setZ(i,-n[1]*1030/d)
     }
     position.needsUpdate=normal.needsUpdate=true
    }
+   previewObject.channels=pose.slice();previewObject.ratio=ratio
    previewObject.pose=paint
   }
   if(lifting&&previewObject.height!==h){
    for(const {geometry:g} of previewObject.children){
     const attr=g.attributes.position
-    g.userData.height.forEach((z,i)=>attr.setY(i,scaledZ(o,z,0)-h/2))
+    g.userData.height.forEach((z,i)=>attr.setY(i,z+(h-750)*liftFraction(z)-h/2))
     attr.needsUpdate=true
    }
    previewObject.height=h
@@ -3954,8 +3997,11 @@ function productPreview(el,o){
   camera.far=span*6
   camera.zoom=scale;camera.updateProjectionMatrix()
   camera.position.set(0,span*3*Math.sin(tilt),span*3*Math.cos(tilt));camera.lookAt(0,0,0)
-  productRenderer.render(previewScene,camera)
-  ctx.drawImage(productRenderer.domElement,0,0)
+  if(productRenderer===plate?.renderer)plate.preview(ctx,previewScene,camera)
+  else{
+   productRenderer.render(previewScene,camera)
+   ctx.drawImage(productRenderer.domElement,0,0)
+  }
  }
  el.paint=()=>{cancelAnimationFrame(el.frame);el.frame=requestAnimationFrame(paint)}
  el.paint()
@@ -4002,7 +4048,7 @@ function createPlate(canvas,gl){
  key.shadow.mapSize.set(2048,2048)
  Object.assign(key.shadow.camera,{left:-9200,right:9200,top:9200,bottom:-9200,near:100,far:44000})
  key.shadow.camera.updateProjectionMatrix()
- key.shadow.bias=-.00016;key.shadow.normalBias=7
+ key.shadow.bias=-.00013;key.shadow.normalBias=5
  renderer.debug.onShaderError=()=>{throw Error("轴测着色失败")}
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.shadowMap.autoUpdate=false
@@ -4013,7 +4059,7 @@ function createPlate(canvas,gl){
  mask.width=300;mask.height=230
  const brush=mask.getContext('2d',{willReadFrequently:true})
  const surface=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide})
- const uniforms={fieldMap:{value:field},power:{value:1},gloss:{value:1},finishMap:{value:[]},repeatMM:{value:[]}}
+ const uniforms={bouncePower:{value:1},fieldMap:{value:field},power:{value:1},gloss:{value:1},finishMap:{value:[]},repeatMM:{value:[]}}
  surface.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms)
   shader.vertexShader='attribute vec4 finish; varying vec4 style; varying vec3 xyz; varying vec3 axis;\n'+shader.vertexShader.replace('#include <begin_vertex>',
@@ -4023,7 +4069,7 @@ function createPlate(canvas,gl){
    varying vec3 xyz,axis;
    uniform sampler2D fieldMap,finishMap[4];
    uniform vec3 repeatMM[4];
-   uniform float power,gloss;
+   uniform float power,gloss,bouncePower;
   `+shader.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
    vec4 roomField=texture2D(fieldMap,(xyz.xy+525.)/vec2(15000.,11500.));
@@ -4050,7 +4096,15 @@ function createPlate(canvas,gl){
    vec3 light=roomField.rgb*2.;
    float nearFloor=1.-smoothstep(20.,470.,xyz.z);
    outgoingLight+=(gloss-1.)*reflectedLight.directSpecular;
-   outgoingLight*=light*light*mix(1.,roomField.a,nearFloor*(.8+.2*abs(axis.z)));
+   float contact=mix(1.,roomField.a,nearFloor*(.8+.2*abs(axis.z)));
+   vec3 reflected=light*light*contact;
+   outgoingLight*=reflected;
+   float ground=clamp(.5-.5*axis.z,0.,1.);
+   outgoingLight+=diffuseColor.rgb*reflected*ground*vec3(.115,.088,.065)*bouncePower;
+   if(style.w>0.&&style.w<.5){
+    float edge=1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.);
+    outgoingLight+=reflected*gloss*(.5-style.w)*(.035+.26*edge*edge)*vec3(.8,.9,1.);
+   }
    if(style.w<0.)outgoingLight+=diffuseColor.rgb*power;
    #include <opaque_fragment>
   `)
@@ -4095,14 +4149,19 @@ function createPlate(canvas,gl){
    for(const [x,y] of ring)brush.lineTo((x+500)/50,(y+500)/50)
    brush.closePath();brush.fill()
   }
+  const tintsByRGB=new Map()
   function batch(id,side,m,color,points,index,pitch=0,pitchY=0){
    const start=xyz.length/3,b=M.B[id]
    if(b?.owner?.mount||b?.accessory)loadRange(loads,motorHost(b.owner,b.accessory),start,start+points.length)
    const cloth=[8,11,13,32,38].includes(m),wood=[2,6,9,31].includes(m)
    const map=wood?1:cloth?3:m===0?2:m===26||m===27||m===25&&!plainTile(pitch===tileSize(25)?25:pitch)?0:-1
    const texture=uniforms.finishMap.value[map]?map:-1
-   const rough=m===16||m===46?-.5:[34,39,40,43,45,47].includes(m)?.23:m===44?.27:m===33||m===36?.44:cloth?.94:wood?.57:.72
-   const tint=new T.Color().setRGB(...color.map(v=>v/255),T.SRGBColorSpace)
+   const rough=m===16||m===46?-.5:[34,39,40,43,45,47].includes(m)?.23:m===44?.25:m===33?.39:m===36?.44:cloth?.94:wood?.57:.72
+   let tint=tintsByRGB.get(color)
+   if(!tint){
+    tint=new T.Color().setRGB(color[0]/255,color[1]/255,color[2]/255,T.SRGBColorSpace)
+    tintsByRGB.set(color,tint)
+   }
    for(const v of points){
     const ao=v.occlusion??1
     xyz.push(v[0],v[1],v[2]);norm.push(v.normal[0],v.normal[1],v.normal[2]);style.push(texture,pitch,pitchY,rough)
@@ -4171,7 +4230,7 @@ function createPlate(canvas,gl){
     for(const v of points)v.normal=normal
     batch(id,side,mat,tint,points,order,look?.pitch,look?.pitchY)
    }
-   face(q.map(p=>[...p,top]),[0,0,1],0,cap)
+   face(q.map(p=>[p[0],p[1],top]),[0,0,1],0,cap)
    if(!b.patch&&m!==5)for(let j=0;j<4;j++){
     const a=q[j],b=q[(j+1)%4],x=b[0]-a[0],y=b[1]-a[1],len=Math.hypot(x,y)||1
     face([[...a,z],[...b,z],[...b,top],[...a,top]],[y/len,-x/len,0],wall?[1,4,2,3][j]:0)
@@ -4208,14 +4267,16 @@ function createPlate(canvas,gl){
  }
  function relight(){
   const dst=field.image.data,ao=brush.getImageData(0,0,300,230).data
+  const weight=.54*(pref.contact??100)/100
   for(let i=0,k=0;i<dst.length;i+=4,k+=3){
    for(let l=0;l<3;l++)dst[i+l]=Math.min(255,Math.round(127*grid[k+l]))
-   dst[i+3]=255-ao[i+3]*.54*(pref.contact??100)/100
+   dst[i+3]=255-ao[i+3]*weight
   }
   field.needsUpdate=true
   uniforms.power.value=+$('power').value/100
   uniforms.gloss.value=(pref.reflection??100)/100
-  sky.intensity=1.37+.4*(pref.bounce??100)/100
+  uniforms.bouncePower.value=(pref.bounce??100)/100
+  sky.intensity=1.37+.4*uniforms.bouncePower.value
   key.position.copy(key.target.position).addScaledVector(new T.Vector3(sun.x,sun.y,Math.max(.32,sun.z)).normalize(),20000)
   key.intensity=scene?.85:2.7*sun.day*sun.beam*(pref.daylight??100)/100
   key.color.set(scene?0xffbd7a:0xfff1de)
@@ -4243,7 +4304,25 @@ function createPlate(canvas,gl){
   return pick
  }
  let lastMotorShadow=-Infinity
- return {gl,paint,pose(owner,draft,running){
+ // The overview has already copied this framebuffer to its visible 2D
+ // canvas. Borrow a corner for previews without resizing or a third context.
+ function preview(ctx,scene,camera){
+  const width=Math.min(576,canvas.width,2*canvas.height),height=Math.floor(width/2)
+  if(!height)return
+  renderer.setViewport(0,0,width,height)
+  renderer.setScissor(0,0,width,height)
+  renderer.setScissorTest(true)
+  renderer.shadowMap.enabled=false
+  try{
+   renderer.render(scene,camera)
+   ctx.drawImage(canvas,0,canvas.height-height,width,height,0,0,576,288)
+  }finally{
+   renderer.shadowMap.enabled=true
+   renderer.setScissorTest(false)
+   renderer.setViewport(0,0,canvas.width,canvas.height)
+  }
+ }
+ return {gl,paint,preview,renderer,pose(owner,draft,running){
   if(!writeMotor(motors.get(owner),draft,solid?.geometry))return false
   moveLoads(loads,owner,draft,solid.geometry)
   const now=performance.now()
@@ -5789,19 +5868,19 @@ function drive(targets,recall,name=''){
  const paths=targets.map(({host,target})=>motorPath(host,target,name?host:motorSample||host))
  const o=targets[0].target,sofa=owner.type===g513
  const moving=paths.some(p=>p.a.some((v,i)=>v!==p.b[i]))
- const hit=moving&&travelLimit(paths)
- if(!moving)for(const p of paths){p.end=p.at(1);p.delta=p.a.map(()=>0);p.sample=()=>p.end}
- const duration=Math.max(...paths.map(({host,end,delta})=>host.type===g513?
-  Math.max(...delta.map((v,i)=>Math.abs(v)*(i<2?17:21))):deskDuration(end,delta[0])))
+ const route=name&&sequencePlan(paths,targets)
+ const hit=route?route.hit:moving&&travelLimit(paths)
+ if(!moving&&!route)for(const p of paths){p.end=p.at(1);p.delta=p.a.map(()=>0);p.sample=()=>p.end}
+ const duration=route?route.duration:strokeTime(owner,paths[0].end,paths[0].delta)
  const view=active?gpu:mode!==1&&plate
  if(name){
-  linkedMotion={view,paths}
+  linkedMotion={view,paths,route}
   $('stopMotor').textContent='取消联动'
   $('propApply').disabled=true
  }
  if(moving||name){
   limit.hidden=false
-  limit.textContent='预检 · '+(hit?'安全上限':'可达')+' · '+paths.map(p=>
+  limit.textContent=(route&&route.order?(route.adjusted?'自动让位 ':'顺序 ')+route.order+' · ':'')+'预检 · '+(hit?'安全上限':'可达')+' · '+paths.map(p=>
    (name?'#'+(items.indexOf(p.host)+1)+' ':'')+poseLabel(poseValue(p.end))).join('，')
  }
  const measures=paths.map(({host,end,scene,delta})=>host.type===g513?
@@ -5813,29 +5892,36 @@ function drive(targets,recall,name=''){
  function finishScene(){
   if(!linkedMotion||picked!==owner||!properties.open)return
   for(const p of paths)p.scene=motionScene(p.host)
-  const blocked=travelIssue(paths,paths.map(p=>p.host),paths.map(p=>p.end))
+  sceneObstacles(paths)
+  const blocked=route.verify()||travelIssue(paths,paths.map(p=>p.end),paths.map(p=>p.end))
   if(blocked){cancelMotor();info.textContent='已停止 · '+blocked.issue;return}
   commitScene(paths,name)
+  if(route.adjusted)info.textContent+=' · 自动让位 '+route.order
  }
  function tick(now){
   if(picked!==owner||!properties.open&&now>first)return cancelMotor()
-  elapsed+=clamp(now-previous,0,75)
+  const lastTime=elapsed
+  elapsed=reduce?duration:Math.min(duration,elapsed+clamp(now-previous,0,75))
   previous=Math.max(now,previous)
   const t=!duration||reduce?1:Math.min(1,elapsed/duration)
-  const frames=paths.map(p=>p.sample(t*t*(3-2*t))),next=frames[0]
-  const blocked=duration&&travelIssue(paths,from,frames)
+  const frames=route?route.sample(elapsed):paths.map(p=>p.sample(t*t*(3-2*t))),next=frames[0]
+  const changed=frames.some((o,i)=>o!==from[i])
+  if(!changed&&t<1&&lastTime>0){
+   motorFrame=requestAnimationFrame(tick)
+   return
+  }
+  const blocked=duration&&(route?route.verify(lastTime,elapsed,from,frames):travelIssue(paths,from,frames))
   if(blocked){
    last();showMotorGap(blocked.mark);info.textContent='已停止 · '+blocked.issue
    if(name)$('stopMotor').hidden=false
    return
   }
-  from=frames
-  let nearest
+  let nearest=route&&peerClearance(paths,frames)
   for(const [i,p] of paths.entries()){
    const mark=measures[i](frames[i])
    if(mark&&(!nearest||mark.gap<nearest.gap))nearest=mark
    const [w,d]=dimensions(p.host)
-   if((moving||name)&&(!editing||name)&&view&&w===frames[i].size[0]&&
+   if((t===1||frames[i]!==from[i])&&(moving||name)&&(!editing||name)&&view&&w===frames[i].size[0]&&
      (p.host.type===g513||d===frames[i].size[1])){
     if(active)settle=now+120
     if(view.pose(p.host,frames[i],t<1)&&!name)sceneMotor={view,owner}
@@ -5844,9 +5930,10 @@ function drive(targets,recall,name=''){
   showMotorGap(t===1&&hit?hit.mark:nearest)
   motorSample=next
   if(!sceneMotor&&(duration||hit)){if(active)invalidate();else draw()}
-  if(t===1||now-previewTime>=(sceneMotor||name?64:32)){
+  if(t===1||next!==from[0]&&now-previewTime>=(sceneMotor||name?64:32)){
    previewTime=now;productPreview(selectedView,next)
   }
+  from=frames
   if(t===1){
    last()
    if(hit){
@@ -5953,7 +6040,41 @@ function recallPose(pose){
 /* src/ui/presets.js */
 // Store a scene's coordinates with each participant, so reordering furniture
 // cannot redirect a saved movement to another instance.
+const defaultTiming={step:1,delay:0,speed:100}
 const scenePreset=(o,name)=>o.presets?.find(p=>p.linked&&p.name===name)
+function timingControls(load=false){
+ const list=$('sceneTiming'),name=$('poseName').value.trim()
+ const members=[items.indexOf(picked),...Array.from($('posePeers').querySelectorAll('input:checked'),e=>+e.value)]
+ $('sceneSettings').hidden=members.length<2
+ $('saveTiming').hidden=!scenePreset(picked,name)
+ const rows=members.map(i=>{
+  const old=list.querySelector('[data-member="'+i+'"]')
+  if(old&&!load)return old
+  const row=document.createElement('fieldset'),title=document.createElement('legend')
+  row.dataset.member=i;title.textContent=pieceName(items[i]);row.append(title)
+  const timing=scenePreset(items[i],name)?.timing||defaultTiming
+  for(const [key,text,value,min,max,step] of [
+   ['step','步骤',timing.step,1,200,1],['delay','延时 (秒)',timing.delay/1000,0,60,.001],['speed','速度 (%)',timing.speed,25,300,1]]){
+   const label=document.createElement('label'),field=document.createElement('input')
+   label.textContent=text
+   Object.assign(field,{type:'number',min,max,step,value,required:true})
+   field.dataset.timing=key
+   // Draft timing must not block the main property form's validation.
+   field.setAttribute('form','sceneTimingForm')
+   label.append(field);row.append(label)
+  }
+  return row
+ })
+ list.replaceChildren(...rows)
+}
+function readTiming(o){
+ const row=$('sceneTiming').querySelector('[data-member="'+items.indexOf(o)+'"]')
+ const [step,delay,speed]=Array.from(row.querySelectorAll('input'),el=>el.validity.valid?el.valueAsNumber:NaN)
+ return {step,delay:Math.round(delay*1000),speed}
+}
+$('sceneTimingForm').onsubmit=e=>e.preventDefault()
+$('posePeers').onchange=()=>timingControls()
+$('saveTiming').onclick=()=>writePreset(true,$('poseName').value.trim(),false,true)
 function presetControls(enabled){
  const panel=$('poseLibrary'),peers=$('posePeers'),list=$('poseList')
  panel.hidden=!enabled
@@ -5967,6 +6088,8 @@ function presetControls(enabled){
   label.append(check,pieceName(o));peers.append(label)
  }
  $('saveLinked').hidden=!peers.childElementCount
+ $('sceneSettings').open=false
+ timingControls(true)
  for(const p of picked.presets||[]){
   const row=document.createElement('div'),recall=document.createElement('button'),remove=document.createElement('button')
   recall.type=remove.type='button'
@@ -5976,7 +6099,19 @@ function presetControls(enabled){
   recall.onclick=()=>p.linked?recallScene(p.name):recallPose(p.value)
   remove.textContent='删除';remove.setAttribute('aria-label','删除'+label)
   remove.onclick=()=>writePreset(p.linked,p.name,true)
-  row.append(recall,remove);list.append(row)
+  row.append(recall)
+  if(p.linked){
+   const edit=document.createElement('button')
+   edit.type='button';edit.textContent='设置';edit.setAttribute('aria-label','设置联动 · '+p.name)
+   edit.onclick=()=>{
+    $('poseName').value=p.name
+    $('poseName').oninput()
+    $('sceneSettings').open=true
+    $('sceneSettings').scrollIntoView({block:'nearest'})
+   }
+   row.append(edit)
+  }
+  row.append(remove);list.append(row)
  }
 }
 $('poseName').onkeydown=e=>{
@@ -5987,16 +6122,20 @@ $('poseName').oninput=()=>{
  if(items.some(o=>scenePreset(o,name))){
   for(const field of $('posePeers').querySelectorAll('input'))field.checked=!!scenePreset(items[+field.value],name)
  }
+ timingControls(true)
 }
 $('savePose').onclick=()=>writePreset(false,$('poseName').value.trim())
 $('saveLinked').onclick=()=>writePreset(true,$('poseName').value.trim())
-function writePreset(linked,name,remove=false){
+function writePreset(linked,name,remove=false,timingOnly=false){
  const info=$('motorInfo')
  if(linkedMotion)cancelMotor()
  if(!name){info.textContent='请先输入名称';$('poseName').focus();return}
  const members=new Set([picked])
  if(linked&&!remove){
   for(const el of $('posePeers').querySelectorAll('input:checked'))members.add(items[+el.value])
+  if(timingOnly&&items.some(o=>members.has(o)!==!!scenePreset(o,name))){
+   info.textContent='成员有变动，请用「保存联动场景」更新目标';return
+  }
   if(members.size<2){info.textContent='请勾选一起切换的家具';return}
  }
  const changes=[]
@@ -6004,8 +6143,16 @@ function writePreset(linked,name,remove=false){
   if(!members.has(o)&&!(linked&&scenePreset(o,name)))continue
   const presets=(o.presets||[]).filter(p=>p.linked!==linked||p.name!==name)
   if(!remove&&members.has(o)){
-   const value=o===picked?(o.type===g513?motorFields.map(id=>+$(id).value):+$('sizeZ').value):poseValue(o)
-   presets.push({name,linked,value})
+   const value=timingOnly?scenePreset(o,name).value:o===picked?(o.type===g513?motorFields.map(id=>+$(id).value):+$('sizeZ').value):poseValue(o)
+   const record={name,linked,value}
+   if(linked){
+    record.timing=readTiming(o)
+    if(!validTiming(record)){
+     info.textContent='步骤 1–200，延时 0–60 秒，速度 25–300%'
+     $('sceneSettings').open=true;return
+    }
+   }
+   presets.push(record)
    if(!validPresets({...o,presets})){info.textContent='请检查行程，每件家具最多保存 32 组';return}
   }
   changes.push({o,presets,old:o.presets})
@@ -6039,7 +6186,7 @@ function recallScene(name){
   if(host.type!==g513&&!integer(preset.value,...deskRange(host.type,target.size[0]))){
    info.textContent=pieceName(host)+' 超出当前升降范围';return
   }
-  targets.push({host,target:poseAt(host,target,[preset.value].flat())})
+  targets.push({host,timing:preset.timing||defaultTiming,target:poseAt(host,target,[preset.value].flat())})
  }
  cancelMotor()
  drive(targets,true,name)
@@ -6076,10 +6223,11 @@ function poseAt(host,target,values){
 }
 function motorPath(host,target,start){
  const a=[poseValue(start)].flat(),b=[poseValue(target)].flat()
- const at=(t,round=false)=>poseAt(host,target,b.map((v,i)=>{
-  if(t===1)return v
+ const at=(t,round=false,cap)=>poseAt(host,target,b.map((v,i)=>{
+  if(t===1)return cap?cap[i]:v
   if(!t||v===a[i])return a[i]
   const x=a[i]+(v-a[i])*t
+  if(cap)return v>a[i]?Math.min(x,cap[i]):Math.max(x,cap[i])
   return round?(v>a[i]?Math.floor(x):Math.ceil(x)):x
  }))
  const scene=motionScene(host)
@@ -6101,7 +6249,7 @@ function travelIssue(paths,from,to){
    const other=paths[j]
    for(const box of p.scene.sweep){
     const hit=other.scene.sweep.find(b=>collides(box,b))
-    if(hit)return {issue:'碰到'+pieceName(other.host),mark:contactMark(box,hit),host:p.host}
+    if(hit)return {peer:other.host,issue:'碰到'+pieceName(other.host),mark:contactMark(box,hit),host:p.host}
    }
   }
  }
@@ -6130,6 +6278,146 @@ function travelLimit(paths){
   p.sample=t=>t===1?p.end:poseAt(p.host,p.end,p.a.map((v,i)=>v+t*p.delta[i]))
  }
  return hit
+}
+
+;
+/* src/ui/sequence.js */
+// The stage clock uses the slowest original stroke as its 100% duration.
+// This preserves the common progress of plans saved before timing controls.
+function strokeTime(host,target,delta){
+ return host.type===g513?Math.max(...delta.map((v,i)=>Math.abs(v)*(i<2?17:21))):deskDuration(target,delta[0])
+}
+function sceneObstacles(paths){
+ // Peers and their loads are checked at their actual stage position below.
+ const hosts=new Set(paths.map(p=>p.host))
+ function staticBox(box){
+  let o=accessories.get(box.accessory)?.value||box.owner
+  if(hosts.has(box.owner))return false
+  for(let i=0;i<items.length&&o?.mount?.kind==='table';i++){
+   o=items[o.mount.host]
+   if(hosts.has(o))return false
+  }
+  return true
+ }
+ for(const p of paths){
+  p.scene.obs=p.scene.obs.filter(staticBox)
+  if(p.scene.candidates)p.scene.candidates=p.scene.candidates.filter(staticBox)
+ }
+}
+function sequencePlan(paths,targets){
+ sceneObstacles(paths)
+ const moves=paths.map((p,i)=>{
+  const delta=p.b.map((v,j)=>v-p.a[j])
+  return {i,...targets[i].timing,ms:strokeTime(p.host,targets[i].target,delta)}
+ }).filter(m=>m.ms).sort((a,b)=>a.step-b.step)
+ const start=paths.map(p=>p.start)
+ const stages=[]
+ for(const m of moves){
+  if(stages.at(-1)?.[0].step!==m.step)stages.push([])
+  stages.at(-1).push(m)
+ }
+ for(const group of stages){
+  const base=Math.max(...group.map(m=>m.ms))
+  for(const m of group)m.ms=base*100/m.speed
+ }
+ function stage(from,group){
+  const duration=Math.max(...group.map(m=>m.delay+m.ms))
+  let end,caps
+  function sample(time,round=false){
+   const frame=from.slice()
+   for(const {i,delay,ms} of group){
+    if(time<=delay)continue
+    if(end&&time>=delay+ms){frame[i]=end[i];continue}
+    const t=Math.min((time-delay)/ms,1)
+    frame[i]=paths[i].at(t*t*(3-2*t),round,caps?.[i])
+   }
+   return frame
+  }
+  end=sample(duration)
+  // A union covering the whole stage can intersect even if the two
+  // actuators never share that space at the same time. Split only on demand.
+  function check(a,b,low,high,depth=0){
+   const hit=travelIssue(paths,a,b)
+   if(!hit||!hit.peer||depth>=9)return hit
+   const mid=(low+high)/2,frame=sample(mid)
+   return check(a,frame,low,mid,depth+1)||check(frame,b,mid,high,depth+1)
+  }
+  // Cap individual channels at their rounded stop. A final draft must
+  // never move backwards by a fraction of a millimetre to reach that stop.
+  function truncate(time){
+   end=sample(Math.max(0,time-.1),true)
+   caps=end.map(o=>[poseValue(o)].flat())
+   return {from,group,duration:time,sample,end,check}
+  }
+  return {from,group,duration,sample,end,check,truncate}
+ }
+ const parts=[]
+ let from=start,hit,failed
+ for(const group of stages){
+  const part=stage(from,group)
+  hit=part.check(from,part.end,0,part.duration)
+  if(hit){failed=part;break}
+  parts.push(part);from=part.end
+ }
+ // A folded footrest may free space for a second one. Try safe individual
+ // strokes in requested priority order before accepting a partial route.
+ let adjusted=false
+ if(hit?.peer){
+  const pending=moves.slice(),alternate=[]
+  let state=start
+  while(pending.length){
+   const index=pending.findIndex(m=>{
+    const part=stage(state,[m])
+    if(travelIssue(paths,state,part.end))return false
+    alternate.push(part);state=part.end
+    return true
+   })
+   if(index<0)break
+   pending.splice(index,1)
+  }
+  if(!pending.length){
+   parts.splice(0,parts.length,...alternate)
+   adjusted=true;hit=null;from=state
+  }
+ }
+ if(hit){
+  let low=0,high=failed.duration
+  for(let j=0;j<27;j++){
+   const mid=(low+high)/2
+   const blocked=failed.check(from,failed.sample(mid),0,mid)
+   if(blocked){hit=blocked;high=mid}
+   else low=mid
+  }
+  // Exclude contact itself, even at a whole mm or percentage point.
+  const partial=failed.truncate(low)
+  if(!partial.check(from,partial.end,0,low)&&partial.end.some((o,i)=>String(poseValue(o))!==String(poseValue(from[i])))){
+   parts.push(partial)
+   from=partial.end
+  }
+ }
+ let duration=0
+ for(const part of parts){
+  part.begin=duration;duration+=part.duration
+ }
+ paths.forEach((p,i)=>{
+  p.end=from[i];p.delta=[poseValue(p.end)].flat().map((v,j)=>v-p.a[j])
+ })
+ function sample(time){
+  const part=parts.find(p=>time<p.begin+p.duration)
+  return part?part.sample(time-part.begin):from
+ }
+ function verify(low=0,high=duration,previous,current){
+  for(const part of parts){
+   const a=Math.max(0,low-part.begin),b=Math.min(high-part.begin,part.duration)
+   if(b<=a)continue
+   const first=a?previous||part.sample(a):part.from
+   const last=b===part.duration?part.end:current||part.sample(b)
+   const blocked=part.check(first,last,a,b)
+   if(blocked)return blocked
+  }
+ }
+ const order=parts.map(p=>p.group.map(m=>'#'+(items.indexOf(paths[m.i].host)+1)).join(' + ')).join(' → ')
+ return {sample,verify,duration,hit,order,adjusted}
 }
 
 ;
@@ -6226,6 +6514,29 @@ function sofaClearances(host,target,scene,delta){
   }
   return nearest
  }
+}
+// Scene peers leave the static obstacle list before planning. Measure
+// current positions (including loads), never the whole swept envelope.
+function peerClearance(paths,frames){
+ const boxes=frames.map((o,i)=>{
+  const parts=solids(o),p=paths[i]
+  for(const b of p.scene.loads){
+   const dz=dimensions(o)[2]-dimensions(p.host)[2],box=b.slice()
+   box.quad=b.quad;box[3]+=dz;box[6]+=dz
+   parts.push(box)
+  }
+  return parts
+ })
+ let nearest
+ for(const [i,p] of paths.entries()){
+  if(!p.delta.some(Boolean))continue
+  const scene={loads:p.scene.loads,obs:boxes.filter((_,j)=>j!==i).flat()}
+  const measure=p.host.type===g513?sofaClearances(p.host,p.end,scene,p.delta):
+   deskClearances(p.host,p.end,scene,p.delta[0]>=0)
+  const mark=measure(frames[i])
+  if(mark&&(!nearest||mark.gap<nearest.gap))nearest=mark
+ }
+ return nearest
 }
 function showMotorGap(mark){
  const el=$('motorGap')

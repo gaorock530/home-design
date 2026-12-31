@@ -49,7 +49,8 @@ float directSun(vec3 pos,vec3 normal){
  float beam=weather.y*glazing(pos,sunlight.xyz);
  if(beam<=0.||buildingHit(pos,sunlight.xyz).y>=0.)return 0.;
  if(inMotion){
-  vec2 tap=vec2(.48,.32)/2048.;
+  // Widen the two-tap filter under grazing sunlight.
+  vec2 tap=vec2(.63,.41)*(1.42-.62*dot(normal,sunlight.xyz))/2048.;
   return .5*beam*(step(d,texture2D(sunDepth,q.xy-tap).r)+step(d,texture2D(sunDepth,q.xy+tap).r));
  }
  // Estimate penumbra from the blocker distance in shadow space.
@@ -60,7 +61,7 @@ float directSun(vec3 pos,vec3 normal){
  float nearDepth=min(min(texture2D(sunDepth,q.xy-probe).r,texture2D(sunDepth,q.xy+probe).r),
                      min(texture2D(sunDepth,q.xy-probe.yx).r,texture2D(sunDepth,q.xy+probe.yx).r));
  float separation=max(0.,d-min(blocker,nearDepth));
- float penumbra=.48+3.14*sqrt(smoothstep(.0008,.096,separation));
+ float penumbra=.52+3.52*sqrt(smoothstep(.0008,.096,separation));
  vec2 offset=vec2(.84,.54)*penumbra*(1.+.48*(1.-max(0.,dot(normal,sunlight.xyz))))/2048.;
  vec2 crossOffset=vec2(-offset.y,offset.x);
  vec2 diag=(offset+crossOffset)*.74;
@@ -251,11 +252,12 @@ void main(){
   vec3 diffuse=sky*(daylight-.24)*.90+gi.z*(fixtures-.042)*1.65;
   float receiver=(1.-smoothstep(350.,1900.,z))*(k==1.||k==3.?1.:.57);
   diffuse+=receiver*(.438*spill.rgb+.088*spill.rgb*c-.062*vec3(dot(spill.rgb,vec3(.33))));
-  if(!inMotion){
-   // A diffuse receiver facing the floor picks up more warm reflected light.
-   float facing=clamp(.5-.5*n.z,0.,1.);
-   diffuse+=facing*(.16*max(daylight,vec3(0.))*sky*vec3(1.,.89,.74)+.18*spill.rgb);
-  }
+  // Reuse the local probes during motion and at rest. Down-facing surfaces
+  // receive warm floor bounce, shaded sides a cooler diffuse sky component.
+  float facing=clamp(.5-.5*n.z,0.,1.);
+  vec3 ambient=max(daylight,vec3(0.))*sky;
+  diffuse+=facing*(.20*ambient*vec3(1.,.86,.70)+.22*spill.rgb);
+  diffuse+=.085*(1.-facing)*(1.-sunlit)*ambient*vec3(.76,.86,1.);
   exposure*=clamp(1.+gi.x*diffuse,.58,1.46);
  }
  vec3 rgb=c*light*(exposure-.79*max(exposure-1.,vec3(0.)));
@@ -348,7 +350,8 @@ void main(){
   vec3 r=reflect(-view,n);
   float horizon=smoothstep(-.52,.42,r.z);
   vec3 bounce=mix(gi.x*spill.rgb*vec3(1.,.78,.58),sky*vec3(.70,.85,1.),horizon);
-  rgb+=effects.z*(.014+.072*rim)*bounce*(.35+.65*abs(r.y));
+  float strip=band(r.z,.14,.55,.22)*max(-r.y,0.)*weather.z;
+  rgb+=effects.z*(.018+.088*rim)*bounce*(.35+.65*abs(r.y)+.68*strip);
   if(!inMotion){
    float window=band(r.z,.04,.62,.23)*max(0.,-r.y);
    float edge=band(r.z,.34,.54,.15)*max(0.,-r.y);
@@ -390,7 +393,8 @@ void main(){
  if(m==44.){
   vec3 r=reflect(-view,n);
   float highlight=band(r.z,.08,.58,.18)*band(r.x,-.6,.14,.32);
-  rgb+=effects.z*(.029+.15*rim)*highlight*mix(lux,vec3(.88,.94,1.)*sky,.58);
+  float glazingLight=weather.z*max(-r.y,0.)+weather.w*max(r.y,0.);
+  rgb+=effects.z*(.038+.19*rim)*highlight*mix(lux,vec3(.88,.94,1.)*sky*glazingLight,.58);
  }
  if(!inMotion&&m==43.){
   float reflectedSky=smoothstep(-.4,.95,reflect(-view,n).z);

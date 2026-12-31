@@ -11,14 +11,14 @@ body{margin:0;background:#151a21}
 .studio #viewLoad.switching{top:var(--top);background:#151a21e8}
 @media(prefers-reduced-motion:reduce){#viewLoad{--fade:0s}#viewLoad i:after{animation:none;width:100%}}
 </style>
-<link rel="stylesheet" href="app/workspace.css?v=2ab179a3e0193e89">
+<link rel="stylesheet" href="app/workspace.css?v=933050746020293e">
 <link rel="stylesheet" href="app/ui/controls.css?v=ca4bade04be4daa6">
 <script defer src="app/vendor/three.min.js?v=9f506fdbafaf0029"></script>
 <script defer src="app/house.js?v=a0c1ae76381a702c"></script>
 <script defer src="app/geometry.js?v=7a0b36ab53175b3b"></script>
 <script defer src="app/ui/controls.js?v=a0a93ab427d73c3f"></script>
-<script defer src="app/render/interior.js?v=ccbe51dd3b54b6bd"></script>
-<script defer src="app/studio.js?v=f01bbe7867dc4417"></script>
+<script defer src="app/render/interior.js?v=0352671acbf50355"></script>
+<script defer src="app/studio.js?v=4e698f18a5ba6646"></script>
 </head>
 <body>
 <div id="viewLoad" role="status" aria-busy="true">
@@ -122,6 +122,7 @@ body{margin:0;background:#151a21}
 <i id="pickDot" hidden></i>
 <div class="row"><h2 id="propTitle"></h2><button id="propClose">关闭 ×</button></div>
 <small id="propScope"></small><small id="propProduct" hidden></small>
+<form id="sceneTimingForm" hidden></form>
 <form id="propForm">
 <div id="pieceFields">
 <div id="productTools" hidden>
@@ -142,6 +143,12 @@ body{margin:0;background:#151a21}
 <div id="poseList"></div>
 <input id="poseName" maxlength="32" placeholder="输入名称，如晚间阅读" aria-label="记忆或场景名称">
 <div id="posePeers"></div>
+<details id="sceneSettings" hidden>
+<summary>执行顺序与速度</summary>
+<small>同一步并行，延时从该步开始计算。无延时时，100% 同步完成，需要避让时自动调整先后。</small>
+<div id="sceneTiming"></div>
+<button type="button" id="saveTiming" hidden>仅更新执行设置</button>
+</details>
 <div class="row"><button type="button" id="savePose">保存姿态</button><button type="button" id="saveLinked">保存联动场景</button></div>
 <small>保存当前目标和勾选家具已应用的姿态。同名覆盖。</small>
 </details>

@@ -41,6 +41,12 @@ function productPreview(el,o){
    if(!pack.failed)pack.request.then(paint)
    return
   }
+  if(productRenderer===undefined&&plate&&!plate.gl.isContextLost()){
+   productRenderer=plate.renderer
+   productRenderer.domElement.addEventListener('webglcontextlost',()=>{
+    productRenderer=undefined;previewObject=null
+   },{once:true})
+  }
   if(productRenderer===undefined){
    const canvas=document.createElement('canvas'),gl=window.THREE&&canvas.getContext('webgl2',{alpha:true,antialias:true})
    productRenderer=gl?new THREE.WebGLRenderer({canvas,context:gl,alpha:true}):null
@@ -56,11 +62,12 @@ function productPreview(el,o){
   const scale=Math.min(511/(w*Math.abs(Math.cos(el.turn))+d*Math.abs(Math.sin(el.turn))),
    252/(Math.cos(tilt)*Math.max(h,range?.[1]||0)+Math.sin(tilt)*(d*Math.abs(Math.cos(el.turn))+w*Math.abs(Math.sin(el.turn)))))
   function geometry(emit,neutral=false){
-   const local={...o,x:0,y:0,r:0}
+   const local={...o,x:0,y:0,r:0},k=kit.get(type)
+   const sx=w/k.w,sy=d/k.h
    modelParts(models,[],type,parts,local,false,(points,index,color,mat,strip,part)=>{
     for(const p of points){
-     const [x,y]=position(local,p[0],p[1])
-     p[0]=x;p[1]=neutral?p[2]:scaledZ(local,p[2],0)-h/2;p[2]=-y
+     const y=(p[1]-k.y)*sy
+     p[0]=(p[0]-k.x)*sx;p[1]=neutral?p[2]:scaledZ(local,p[2],0)-h/2;p[2]=-y
     }
     emit(points,index,color,mat,part)
    })
@@ -101,16 +108,20 @@ function productPreview(el,o){
    rim.position.set(2,3,-4)
    previewScene.add(previewObject,lamp,rim,new T.HemisphereLight(0xf2faff,0xe1d7cd,1.65))
    geometry((points,index,color,mat,part)=>{
-    const geo=new T.BufferGeometry(),pos=[],normal=[],tints=[],uv=[]
-    const map=mat===31&&grain?grain:null
-    for(const p of points){
-     pos.push(...p);normal.push(p.normal[0],p.normal[2],-p.normal[1])
-     if(map)uv.push(p[0]/wood.width,-p[2]/wood.height)
-     for(const v of color)tints.push((v/255)**2.2*p.occlusion*(map?255/wood.mean:1))
+    const geo=new T.BufferGeometry(),count=points.length
+    const pos=new Float32Array(count*3),normal=new Float32Array(count*3),tints=new Float32Array(count*3)
+    const map=mat===31&&grain?grain:null,uv=map&&new Float32Array(count*2)
+    const linear=color.map(v=>(v/255)**2.2*(map?255/wood.mean:1))
+    for(let i=0,j=0;i<count;i++,j+=3){
+     const p=points[i]
+     pos[j]=p[0];pos[j+1]=p[1];pos[j+2]=p[2]
+     normal[j]=p.normal[0];normal[j+1]=p.normal[2];normal[j+2]=-p.normal[1]
+     if(map){uv[2*i]=p[0]/wood.width;uv[2*i+1]=-p[2]/wood.height}
+     tints[j]=linear[0]*p.occlusion;tints[j+1]=linear[1]*p.occlusion;tints[j+2]=linear[2]*p.occlusion
     }
     for(const [name,array] of [['position',pos],['normal',normal],['color',tints]])
-     geo.setAttribute(name,new T.Float32BufferAttribute(array,3))
-    if(map)geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+     geo.setAttribute(name,new T.BufferAttribute(array,3))
+    if(map)geo.setAttribute('uv',new T.BufferAttribute(uv,2))
     if(sofa)geo.userData.part=part
     if(lifting)geo.userData.height=Float32Array.from(points,p=>p[1])
     geo.setIndex(new T.BufferAttribute(index,1))
@@ -139,21 +150,30 @@ function productPreview(el,o){
   }
   if(sofa&&previewObject.pose!==paint){
    const rig=sofaRig(o),v=[],n=[]
-   for(const {geometry:g} of previewObject.children){
-    const {position,normal}=g.attributes,joint=rig(g.userData.part)
+   // Keep vertices in the seat frame. Translate the envelope as a whole
+   // so one moving footrest doesn't invalidate every cushion.
+   const pose=sofaPose(o),{depth,offset}=sofaSpan(pose),ratio=d/depth
+   const prev=previewObject.channels
+   for(const mesh of previewObject.children){
+    const g=mesh.geometry,part=g.userData.part
+    mesh.position.z=-offset*ratio
+    const channel=part.back?part.back+1:part.rest-1
+    if(prev&&Math.abs(previewObject.ratio-ratio)<1e-8&&pose[channel]===prev[channel])continue
+    const {position,normal}=g.attributes,joint=rig(part)
     for(let i=0;i<position.count;i++){
      joint(i*3,v,n)
-     position.setY(i,(v[2]/970-.5)*h);position.setZ(i,-v[1]*d/1030)
+     position.setY(i,(v[2]/970-.5)*h);position.setZ(i,offset*ratio-v[1]*d/1030)
      normal.setY(i,n[2]*970/h);normal.setZ(i,-n[1]*1030/d)
     }
     position.needsUpdate=normal.needsUpdate=true
    }
+   previewObject.channels=pose.slice();previewObject.ratio=ratio
    previewObject.pose=paint
   }
   if(lifting&&previewObject.height!==h){
    for(const {geometry:g} of previewObject.children){
     const attr=g.attributes.position
-    g.userData.height.forEach((z,i)=>attr.setY(i,scaledZ(o,z,0)-h/2))
+    g.userData.height.forEach((z,i)=>attr.setY(i,z+(h-750)*liftFraction(z)-h/2))
     attr.needsUpdate=true
    }
    previewObject.height=h
@@ -163,8 +183,11 @@ function productPreview(el,o){
   camera.far=span*6
   camera.zoom=scale;camera.updateProjectionMatrix()
   camera.position.set(0,span*3*Math.sin(tilt),span*3*Math.cos(tilt));camera.lookAt(0,0,0)
-  productRenderer.render(previewScene,camera)
-  ctx.drawImage(productRenderer.domElement,0,0)
+  if(productRenderer===plate?.renderer)plate.preview(ctx,previewScene,camera)
+  else{
+   productRenderer.render(previewScene,camera)
+   ctx.drawImage(productRenderer.domElement,0,0)
+  }
  }
  el.paint=()=>{cancelAnimationFrame(el.frame);el.frame=requestAnimationFrame(paint)}
  el.paint()

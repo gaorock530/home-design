@@ -105,19 +105,19 @@ function drive(targets,recall,name=''){
  const paths=targets.map(({host,target})=>motorPath(host,target,name?host:motorSample||host))
  const o=targets[0].target,sofa=owner.type===g513
  const moving=paths.some(p=>p.a.some((v,i)=>v!==p.b[i]))
- const hit=moving&&travelLimit(paths)
- if(!moving)for(const p of paths){p.end=p.at(1);p.delta=p.a.map(()=>0);p.sample=()=>p.end}
- const duration=Math.max(...paths.map(({host,end,delta})=>host.type===g513?
-  Math.max(...delta.map((v,i)=>Math.abs(v)*(i<2?17:21))):deskDuration(end,delta[0])))
+ const route=name&&sequencePlan(paths,targets)
+ const hit=route?route.hit:moving&&travelLimit(paths)
+ if(!moving&&!route)for(const p of paths){p.end=p.at(1);p.delta=p.a.map(()=>0);p.sample=()=>p.end}
+ const duration=route?route.duration:strokeTime(owner,paths[0].end,paths[0].delta)
  const view=active?gpu:mode!==1&&plate
  if(name){
-  linkedMotion={view,paths}
+  linkedMotion={view,paths,route}
   $('stopMotor').textContent='取消联动'
   $('propApply').disabled=true
  }
  if(moving||name){
   limit.hidden=false
-  limit.textContent='预检 · '+(hit?'安全上限':'可达')+' · '+paths.map(p=>
+  limit.textContent=(route&&route.order?(route.adjusted?'自动让位 ':'顺序 ')+route.order+' · ':'')+'预检 · '+(hit?'安全上限':'可达')+' · '+paths.map(p=>
    (name?'#'+(items.indexOf(p.host)+1)+' ':'')+poseLabel(poseValue(p.end))).join('，')
  }
  const measures=paths.map(({host,end,scene,delta})=>host.type===g513?
@@ -129,29 +129,36 @@ function drive(targets,recall,name=''){
  function finishScene(){
   if(!linkedMotion||picked!==owner||!properties.open)return
   for(const p of paths)p.scene=motionScene(p.host)
-  const blocked=travelIssue(paths,paths.map(p=>p.host),paths.map(p=>p.end))
+  sceneObstacles(paths)
+  const blocked=route.verify()||travelIssue(paths,paths.map(p=>p.end),paths.map(p=>p.end))
   if(blocked){cancelMotor();info.textContent='已停止 · '+blocked.issue;return}
   commitScene(paths,name)
+  if(route.adjusted)info.textContent+=' · 自动让位 '+route.order
  }
  function tick(now){
   if(picked!==owner||!properties.open&&now>first)return cancelMotor()
-  elapsed+=clamp(now-previous,0,75)
+  const lastTime=elapsed
+  elapsed=reduce?duration:Math.min(duration,elapsed+clamp(now-previous,0,75))
   previous=Math.max(now,previous)
   const t=!duration||reduce?1:Math.min(1,elapsed/duration)
-  const frames=paths.map(p=>p.sample(t*t*(3-2*t))),next=frames[0]
-  const blocked=duration&&travelIssue(paths,from,frames)
+  const frames=route?route.sample(elapsed):paths.map(p=>p.sample(t*t*(3-2*t))),next=frames[0]
+  const changed=frames.some((o,i)=>o!==from[i])
+  if(!changed&&t<1&&lastTime>0){
+   motorFrame=requestAnimationFrame(tick)
+   return
+  }
+  const blocked=duration&&(route?route.verify(lastTime,elapsed,from,frames):travelIssue(paths,from,frames))
   if(blocked){
    last();showMotorGap(blocked.mark);info.textContent='已停止 · '+blocked.issue
    if(name)$('stopMotor').hidden=false
    return
   }
-  from=frames
-  let nearest
+  let nearest=route&&peerClearance(paths,frames)
   for(const [i,p] of paths.entries()){
    const mark=measures[i](frames[i])
    if(mark&&(!nearest||mark.gap<nearest.gap))nearest=mark
    const [w,d]=dimensions(p.host)
-   if((moving||name)&&(!editing||name)&&view&&w===frames[i].size[0]&&
+   if((t===1||frames[i]!==from[i])&&(moving||name)&&(!editing||name)&&view&&w===frames[i].size[0]&&
      (p.host.type===g513||d===frames[i].size[1])){
     if(active)settle=now+120
     if(view.pose(p.host,frames[i],t<1)&&!name)sceneMotor={view,owner}
@@ -160,9 +167,10 @@ function drive(targets,recall,name=''){
   showMotorGap(t===1&&hit?hit.mark:nearest)
   motorSample=next
   if(!sceneMotor&&(duration||hit)){if(active)invalidate();else draw()}
-  if(t===1||now-previewTime>=(sceneMotor||name?64:32)){
+  if(t===1||next!==from[0]&&now-previewTime>=(sceneMotor||name?64:32)){
    previewTime=now;productPreview(selectedView,next)
   }
+  from=frames
   if(t===1){
    last()
    if(hit){

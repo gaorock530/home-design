@@ -21,7 +21,9 @@ for name in ('Steel', 'Trim', 'Black', 'Cobalt', 'Slate'):
     m.materials[name].metallic = .65
     m.materials[name].roughness = .34
 m.materials['Glass'].roughness = .13
-m.materials['Nappa'].roughness = .39
+m.materials['Nappa'].roughness = .43
+m.materials['Trim'].metallic = .64
+m.materials['Trim'].roughness = .35
 m.materials['Slate'].metallic = .24
 m.materials['Slate'].roughness = .47
 m.materials['Steel'].metallic = .83
@@ -68,7 +70,7 @@ def tube(mat, path, radius):
 
 def digits(x, y, z, text, scale):
     for j, c in enumerate(text):
-        for i in {'4': '1235', '2': '02346', '0': '012456', '3': '02356', '5': '01356'}[c]:
+        for i in {'4': '1235', '2': '02346', '0': '012456', '3': '02356', '5': '01356', '7': '025'}[c]:
             a, b = [(0, 2), (-1, 1), (1, 1), (0, 0), (-1, -1), (1, -1), (0, -2)][int(i)]
             box('Keys', (x+(3*j+a)*scale, y, z+b*scale),
                 ((.23 if a else 1.88)*scale, 1, (1.85 if a else .23)*scale), 0)
@@ -93,7 +95,10 @@ def desk(kind, w, d):
         else:
             box('Black', (x-210, y-78, 750), (216, 66, 2), 1)
             for a in range(4):
-                box('Trim', (x-285+a*50, y-78, 751), (36, 40, 2), 1)
+                cx = x-285+a*50
+                box('Trim', (cx, y-78, 751), (36, 40, 2), 1)
+                for side in (-1, 1):
+                    box('Black', (cx+side*7, y-78, 752), (3, 12, 1), 0)
     # Finger recess in the cable tray and the two-stage cross beam.
     for sign in (-1, 1):
         box('Trim', (sign*w*.193, 0, 693), (18, 184, 62), 2)
@@ -109,8 +114,12 @@ def desk(kind, w, d):
         box('Black', (i*39-117, 152, 685), (24, 4, 12), 1)
     box('Black', (w/2-200, 38-d/2, 709), (124, 64, 32), 5)
     box('Glass', (w/2-228, 5-d/2, 709), (52, 3, 23), 1)
-    for i in range(4):
-        box('Keys', (w/2-245+i*24, 3-d/2, 709), (13, 2, 4), .7)
+    digits(w/2-236, 3-d/2, 709, '75', 2)
+    # Folded lips retain the cable loom; clips wrap over the rear flange.
+    box('Black', (0, 178, 669), (w-524, 48, 4), 1)
+    box('Trim', (0, 200, 681), (w-524, 3, 25), 1)
+    for side in (-1, 1):
+        box('Trim', (side*(w/2-270), 178, 689), (12, 42, 42), 2)
     # Controller bezel, cord strain relief and fasteners on the upper shoes.
     for side in (-1, 1):
         bx = side*(w/2-(180 if wood else 120 if wing else 100))
@@ -333,6 +342,16 @@ for s in (-1, 1):
 for i in range(-5, 6):
     span = (62**2-(10*i)**2)**.5
     box('Trim', (139+i*10, -259, 187), (1.8, 2, span*2), 0)
+# The water drawer sits inside a recessed bezel next to the display.
+box('Black', (189, -265, 406), (111, 2, 59), 1)
+box('Slate', (189, -267, 406), (106, 3, 54), 1)
+for i in range(4):
+    x = -232+i*42
+    box('Keys', (x, -263, 420), (2, 2, 7), 0)
+    box('Keys', (x, -263, 420), (8, 2, 2), 0)
+for i in range(-5, 6):
+    span = (62**2-(10*i)**2)**.5
+    box('Steel', (139, -260, 187+i*10), (span*2, 1.5, 1.6), 0)
 for z in (405, 414):
     box('Keys', (-1, -267, z), (2, 1, 2), 0)
 complete((595, 568, 454))
@@ -450,7 +469,9 @@ def pillow(center, size, tilt=0, seams=False):
             if seams and v < 0:
                 vertical = max(0, 1-abs(abs(u)-.35)*8)
                 horizontal = max(0, 1-abs(t)*5)
-                v += abs(v)*(.14*(horizontal+vertical)+.18*vertical*horizontal)
+                v += abs(v)*(.17*(horizontal+vertical)+.21*vertical*horizontal)
+                # Soft gathers radiate from the two tuft junctions.
+                v += .035*abs(v)*vertical*max(0, 1-abs(t)*2.2)*cos(32*t+9*abs(u))
                 v += .022*sin(39*u+6*t)*abs(t)**5*abs(v)
             b, c = d*v/2, h*t/2
             pts.append((x+w*u/2, y+b*cos(tilt)-c*sin(tilt), z+b*sin(tilt)+c*cos(tilt)))
@@ -470,6 +491,10 @@ def sofa(count, wide, extended):
         box('Nappa', (x, 0, 285), (328, 1012, 472), 85)
         pillow((x, 0, 522), (352, 988, 138))
         pillow((x-s*12, -5, 578), (385, 1020, 164), .025)
+        # Front arm gusset and hand-stitched rolled edge.
+        tube('Nappa', [(x+s*u, v, h) for u, v, h in
+                       [(-154, -482, 541), (-111, -504, 574), (-22, -513, 588),
+                        (87, -507, 583), (145, -470, 558)]], 3.2)
         tube('Nappa', [(x+s*165, -444, 558), (x+s*174, -263, 571),
                        (x+s*177, 0, 573), (x+s*173, 396, 587)], 4)
         tube('Nappa', [(x+s*164, -434, 293), (x+s*164, -161, 247),

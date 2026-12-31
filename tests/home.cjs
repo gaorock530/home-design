@@ -3638,13 +3638,15 @@ for(const view of ['plan','iso','enter'])test('P22.5 '+view+' · furniture dimen
  assert.equal(await page.inputValue('#sizeX'),'560')
  const resized=await stored(page)
  for(const cancel of [true,false]){
-  const {x,y,width:w,height:h}=await grip.boundingBox()
-  const [cx,cy]=await grip.evaluate(el=>{
+  // A resize or cancellation projects the grip again on the next frame.
+  // Wait for a stable, hittable control before measuring its pivot.
+  await grip.hover()
+  const [cx,cy,u,v]=await grip.evaluate(el=>{
    const rect=el.parentNode.getBoundingClientRect(),[x,y]=el.dataset.pivot.split(',').map(Number)
-   return [rect.left+x,rect.top+y]
+   const box=el.getBoundingClientRect()
+   return [rect.left+x,rect.top+y,box.left+box.width/2,box.top+box.height/2]
   })
-  const u=x+w/2,v=y+h/2
-  await page.mouse.move(u,v);await page.mouse.down()
+  await page.mouse.down()
   await page.mouse.move(cx+v-cy,cy-u+cx,{steps:5})
   assert.ok(await page.isVisible('#turnPreview'))
   assert.deepEqual(await stored(page),resized)
@@ -4436,8 +4438,8 @@ window.pair=()=>{
  items[1].size=[1400,750,950]
  palette(theme)
 }`
-async function linkedPage(t){
- const p=await open(t,linkedFixture,'')
+async function linkedPage(t,hook=''){
+ const p=await open(t,linkedFixture+hook,'')
  await p.emulateMedia({reducedMotion:'reduce'})
  await p.evaluate(()=>pair())
  await motorInput(p,'deskHeight',1050)
@@ -4538,4 +4540,122 @@ test('P22.10 · 场景运行时改动房间或朝向可中断，草稿不会被�
  assert.equal((await p.evaluate(()=>motionSnapshot())).running,false)
  assert.equal(await p.inputValue('#propDegrees'),'90')
  assert.deepEqual(await stored(p),before)
+})
+
+test('P22.11 · 只保存时序，重载后延时、分组和速度生效，延时内可撤回',async t=>{
+ const p=await linkedPage(t,`
+ window.timeline=()=>{
+  $('poseList').querySelector('button').click()
+  const r=linkedMotion.route
+  return [r.duration,...[200,450,650,1250,1850].map(ms=>r.sample(ms).map(poseValue))]
+ }`)
+ await p.getByLabel('设置联动 · 站立').click()
+ const field=(name,i)=>p.locator('#sceneTiming [data-timing="'+name+'"]').nth(i)
+ await field('step',0).fill('2')
+ await field('delay',1).fill('0.25')
+ await field('speed',1).fill('200')
+ if(process.env.SEQUENCE_CAPTURE){
+  await p.setViewportSize({width:1200,height:1260})
+  await p.locator('#sceneSettings').scrollIntoViewIfNeeded()
+  await p.locator('#property').screenshot({path:process.env.SEQUENCE_CAPTURE})
+ }
+ await p.click('#saveTiming')
+ const saved=await stored(p)
+ assert.deepEqual(saved.items.map(o=>o.presets[0].timing),[{step:2,delay:0,speed:100},{step:1,delay:250,speed:200}])
+ assert.deepEqual(saved.items.map(o=>o.presets[0].value),[1050,950])
+ await p.reload()
+ await p.evaluate(()=>{inspectSofa();document.querySelector('#poseLibrary').open=true})
+ await p.emulateMedia({reducedMotion:'no-preference'})
+ assert.deepEqual(await p.evaluate(()=>timeline()),[1850,[750,750],[750,850],[750,950],[900,950],[1050,950]])
+ await p.click('#stopMotor')
+ assert.deepEqual(await stored(p),saved)
+ await p.emulateMedia({reducedMotion:'reduce'})
+ await p.getByText('联动 · 站立',{exact:true}).click()
+ assert.deepEqual((await stored(p)).items.map(o=>o.size[2]),[1050,950])
+})
+test('P22.11 · 对向沙发自动先收后放，整体撤销，目标记忆不变',async t=>{
+ const p=await open(t,memoryFixture+`
+ window.exchange=()=>{
+  stage()
+  const a=items[0]
+  a.y=4260
+  const b={...structuredClone(a),r:2,y:2500}
+  const extended=motionPose(b,b,[100,100,0,0])
+  items=[a,extended]
+  a.presets=[{name:'换座',linked:true,value:[100,100,0,0],timing:{step:1,delay:0,speed:100}}]
+  extended.presets=[{name:'换座',linked:true,value:[0,0,0,0],timing:{step:2,delay:0,speed:100}}]
+  palette(theme);savePlan();inspect(a);$('poseLibrary').open=true
+ }`,'')
+ await p.emulateMedia({reducedMotion:'reduce'})
+ await p.evaluate(()=>exchange())
+ const before=await stored(p)
+ await p.getByText('联动 · 换座',{exact:true}).click()
+ assert.match(await p.innerText('#motorInfo'),/自动让位 #2 → #1/)
+ const data=await stored(p)
+ assert.deepEqual(data.items.map(o=>o.recline),[[100,100,0,0],[0,0,0,0]])
+ assert.deepEqual(data.items.map(o=>o.presets),before.items.map(o=>o.presets))
+ await p.click('#propClose')
+ await p.click('#workUndo')
+ assert.deepEqual(await stored(p),before)
+})
+test('P22.11 · 旧场景可用，拒绝非法步骤、速度、延时及不完整设置',async t=>{
+ const p=await linkedPage(t,`
+ window.validateTiming=()=>{
+  const o=items[0],preset=o.presets[0]
+  return [undefined,null,{step:1},{step:0},{step:1.5},{speed:301},{speed:24},{delay:-1},{delay:60001},{delay:60000,speed:25,step:200}]
+   .map((v,i)=>!!validPresets({...o,presets:[{...preset,timing:i<3?v:{...preset.timing,...v}}]}))
+ }`)
+ assert.deepEqual(await p.evaluate(()=>validateTiming()),[true,false,false,false,false,false,false,false,false,true])
+ const before=await stored(p)
+ await p.getByLabel('设置联动 · 站立').click()
+ await p.locator('[data-timing="speed"]').first().fill('0')
+ await p.click('#saveTiming')
+ assert.match(await p.innerText('#motorInfo'),/25–300%/)
+ assert.deepEqual(await stored(p),before)
+})
+
+test('P22.11 · 后一步遇薄板时保留已完成的步骤，预览无越界，停点需确认',async t=>{
+ const p=await linkedPage(t,`
+ window.orderedStop=()=>{
+  shelf()
+  $('poseList').querySelector('button').click()
+  const r=linkedMotion.route
+  const end=r.sample(r.duration).map(poseValue)
+  let prior=[750,750]
+  for(let ms=0;ms<r.duration;ms++){
+   const frame=r.sample(ms).map(poseValue)
+   if(frame.some((v,i)=>v<prior[i]||v>end[i]))return false
+   prior=frame
+  }
+  return [r.sample(800).map(poseValue),end,r.hit.issue]
+ }`)
+ await p.getByLabel('设置联动 · 站立').click()
+ await p.locator('[data-timing="step"]').first().fill('2')
+ await p.click('#saveTiming')
+ const before=await stored(p)
+ await p.emulateMedia({reducedMotion:'no-preference'})
+ const [boundary,end,issue]=await p.evaluate(()=>orderedStop())
+ assert.deepEqual(boundary,[750,950])
+ assert.deepEqual(end,[896,950])
+ assert.match(issue,/搁板/)
+ await p.waitForSelector('#useSafe')
+ assert.deepEqual(await stored(p),before)
+ await p.click('#useSafe')
+ assert.deepEqual((await stored(p)).items.map(o=>o.size[2]),end)
+})
+test('P22.11 · 同步交接时以实际时刻判断相向净距，避免多余的串行让位',async t=>{
+ const p=await open(t,memoryFixture+`
+ window.crossFade=()=>{
+  stage()
+  const a=items[0]
+  a.y=4260
+  const b={...structuredClone(a),r:2,y:2500}
+  items=[a,motionPose(b,b,[100,100,0,0])]
+  palette(theme)
+  const targets=items.map((host,i)=>({host,target:poseAt(host,host,i?[0,0,0,0]:[100,100,0,0]),timing:defaultTiming}))
+  const paths=targets.map(({host,target})=>motorPath(host,target,host))
+  const r=sequencePlan(paths,targets)
+  return [r.order,r.duration,!!r.verify(),...[0,850,1700].map(t=>Math.round(peerClearance(paths,r.sample(t)).gap))]
+ }`,'')
+ assert.deepEqual(await p.evaluate(()=>crossFade()),['#1 + #2',1700,false,200,200,200])
 })

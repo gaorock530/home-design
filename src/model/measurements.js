@@ -64,10 +64,11 @@ function scaleFactors(o){
  let k=kit.get(o.type)
  return [o.size[0]/k.w,o.size[1]/k.h,o.size[2]/(k.top-k.z)]
 }
+function liftFraction(z){return Math.min(1,Math.max(0,(z-500)/150))}
 function scaledZ(o,z,dz){
  if(!o.size)return z+dz
  const rise=deskRange(o.type,o.size[0])
- if(rise&&o.size[2]>=rise[0]&&o.size[2]<=rise[1])return z+dz+(o.size[2]-750)*Math.min(1,Math.max(0,(z-500)/150))
+ if(rise&&o.size[2]>=rise[0]&&o.size[2]<=rise[1])return z+dz+(o.size[2]-750)*liftFraction(z)
  if(o.type===studyDesk&&o.size[2]>=1490&&o.size[2]<=1700)return z+dz+(o.size[2]-1590)*Math.min(1,Math.max(0,(z-80)/520))
  if(o.type===studyChair&&o.size[2]>=790&&o.size[2]<=990)return z+dz+(o.size[2]-890)*Math.min(1,Math.max(0,(z-145)/180))
  if(o.type===gaming&&o.size[2]>=1190&&o.size[2]<=1270){

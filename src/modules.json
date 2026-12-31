@@ -45,6 +45,7 @@
     "ui/memory",
     "ui/presets",
     "ui/travel",
+    "ui/sequence",
     "ui/motor-gap",
     "layout/rooms",
     "layout/mounts",

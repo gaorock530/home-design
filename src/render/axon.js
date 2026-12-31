@@ -37,7 +37,7 @@ function createPlate(canvas,gl){
  key.shadow.mapSize.set(2048,2048)
  Object.assign(key.shadow.camera,{left:-9200,right:9200,top:9200,bottom:-9200,near:100,far:44000})
  key.shadow.camera.updateProjectionMatrix()
- key.shadow.bias=-.00016;key.shadow.normalBias=7
+ key.shadow.bias=-.00013;key.shadow.normalBias=5
  renderer.debug.onShaderError=()=>{throw Error("轴测着色失败")}
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.shadowMap.autoUpdate=false
@@ -48,7 +48,7 @@ function createPlate(canvas,gl){
  mask.width=300;mask.height=230
  const brush=mask.getContext('2d',{willReadFrequently:true})
  const surface=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide})
- const uniforms={fieldMap:{value:field},power:{value:1},gloss:{value:1},finishMap:{value:[]},repeatMM:{value:[]}}
+ const uniforms={bouncePower:{value:1},fieldMap:{value:field},power:{value:1},gloss:{value:1},finishMap:{value:[]},repeatMM:{value:[]}}
  surface.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms)
   shader.vertexShader='attribute vec4 finish; varying vec4 style; varying vec3 xyz; varying vec3 axis;\n'+shader.vertexShader.replace('#include <begin_vertex>',
@@ -58,7 +58,7 @@ function createPlate(canvas,gl){
    varying vec3 xyz,axis;
    uniform sampler2D fieldMap,finishMap[4];
    uniform vec3 repeatMM[4];
-   uniform float power,gloss;
+   uniform float power,gloss,bouncePower;
   `+shader.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
    vec4 roomField=texture2D(fieldMap,(xyz.xy+525.)/vec2(15000.,11500.));
@@ -85,7 +85,15 @@ function createPlate(canvas,gl){
    vec3 light=roomField.rgb*2.;
    float nearFloor=1.-smoothstep(20.,470.,xyz.z);
    outgoingLight+=(gloss-1.)*reflectedLight.directSpecular;
-   outgoingLight*=light*light*mix(1.,roomField.a,nearFloor*(.8+.2*abs(axis.z)));
+   float contact=mix(1.,roomField.a,nearFloor*(.8+.2*abs(axis.z)));
+   vec3 reflected=light*light*contact;
+   outgoingLight*=reflected;
+   float ground=clamp(.5-.5*axis.z,0.,1.);
+   outgoingLight+=diffuseColor.rgb*reflected*ground*vec3(.115,.088,.065)*bouncePower;
+   if(style.w>0.&&style.w<.5){
+    float edge=1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.);
+    outgoingLight+=reflected*gloss*(.5-style.w)*(.035+.26*edge*edge)*vec3(.8,.9,1.);
+   }
    if(style.w<0.)outgoingLight+=diffuseColor.rgb*power;
    #include <opaque_fragment>
   `)
@@ -130,14 +138,19 @@ function createPlate(canvas,gl){
    for(const [x,y] of ring)brush.lineTo((x+500)/50,(y+500)/50)
    brush.closePath();brush.fill()
   }
+  const tintsByRGB=new Map()
   function batch(id,side,m,color,points,index,pitch=0,pitchY=0){
    const start=xyz.length/3,b=M.B[id]
    if(b?.owner?.mount||b?.accessory)loadRange(loads,motorHost(b.owner,b.accessory),start,start+points.length)
    const cloth=[8,11,13,32,38].includes(m),wood=[2,6,9,31].includes(m)
    const map=wood?1:cloth?3:m===0?2:m===26||m===27||m===25&&!plainTile(pitch===tileSize(25)?25:pitch)?0:-1
    const texture=uniforms.finishMap.value[map]?map:-1
-   const rough=m===16||m===46?-.5:[34,39,40,43,45,47].includes(m)?.23:m===44?.27:m===33||m===36?.44:cloth?.94:wood?.57:.72
-   const tint=new T.Color().setRGB(...color.map(v=>v/255),T.SRGBColorSpace)
+   const rough=m===16||m===46?-.5:[34,39,40,43,45,47].includes(m)?.23:m===44?.25:m===33?.39:m===36?.44:cloth?.94:wood?.57:.72
+   let tint=tintsByRGB.get(color)
+   if(!tint){
+    tint=new T.Color().setRGB(color[0]/255,color[1]/255,color[2]/255,T.SRGBColorSpace)
+    tintsByRGB.set(color,tint)
+   }
    for(const v of points){
     const ao=v.occlusion??1
     xyz.push(v[0],v[1],v[2]);norm.push(v.normal[0],v.normal[1],v.normal[2]);style.push(texture,pitch,pitchY,rough)
@@ -206,7 +219,7 @@ function createPlate(canvas,gl){
     for(const v of points)v.normal=normal
     batch(id,side,mat,tint,points,order,look?.pitch,look?.pitchY)
    }
-   face(q.map(p=>[...p,top]),[0,0,1],0,cap)
+   face(q.map(p=>[p[0],p[1],top]),[0,0,1],0,cap)
    if(!b.patch&&m!==5)for(let j=0;j<4;j++){
     const a=q[j],b=q[(j+1)%4],x=b[0]-a[0],y=b[1]-a[1],len=Math.hypot(x,y)||1
     face([[...a,z],[...b,z],[...b,top],[...a,top]],[y/len,-x/len,0],wall?[1,4,2,3][j]:0)
@@ -243,14 +256,16 @@ function createPlate(canvas,gl){
  }
  function relight(){
   const dst=field.image.data,ao=brush.getImageData(0,0,300,230).data
+  const weight=.54*(pref.contact??100)/100
   for(let i=0,k=0;i<dst.length;i+=4,k+=3){
    for(let l=0;l<3;l++)dst[i+l]=Math.min(255,Math.round(127*grid[k+l]))
-   dst[i+3]=255-ao[i+3]*.54*(pref.contact??100)/100
+   dst[i+3]=255-ao[i+3]*weight
   }
   field.needsUpdate=true
   uniforms.power.value=+$('power').value/100
   uniforms.gloss.value=(pref.reflection??100)/100
-  sky.intensity=1.37+.4*(pref.bounce??100)/100
+  uniforms.bouncePower.value=(pref.bounce??100)/100
+  sky.intensity=1.37+.4*uniforms.bouncePower.value
   key.position.copy(key.target.position).addScaledVector(new T.Vector3(sun.x,sun.y,Math.max(.32,sun.z)).normalize(),20000)
   key.intensity=scene?.85:2.7*sun.day*sun.beam*(pref.daylight??100)/100
   key.color.set(scene?0xffbd7a:0xfff1de)
@@ -278,7 +293,25 @@ function createPlate(canvas,gl){
   return pick
  }
  let lastMotorShadow=-Infinity
- return {gl,paint,pose(owner,draft,running){
+ // The overview has already copied this framebuffer to its visible 2D
+ // canvas. Borrow a corner for previews without resizing or a third context.
+ function preview(ctx,scene,camera){
+  const width=Math.min(576,canvas.width,2*canvas.height),height=Math.floor(width/2)
+  if(!height)return
+  renderer.setViewport(0,0,width,height)
+  renderer.setScissor(0,0,width,height)
+  renderer.setScissorTest(true)
+  renderer.shadowMap.enabled=false
+  try{
+   renderer.render(scene,camera)
+   ctx.drawImage(canvas,0,canvas.height-height,width,height,0,0,576,288)
+  }finally{
+   renderer.shadowMap.enabled=true
+   renderer.setScissorTest(false)
+   renderer.setViewport(0,0,canvas.width,canvas.height)
+  }
+ }
+ return {gl,paint,preview,renderer,pose(owner,draft,running){
   if(!writeMotor(motors.get(owner),draft,solid?.geometry))return false
   moveLoads(loads,owner,draft,solid.geometry)
   const now=performance.now()
