@@ -37,7 +37,7 @@ function serviceTurn(type){
  if(/坐便器|西橱柜|公卫洗手台/.test(type))return 1
  return type==='南橱柜'||type==='洗衣机'?2:0
 }
-const serviceProducts=[smartmi,fridge,vanity,...Object.values(fittingNames)]
+const serviceProducts=[smartmi,fridge,vanity,...Object.values(fittingNames),wallHood]
 function isService(o){return o&&(kit.get(o.type)?.service||serviceProducts.includes(o.type))}
 const catalog=$('serviceCatalog')
 catalog.replaceChildren(...[...serviceProducts,...serviceKits().map(k=>k.type)].map(type=>new Option(type,type)))
@@ -139,9 +139,10 @@ function pickZone(j){
  focusPiece=items.find(o=>roomOf(o)===j&&!rug(o))||(j===-1?items.find(o=>!rug(o)):null)
  refresh()
 }
-function placeOnWall(o,room,obs){
+function placeOnWall(o,room,obs,face){
  const [w,d,h]=dimensions(o),base=elevation(o),requested=o.r
  for(const [host] of currentWalls)for(let side=0;side<4;side++){
+  if(face&&face!==host+':'+side)continue
   const f=edgeFrame(host,side)
   if(!f||f.len<w||f.h<base+h)continue
   const r=wrapAngle(f.angle)/90
@@ -158,13 +159,16 @@ function placeOnWall(o,room,obs){
  o.r=requested
  return false
 }
-function addPiece(type,src){
+function addPiece(type,src,initial){
  if(!src&&serviceHosts[type])return placeService(type,false)
  if(kit.get(type)?.service&&!enableServices())return
  if(items.length>=200)return refresh('当前方案最多容纳 200 件家具')
  if(!src&&!$('addAngle').reportValidity())return
  let o={type,x:0,y:0,r:src?.r??wrapAngle(+$('addAngle').value)/90,mat:src?.mat||0,tint:src?.tint||null,...(src?.size?{size:src.size.slice()}:{})}
- if(!src)Object.assign(o,catalogOptions(type))
+ if(!src)Object.assign(o,catalogOptions(type),initial)
+ if(!src&&cabinetTypes[type])o.mat=1
+ if(src?.cabinet)o.cabinet=structuredClone(src.cabinet)
+ if(src?.hang!=null)o.hang=src.hang
  if(src?.rests!=null)o.rests=src.rests
  if(src?.recline)o.recline=src.recline.slice()
  if(src?.presets?.some(p=>!p.linked))o.presets=structuredClone(src.presets.filter(p=>!p.linked))
@@ -184,8 +188,8 @@ function addPiece(type,src){
  let order=editRoom<0?[...new Set([src?roomOf(src):10,10,9,7,11,0,2,8,12,5,4,1,3,6,13,14])]:[editRoom]
  const list=destinations()
  if(zoneMode()&&editRoom<0)order=[...new Set([src?roomOf(src):roomOf({x:X,y:Y}),...list.keys()])]
- if(editRoom<0&&!src&&Object.values(fittingNames).includes(type)){
-  const preferred=type===fittingNames.Rain?/卫/:/厨房/
+ if(editRoom<0&&!src&&(Object.values(fittingNames).includes(type)||wallAppliance(type)||cabinetTypes[type])){
+  const preferred=type===fittingNames.Rain?/卫/:type===wallTV?/客厅/:type==='定制衣柜'?/卧/:type==='定制书柜'?/工作室|书房/:/厨房/
   order.sort((a,b)=>+preferred.test(list[b][0])-+preferred.test(list[a][0]))
  }
  outer:for(let j of order){

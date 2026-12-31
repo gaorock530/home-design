@@ -3616,6 +3616,7 @@ for(const view of ['plan','iso','enter'])test('P22.5 '+view+' · furniture dimen
  const page=await open(t,'window.selectWasher=()=>{if(active){X=6270;Y=602;Z=1550;yaw=-PI/2;pitch=-.43;invalidate()}inspect(serviceFromHit("洗衣机"))}','')
  await page.setViewportSize({width:834,height:960})
  await page.click('[data-view-to='+view+']')
+ await page.locator('#viewLoad').waitFor({state:'hidden'})
  await page.evaluate(()=>selectWasher())
  const width=page.getByRole('button',{name:'洗衣机 · 宽',exact:false}).first()
  const grip=page.locator('.turnGrip:visible').first()
@@ -3723,6 +3724,7 @@ for(const view of ['plan','iso','enter'])test('P22.6 '+view+' · resize with fix
  const p=await open(t,'window.washer=()=>{if(active){X=6270;Y=602;Z=1550;yaw=-PI/2;pitch=-.43;invalidate()}inspect(serviceFromHit("洗衣机"))}','')
  await p.setViewportSize({width:834,height:960})
  await p.click('[data-view-to='+view+']')
+ await p.locator('#viewLoad').waitFor({state:'hidden'})
  await p.evaluate(()=>washer())
  const read=()=>p.evaluate(()=>items.find(o=>o.type==='洗衣机'))
  const initial=await read()
@@ -3861,6 +3863,7 @@ test('关键尺寸 · 总览每类只取一处，选中家具只标自身长宽�
   await p.click('#propClose')
  }
  await p.click('[data-view-to=enter]')
+ await p.locator('#viewLoad').waitFor({state:'hidden'})
  const spans=p.locator('#directTools button:visible')
  await spans.first().waitFor()
  const titles=await spans.evaluateAll(buttons=>buttons.map(b=>b.title))
@@ -4658,4 +4661,126 @@ test('P22.11 · 同步交接时以实际时刻判断相向净距，避免多余�
   return [r.order,r.duration,!!r.verify(),...[0,850,1700].map(t=>Math.round(peerClearance(paths,r.sample(t)).gap))]
  }`,'')
  assert.deepEqual(await p.evaluate(()=>crossFade()),['#1 + #2',1700,false,200,200,200])
+})
+
+test('P22.12 cabinet bays fit before commit, copy, undo and restore without resizing the appliances',async t=>{
+ const p=await workspace(t)
+ await p.click('[data-tool=furniture]')
+ await p.click('[data-command=arrangePlan]')
+ await p.selectOption('#builtInType','定制橱柜')
+ await p.click('#addBuiltIn')
+ assert.equal(await p.innerText('#propTitle'),'定制橱柜')
+ const initial=await stored(p)
+ const bays=p.locator('#bayFields select')
+ await bays.nth(0).selectOption('洗碗机')
+ await bays.nth(1).selectOption('烤箱')
+ await bays.nth(2).selectOption('燃气灶')
+ await p.click('#propApply')
+ assert.match(await p.innerText('#propError'),/至少需要/)
+ assert.deepEqual(await stored(p),initial)
+ await bays.nth(2).selectOption('抽屉')
+ await p.click('#propApply')
+ assert.equal(await p.innerText('#propError'),'')
+ const cfg={bays:['洗碗机','烤箱','抽屉'],shelves:1}
+ assert.deepEqual((await stored(p)).items.at(-1).cabinet,cfg)
+ await p.click('#propClose')
+ await p.click('#copyPiece')
+ const copies=()=>p.evaluate(()=>items.filter(o=>o.type==='定制橱柜').map(o=>o.cabinet))
+ assert.deepEqual(await copies(),[cfg,cfg])
+ await p.click('#undoPiece')
+ assert.deepEqual(await copies(),[cfg])
+ await p.click('#finishEdit')
+ await p.reload()
+ assert.deepEqual(await copies(),[cfg])
+ assert.deepEqual(await p.evaluate(()=>{
+  const o=items.at(-1),p=snapshot()
+  const shapes=pieceParts({...o,size:[2050,630,905]},kit.get(o.type)).filter(b=>b.unit).map(b=>b.unit.width)
+  return [shapes,validPlan(p),...[null,{bays:[],shelves:4},{bays:['无效'],shelves:1},{bays:['层板'],shelves:99}].map(cabinet=>validPlan({...p,items:[{...o,cabinet}]}))]
+ }),[[598,595],true,false,false,false,false])
+})
+
+test('P22.12 both sink widths, cooktop, dishwasher and oven fit fixed apertures and turn with their case',async t=>{
+ const p=await open(t,`window.caseCheck=()=>{
+ const o={type:'定制橱柜',x:8750,y:3600,r:1,mat:0,tint:null,size:[4200,620,900],cabinet:{bays:Object.keys(inserts),shelves:1}}
+ const plan={...snapshot(),items:[o]}
+ const parts=pieceParts(o,kit.get(o.type)),units=parts.filter(b=>b.unit)
+ const poses=units.map(source=>embeddedPiece({owner:o,source}))
+ const holes=units.slice(2).map(b=>!parts.some(m=>m[7]===27&&m[1]<b.unit.x*1800/4200&&m[4]>b.unit.x*1800/4200&&m[2]<0&&m[5]>0))
+ return [validItems([o]),requiredBundles(plan),poses.map(v=>v.r),holes,poses.map(v=>v.size[0]),poses.every((v,i)=>!i||v.y>poses[i-1].y)]
+ }`,'')
+ const [ok,packs,turns,holes,widths,order]=await p.evaluate(()=>caseCheck())
+ assert.ok(ok&&order)
+ assert.ok(packs.includes('services')&&packs.includes('fittings'))
+ assert.deepEqual(turns,[1,1,1,1,2])
+ assert.deepEqual(holes,[true,true,true])
+ assert.deepEqual(widths,[598,595,700,780,470])
+})
+
+test('P22.12 shelving, clothes rail, wall TV, hood and water heater persist with valid wall anchors',async t=>{
+ const p=await workspace(t)
+ await p.click('[data-tool=furniture]')
+ await p.click('[data-command=arrangePlan]')
+ const types=await p.locator('#builtInType option').evaluateAll(opts=>opts.map(o=>o.value))
+ for(const i of [0,2,3,4,5]){
+  await p.selectOption('#builtInType',types[i])
+  await p.click('#addBuiltIn')
+  assert.equal(await p.innerText('#propTitle'),types[i])
+  if(i<=2){
+   await p.selectOption('#shelfCount','3')
+   await p.selectOption('#bayCount','2')
+  }else{
+   assert.ok(await p.locator('#hangWall option').count()>1)
+   const before=await stored(p)
+   await p.fill('#hangHeight','2700')
+   await p.click('#propApply')
+   assert.match(await p.innerText('#propError'),/层高/)
+   assert.deepEqual(await stored(p),before)
+   await p.fill('#hangHeight','1300')
+  }
+  await p.click('#propApply')
+  assert.equal(await p.innerText('#propError'),'')
+  await p.click('#propClose')
+ }
+ await p.click('#finishEdit')
+ await p.reload()
+ const data=await current(p)
+ const [wardrobe,shelf,...units]=data.items.slice(-5)
+ assert.deepEqual(wardrobe.cabinet,{bays:['挂衣','柜门'],shelves:3})
+ assert.deepEqual(shelf.cabinet,{bays:['层板','层板'],shelves:3})
+ assert.ok(units.every(o=>o.mount.kind==='wall'&&!o.mount.lost&&o.hang===1300))
+ assert.ok(await p.evaluate(()=>validPlan(snapshot())&&items.slice(-3).every(o=>elevation(o)===1300)))
+})
+
+test('P22.12 narrow case, appliance preset and manual wall selection stay local until applied',async t=>{
+ const p=await workspace(t)
+ await p.click('[data-tool=furniture]')
+ await p.click('[data-command=arrangePlan]')
+ await p.selectOption('#builtInType','定制橱柜')
+ await p.fill('#caseWidth','800')
+ await p.click('#addBuiltIn')
+ assert.equal(await p.inputValue('#bayCount'),'1')
+ const before=await stored(p)
+ assert.equal(before.items.at(-1).size[0],800)
+ await p.click('#fillKitchen')
+ assert.equal(await p.inputValue('#sizeX'),'3100')
+ assert.deepEqual(await p.locator('#bayFields select').evaluateAll(fields=>fields.map(f=>f.value)),['洗碗机','水槽 780','烤箱','燃气灶'])
+ assert.deepEqual(await stored(p),before)
+ await p.click('#propClose')
+ await p.selectOption('#builtInType','壁挂电视')
+ await p.click('#addBuiltIn')
+ const tv=(await stored(p)).items.at(-1)
+ await p.selectOption('#propRoom',{label:'主卧'})
+ const faces=await p.locator('#hangWall option').evaluateAll(opts=>opts.map(o=>o.value))
+ let changed=false
+ for(const face of faces){
+  if(!face||face==='墙体/'+tv.mount.name+':'+tv.mount.side)continue
+  await p.selectOption('#hangWall',face)
+  await p.click('#propApply')
+  const next=(await stored(p)).items.at(-1)
+  if(await p.innerText('#propError')){assert.deepEqual(next,tv);continue}
+  assert.equal(face,'墙体/'+next.mount.name+':'+next.mount.side)
+  changed=true
+  break
+ }
+ assert.ok(changed)
 })

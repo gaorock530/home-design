@@ -1,5 +1,6 @@
 const planKey='tianqiong.floor2.plan.v1'
 const toggles=['persons','fur','fixtures','tag','door']
+let modelChoice=false
 let pref={},savedText=null,saveTimer,fineSofa=false,fineSet=false,fineRoom=false
 const libraryFormat='tianqiong.floor2.plans.v2'
 let library=null
@@ -20,12 +21,16 @@ function syncSnap(){
  }
 }
 
-function snapshot(){
+// Keep legacy automatic quality flags byte-for-byte on export. The renderer
+// sees the resolved choices even when an old scheme has all three flags off.
+function snapshot(display=false){
+ const auto=studio&&!modelChoice&&display!==true
  return {format:planKey,...(snapEnabled?{}:{snap:false}),
   ...(dress.engineering||dress.services||dress.utilities?.length||Object.keys(dress.prices||{}).length||dress.install||dress.added.length||Object.keys(dress.overrides).length?{dress:structuredClone(dress)}:{}),
   ...(JSON.stringify(outside)!==JSON.stringify(defaultSite())?{outside:structuredClone(outside)}:{}),
   ...(hasChanges(shell)||Object.keys(shell.symbols||{}).length?{shell:structuredClone(shell)}:{}),
-  ...(solar?{solar:{...solar}}:{}),fineSofa,fineSet,fineRoom,measurements,speed:$('speed').selectedIndex,fov:+$('fov').value,theme,scene,power:+$('power').value,materials:pref,items,surfaces,swings,clearance,probe,
+  ...(solar?{solar:{...solar}}:{}),...(modelChoice&&!fineSofa&&!fineSet&&!fineRoom?{modelChoice:true}:{}),
+  fineSofa:!auto&&fineSofa,fineSet:!auto&&fineSet,fineRoom:!auto&&fineRoom,measurements,speed:$('speed').selectedIndex,fov:+$('fov').value,theme,scene,power:+$('power').value,materials:pref,items,surfaces,swings,clearance,probe,
   people:people.map(q=>q.slice(2)),visible:Object.fromEntries(toggles.map(id=>[id,$(id).checked]))}
 }
 function store(data){
@@ -129,11 +134,11 @@ function validLinks(plan){
 function validItems(list){
  return Array.isArray(list)&&list.length<=200&&list.every(o=>o&&kit.has(o.type)&&validRecline(o)&&validMemories(o)&&validPresets(o)&&(o.rests===undefined||o.type===g513&&integer(o.rests,0,3))&&(o.strip===undefined||hasStrip(o)&&integer(o.strip,0,100))&&validMount(o.mount)&&
   Number.isFinite(o.x)&&Number.isFinite(o.y)&&getRoom(o.x,o.y)>=0&&
-  (o.lift===undefined||Number.isFinite(o.lift)&&o.lift>=0&&o.lift<=1550)&&(o.decor===undefined||validOverrides(o.decor))&&(o.size===undefined||validSize(o.size))&&Number.isFinite(o.r)&&o.r>=0&&o.r<4&&integer(o.mat,0,5)&&(o.tint==null||colorCode(o.tint)))
+  (o.lift===undefined||Number.isFinite(o.lift)&&o.lift>=0&&o.lift<=1550)&&(o.decor===undefined||validOverrides(o.decor))&&(o.size===undefined||validSize(o.size))&&validCabinet(o)&&Number.isFinite(o.r)&&o.r>=0&&o.r<4&&integer(o.mat,0,5)&&(o.tint==null||colorCode(o.tint)))
 }
 function validPlan(p){
  return p?.format===planKey&&(p.snap===undefined||typeof p.snap==='boolean')&&(p.dress===undefined||validDress(p.dress))&&(p.outside===undefined||validSite(p.outside))&&(p.shell===undefined||!shellIssue(p.shell))&&(p.solar===undefined||validSolar(p.solar))&&(p.speed===undefined||integer(p.speed,0,2))&&(p.fov===undefined||integer(p.fov,48,92))&&
-  (p.fineRoom===undefined||typeof p.fineRoom==='boolean')&&(p.fineSet===undefined||typeof p.fineSet==='boolean')&&(p.fineSofa===undefined||typeof p.fineSofa==='boolean')&&integer(p.theme,0,2)&&integer(p.scene,0,2)&&integer(p.power,0,150)&&
+  (p.modelChoice===undefined||p.modelChoice===true)&&(p.fineRoom===undefined||typeof p.fineRoom==='boolean')&&(p.fineSet===undefined||typeof p.fineSet==='boolean')&&(p.fineSofa===undefined||typeof p.fineSofa==='boolean')&&integer(p.theme,0,2)&&integer(p.scene,0,2)&&integer(p.power,0,150)&&
   validExtras(p)&&validMaterials(p.materials)&&validItems(p.items)&&validLinks(p)&&toggles.every(k=>typeof p.visible?.[k]==='boolean')&&
   Array.isArray(p.people)&&p.people.length===people.length&&p.people.every(q=>Array.isArray(q)&&q.length===2&&
    q.every(Number.isFinite)&&getRoom(...q)>=0)
@@ -145,10 +150,12 @@ function restorePlan(p,keepView=false){
  shell=structuredClone(p.shell||blankShell())
  outside=structuredClone(p.outside||defaultSite())
  solar=p.solar?{...p.solar}:null
+ modelChoice=p.modelChoice===true||!!(p.fineSofa||p.fineSet||p.fineRoom)
  fineSofa=!!p.fineSofa;fineSet=!!p.fineSet;fineRoom=!!p.fineRoom
+ if(studio&&!modelChoice)fineSofa=fineSet=fineRoom=true
  measurements=readMeasures(p.measurements);syncMeasures()
  surfaces={...p.surfaces};swings=p.swings||{};clearance=p.clearance??800;probe=p.probe??null
- pref=p.materials;items=p.items.map(({type,x,y,r,mat,tint,size,decor,lift,mount,group,inside,strip,rests,recline,memories,presets})=>({type,x,y,r,mat,tint:tint??null,...(rests==null?{}:{rests}),...(recline?{recline:recline.slice()}:{}),...(presets?{presets:structuredClone(presets)}:{}),...(memories?{memories:structuredClone(memories)}:{}),...(strip==null?{}:{strip}),...(group?{group}:{}),...(inside?{inside:[...inside]}:{}),...(mount?{mount:{...mount}}:{}),...(lift?{lift}:{}),...(decor?{decor:structuredClone(decor)}:{}),...(size?{size}:{})}))
+ pref=p.materials;items=p.items.map(({type,x,y,r,mat,tint,size,decor,lift,mount,group,inside,strip,rests,recline,memories,presets,cabinet,hang})=>({type,x,y,r,mat,...(cabinet?{cabinet:structuredClone(cabinet)}:{}),...(hang!=null?{hang}:{}),tint:tint??null,...(rests==null?{}:{rests}),...(recline?{recline:recline.slice()}:{}),...(presets?{presets:structuredClone(presets)}:{}),...(memories?{memories:structuredClone(memories)}:{}),...(strip==null?{}:{strip}),...(group?{group}:{}),...(inside?{inside:[...inside]}:{}),...(mount?{mount:{...mount}}:{}),...(lift?{lift}:{}),...(decor?{decor:structuredClone(decor)}:{}),...(size?{size}:{})}))
  people.forEach((q,i)=>{[q[2],q[3]]=p.people[i]})
  for(let id of toggles)$(id).checked=p.visible[id]
  $('stylepick').selectedIndex=p.theme;$('scene').selectedIndex=p.scene;$('power').value=p.power

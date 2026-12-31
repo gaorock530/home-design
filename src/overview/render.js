@@ -1,4 +1,4 @@
-function render(){if(!$('tour').hidden)return;
+function render(){if(!$('tour').hidden||studio?.entering)return;
 let w=c.clientWidth,h=c.clientHeight;if(!w||!h)return
 const illuminated=+$('power').value>0,plan=studio&&mode===1
 let fast=!!(drag||move||zooming||sliding),d=Math.min(1.65,devicePixelRatio,Math.sqrt((fast?240000:2310000)/(w*h)))
@@ -8,6 +8,7 @@ ctx.clearRect(0,0,W,H)
 let ca=Math.cos(a),sa=Math.sin(a),sp=Math.sin(p),cp=Math.cos(p),s=zoom*Math.min(W/(mode==1?15500:18600),H/(mode==1?12800:15700))
 function proj(x,y,z){x-=6900;y-=5150;z-=600;let r=x*sa+y*ca;return [W/2+dx*d+s*(x*ca-y*sa),H/2+dy*d-s*(r*sp+z*cp),z*sp-r*cp]}
 axonPick=studio&&mode!==1?studio.axon(ctx,W,H,s,d,ca,sa,cp,sp):null
+if(axonPick==='loading'){axonPick=null;return}
 if(plan)linePlan(proj,d,s)
 const overlay=plan||axonPick
 // Plan and GPU picking need no CPU raster buffers unless people are shown.

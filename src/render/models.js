@@ -96,3 +96,12 @@ function modelParts(models,colors,type,parts,o,decor,emit){
 // If edited pillows or bedding are part of a single Blender mesh, use the
 // independently addressable procedural parts for that instance.
 const usesProxy=o=>o.decor&&Object.keys(o.decor).some(k=>/枕|被|毯/.test(k))
+
+// Embedded meshes share the cabinet's pick target. Rotate the original
+// north-south cooktop so its controls face the front edge of the counter.
+function embeddedPiece(b){
+ const {type,x,y,width,depth,height}=b.source.unit
+ const [dx,dy]=turnVec(x,y,b.owner.r),hob=type==='厨房灶具'
+ return {type,x:b.owner.x+dx,y:b.owner.y+dy,r:(b.owner.r+Number(hob))%4,mat:0,
+  size:hob?[depth,width,height]:[width,depth,height]}
+}

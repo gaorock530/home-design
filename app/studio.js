@@ -583,6 +583,7 @@ function scaledZ(o,z,dz){
 /* src/store/plans.js */
 const planKey='tianqiong.floor2.plan.v1'
 const toggles=['persons','fur','fixtures','tag','door']
+let modelChoice=false
 let pref={},savedText=null,saveTimer,fineSofa=false,fineSet=false,fineRoom=false
 const libraryFormat='tianqiong.floor2.plans.v2'
 let library=null
@@ -603,12 +604,16 @@ function syncSnap(){
  }
 }
 
-function snapshot(){
+// Keep legacy automatic quality flags byte-for-byte on export. The renderer
+// sees the resolved choices even when an old scheme has all three flags off.
+function snapshot(display=false){
+ const auto=studio&&!modelChoice&&display!==true
  return {format:planKey,...(snapEnabled?{}:{snap:false}),
   ...(dress.engineering||dress.services||dress.utilities?.length||Object.keys(dress.prices||{}).length||dress.install||dress.added.length||Object.keys(dress.overrides).length?{dress:structuredClone(dress)}:{}),
   ...(JSON.stringify(outside)!==JSON.stringify(defaultSite())?{outside:structuredClone(outside)}:{}),
   ...(hasChanges(shell)||Object.keys(shell.symbols||{}).length?{shell:structuredClone(shell)}:{}),
-  ...(solar?{solar:{...solar}}:{}),fineSofa,fineSet,fineRoom,measurements,speed:$('speed').selectedIndex,fov:+$('fov').value,theme,scene,power:+$('power').value,materials:pref,items,surfaces,swings,clearance,probe,
+  ...(solar?{solar:{...solar}}:{}),...(modelChoice&&!fineSofa&&!fineSet&&!fineRoom?{modelChoice:true}:{}),
+  fineSofa:!auto&&fineSofa,fineSet:!auto&&fineSet,fineRoom:!auto&&fineRoom,measurements,speed:$('speed').selectedIndex,fov:+$('fov').value,theme,scene,power:+$('power').value,materials:pref,items,surfaces,swings,clearance,probe,
   people:people.map(q=>q.slice(2)),visible:Object.fromEntries(toggles.map(id=>[id,$(id).checked]))}
 }
 function store(data){
@@ -712,11 +717,11 @@ function validLinks(plan){
 function validItems(list){
  return Array.isArray(list)&&list.length<=200&&list.every(o=>o&&kit.has(o.type)&&validRecline(o)&&validMemories(o)&&validPresets(o)&&(o.rests===undefined||o.type===g513&&integer(o.rests,0,3))&&(o.strip===undefined||hasStrip(o)&&integer(o.strip,0,100))&&validMount(o.mount)&&
   Number.isFinite(o.x)&&Number.isFinite(o.y)&&getRoom(o.x,o.y)>=0&&
-  (o.lift===undefined||Number.isFinite(o.lift)&&o.lift>=0&&o.lift<=1550)&&(o.decor===undefined||validOverrides(o.decor))&&(o.size===undefined||validSize(o.size))&&Number.isFinite(o.r)&&o.r>=0&&o.r<4&&integer(o.mat,0,5)&&(o.tint==null||colorCode(o.tint)))
+  (o.lift===undefined||Number.isFinite(o.lift)&&o.lift>=0&&o.lift<=1550)&&(o.decor===undefined||validOverrides(o.decor))&&(o.size===undefined||validSize(o.size))&&validCabinet(o)&&Number.isFinite(o.r)&&o.r>=0&&o.r<4&&integer(o.mat,0,5)&&(o.tint==null||colorCode(o.tint)))
 }
 function validPlan(p){
  return p?.format===planKey&&(p.snap===undefined||typeof p.snap==='boolean')&&(p.dress===undefined||validDress(p.dress))&&(p.outside===undefined||validSite(p.outside))&&(p.shell===undefined||!shellIssue(p.shell))&&(p.solar===undefined||validSolar(p.solar))&&(p.speed===undefined||integer(p.speed,0,2))&&(p.fov===undefined||integer(p.fov,48,92))&&
-  (p.fineRoom===undefined||typeof p.fineRoom==='boolean')&&(p.fineSet===undefined||typeof p.fineSet==='boolean')&&(p.fineSofa===undefined||typeof p.fineSofa==='boolean')&&integer(p.theme,0,2)&&integer(p.scene,0,2)&&integer(p.power,0,150)&&
+  (p.modelChoice===undefined||p.modelChoice===true)&&(p.fineRoom===undefined||typeof p.fineRoom==='boolean')&&(p.fineSet===undefined||typeof p.fineSet==='boolean')&&(p.fineSofa===undefined||typeof p.fineSofa==='boolean')&&integer(p.theme,0,2)&&integer(p.scene,0,2)&&integer(p.power,0,150)&&
   validExtras(p)&&validMaterials(p.materials)&&validItems(p.items)&&validLinks(p)&&toggles.every(k=>typeof p.visible?.[k]==='boolean')&&
   Array.isArray(p.people)&&p.people.length===people.length&&p.people.every(q=>Array.isArray(q)&&q.length===2&&
    q.every(Number.isFinite)&&getRoom(...q)>=0)
@@ -728,10 +733,12 @@ function restorePlan(p,keepView=false){
  shell=structuredClone(p.shell||blankShell())
  outside=structuredClone(p.outside||defaultSite())
  solar=p.solar?{...p.solar}:null
+ modelChoice=p.modelChoice===true||!!(p.fineSofa||p.fineSet||p.fineRoom)
  fineSofa=!!p.fineSofa;fineSet=!!p.fineSet;fineRoom=!!p.fineRoom
+ if(studio&&!modelChoice)fineSofa=fineSet=fineRoom=true
  measurements=readMeasures(p.measurements);syncMeasures()
  surfaces={...p.surfaces};swings=p.swings||{};clearance=p.clearance??800;probe=p.probe??null
- pref=p.materials;items=p.items.map(({type,x,y,r,mat,tint,size,decor,lift,mount,group,inside,strip,rests,recline,memories,presets})=>({type,x,y,r,mat,tint:tint??null,...(rests==null?{}:{rests}),...(recline?{recline:recline.slice()}:{}),...(presets?{presets:structuredClone(presets)}:{}),...(memories?{memories:structuredClone(memories)}:{}),...(strip==null?{}:{strip}),...(group?{group}:{}),...(inside?{inside:[...inside]}:{}),...(mount?{mount:{...mount}}:{}),...(lift?{lift}:{}),...(decor?{decor:structuredClone(decor)}:{}),...(size?{size}:{})}))
+ pref=p.materials;items=p.items.map(({type,x,y,r,mat,tint,size,decor,lift,mount,group,inside,strip,rests,recline,memories,presets,cabinet,hang})=>({type,x,y,r,mat,...(cabinet?{cabinet:structuredClone(cabinet)}:{}),...(hang!=null?{hang}:{}),tint:tint??null,...(rests==null?{}:{rests}),...(recline?{recline:recline.slice()}:{}),...(presets?{presets:structuredClone(presets)}:{}),...(memories?{memories:structuredClone(memories)}:{}),...(strip==null?{}:{strip}),...(group?{group}:{}),...(inside?{inside:[...inside]}:{}),...(mount?{mount:{...mount}}:{}),...(lift?{lift}:{}),...(decor?{decor:structuredClone(decor)}:{}),...(size?{size}:{})}))
  people.forEach((q,i)=>{[q[2],q[3]]=p.people[i]})
  for(let id of toggles)$(id).checked=p.visible[id]
  $('stylepick').selectedIndex=p.theme;$('scene').selectedIndex=p.scene;$('power').value=p.power
@@ -1079,6 +1086,7 @@ function sofaShift(o,candidate){
  return from.offset*dimensions(o)[1]/from.depth-to.offset*dimensions(candidate)[1]/to.depth
 }
 function pieceParts(o,k){
+ if(cabinetTypes[o.type])return cabinetParts(o)
  if(o.type!==g513)return k.list
  const p=sofaPose(o)
  if(!p.some(Boolean))return k.list
@@ -1122,6 +1130,142 @@ function validMemories(o){
  const range=products.get(o.type)?.rise
  return (o.type===g513||!!range)&&Array.isArray(slots)&&slots.length===2&&slots.every(v=>
   v===null||validPresetValue(o,v))
+}
+
+;
+/* src/model/cabinet.js */
+// The case dimensions stay editable. Appliance and board dimensions are in mm.
+const cabinetTypes={
+ 定制衣柜:{size:[1600,600,2300],bays:['挂衣','柜门','层板'],shelves:4},
+ 定制橱柜:{size:[1800,620,900],bays:['柜门','抽屉','柜门'],shelves:1},
+ 定制书柜:{size:[1200,320,2100],bays:['层板','层板','层板'],shelves:5}
+}
+const inserts={
+ 洗碗机:[fittingNames.Washer,598,585,775],
+ 烤箱:[fittingNames.Oven,595,568,454],
+ '水槽 700':[fittingNames.Bowl,700,480,385],
+ '水槽 780':[fittingNames.Bowl,780,480,385],
+ 燃气灶:['厨房灶具',915,470,37]
+}
+const cabinetOptions=type=>['层板','柜门','抽屉',...(type==='定制橱柜'?Object.keys(inserts):['挂衣'])]
+for(const [type,{size:[w,d,h]}] of Object.entries(cabinetTypes)){
+ products.set(type,{color:'#c59e76',tones:{原木:'#c59e76',暖白:'#eee8dc',深胡桃:'#644935'},
+  spec:'添加后编辑分格、层板和尺寸。板厚 18 mm。'+(type==='定制橱柜'?'可按格嵌入电器，台面高为柜高。开孔、散热和接管需按实物复核。':''),
+  boxes:[[-w/2,-d/2,0,w/2,d/2,h,10]]})
+}
+const wallTV='壁挂电视',wallHood='壁挂油烟机'
+products.set(wallTV,{wall:true,bottom:900,color:'#171d24',spec:'薄边屏和背挂架。示意尺寸，可调整离地高度。',
+ sizes:[[1450,75,835],[1230,75,710],[1670,75,960]],
+ boxes:[[-725,-32,0,725,5,835,4],[-716,-37.5,14,716,-32,826,10],[-245,5,240,245,37.5,595,8],[-19,-36,4,19,-32,9,7]]})
+products.set(wallHood,{wall:true,bottom:1500,color:'#34373c',spec:'顶吸式 · 集烟罩、滤网与烟道外壳。尺寸与高度为示意。',
+ boxes:[[-450,-250,4,450,250,76,10],[-446,-249,76,446,248,88,8],[-220,-20,88,220,250,700,10],
+ [-375,-208,88,375,220,138,4],[-118,-252,20,118,-250,58,4],
+ ...[-54,-18,18,54].map(x=>[x-7,-254,34,x+7,-252,42,7]),
+ ...Array.from({length:21},(_,i)=>[i*34-350,-180,0,i*34-330,190,4,8])]})
+const wallAppliance=type=>[wallTV,wallHood,fittingNames.Heater].includes(type)
+function cabinetSpec(o){
+ const def=cabinetTypes[o.type]
+ return o.cabinet||{bays:def.bays,shelves:def.shelves}
+}
+function cabinetLayout(o){
+ const [w,d,h]=dimensions(o),{bays,shelves}=cabinetSpec(o)
+ const kitchen=o.type==='定制橱柜'
+ let depth=kitchen?300:200,height=Math.max(kitchen?450:360,120+shelves*45)
+ const widths=bays.map(name=>{
+  const unit=inserts[name]
+  if(!unit){
+   if(name==='挂衣'){depth=Math.max(depth,480);height=Math.max(height,950)}
+   return 200
+  }
+  const top=name==='燃气灶'||name.startsWith('水槽')
+  depth=Math.max(depth,unit[2]+(top?70:12))
+  height=Math.max(height,top?550:unit[3]+(name==='洗碗机'?30:125))
+  return unit[1]+(top?40:6)
+ })
+ const min=widths.reduce((sum,n)=>sum+n,18*(bays.length+1))
+ const issue=w<min||h<height||d<depth?'当前分格至少需要 '+min+' × '+depth+' × '+height+' mm（宽 × 深 × 高）':
+  h+Math.max(0,...bays.map(name=>name.startsWith('水槽')||name==='燃气灶'?inserts[name][3]:0))>2800?'台面设备超过层高':''
+ const extra=(w-min)/bays.length
+ return {widths:widths.map(n=>n+extra),issue}
+}
+function validCabinet(o){
+ if(o.hang!==undefined&&(!wallAppliance(o.type)||!Number.isFinite(o.hang)||o.hang<0||o.hang+dimensions(o)[2]>2800))return false
+ if(!Object.hasOwn(cabinetTypes,o.type))return o.cabinet===undefined
+ if(o.cabinet!==undefined&&(!o.cabinet||typeof o.cabinet!=='object'))return false
+ const cfg=cabinetSpec(o)
+ return Array.isArray(cfg.bays)&&integer(cfg.bays.length,1,8)&&integer(cfg.shelves,0,10)&&
+  cfg.bays.every(name=>cabinetOptions(o.type).includes(name))&&!cabinetLayout(o).issue
+}
+function cabinetParts(o){
+ const [w,d,h]=dimensions(o),{bays,shelves}=cabinetSpec(o),{widths,issue}=cabinetLayout(o)
+ if(issue)return kit.get(o.type).list
+ const [sx,sy,sz]=scaleFactors(o),parts=[]
+ const kitchen=o.type==='定制橱柜',top=h-(kitchen?30:18),front=-d/2,back=d/2
+ function board(x,y,z,u,v,t,material=10){
+  if(u<=x||v<=y||t<=z)return
+  const b=['家具/'+o.type,x/sx,y/sy,z/sz,u/sx,v/sy,t/sz,material]
+  parts.push(b)
+  return b
+ }
+ function door(l,r,z,t,drawer=false){
+  if(t-z<12)return
+  const n=!drawer&&r-l>650?2:1
+  for(let i=0;i<n;i++){
+   const width=(r-l)/n,x=l+width*i
+   board(x+2,front+6,z+2,x+width-2,front+24,t-2)
+   if(t-z<70)continue
+   const y=Math.min(t-44,z+1040)
+   if(!drawer&&t-z>400){
+    const a=x+(n===2&&!i?width-36:36)
+    board(a-5,front,y-118,a+5,front+6,y,4)
+   }else board(x+width/2-52,front,y-4,x+width/2+52,front+6,y+4,4)
+  }
+ }
+ let l=-w/2+18
+ board(-w/2,front+24,0,l,back,top)
+ bays.forEach((name,i)=>{
+  const r=l+widths[i],x=(l+r)/2,unit=inserts[name]
+  const cut=name.startsWith('水槽')||name==='燃气灶'
+  board(r,front+24,0,r+18,back,top)
+  board(l,back-8,65,r,back,top,11)
+  if(name!=='洗碗机'){
+   board(l,front+24,62,r,back-8,80)
+   board(l,front+65,0,r,front+83,62,4)
+  }
+  const a=i?l-9:l-18,b=i===bays.length-1?r+18:r+9
+  if(cut){
+   const dx=unit[1]/2-14,dy=unit[2]/2-14
+   board(a,front,top,x-dx,back,h,27);board(x+dx,front,top,b,back,h,27)
+   board(x-dx,front,top,x+dx,-dy,h,27);board(x-dx,dy,top,x+dx,back,h,27)
+   door(l,r,62,top)
+  }else board(a,front,top,b,back,h,kitchen?27:10)
+  if(unit){
+   const [type,width,depth,height]=unit
+   const z=cut?h:name==='洗碗机'?0:Math.min(900,top-height-5)
+   const y=cut?0:front+depth/2
+   const proxy=board(x-width/2,y-depth/2,z,x+width/2,y+depth/2,z+height,4)
+   proxy.unit={type,x,y,width,depth,height}
+   if(!cut){
+    for(const [start,end] of [[l,x-width/2-2],[x+width/2+2,r]])board(start,front+6,80,end,front+24,top)
+    if(z>80){board(l,front+24,z-18,r,back-8,z);door(l,r,62,z)}
+    door(l,r,z+height,top)
+   }
+  }else if(name==='挂衣'){
+   board(l,front+25,top-238,r,back-8,top-220)
+   board(l,-12,top-330,r,12,top-306,8)
+  }else if(name==='抽屉'){
+   const n=Math.max(2,Math.round((top-62)/230)),step=(top-62)/n
+   for(let j=0;j<n;j++)door(l,r,62+j*step,62+(j+1)*step,true)
+  }else{
+   for(let j=1;j<=shelves;j++){
+    const z=80+(top-80)*j/(shelves+1)
+    board(l,front+25,z-9,r,back-8,z+9)
+   }
+   if(name==='柜门')door(l,r,62,top)
+  }
+  l=r+18
+ })
+ return parts
 }
 
 ;
@@ -1462,6 +1606,7 @@ function overlap(a,b){return a[0]<b[2]-.01&&a[2]>b[0]+.01&&a[1]<b[3]-.01&&a[3]>b
 function topFirst(a,b){return (b.lift||0)-(a.lift||0)||+rug(a)-+rug(b)}
 function rug(o){return o.type==='客厅地毯'}
 function elevation(o){
+ if(o.hang!=null)return o.hang
  if(o.lift)return o.lift
  const bottom=products.get(o.type)?.bottom
  if(bottom)return bottom
@@ -2270,7 +2415,7 @@ function planHit(x,y){
 
 ;
 /* src/overview/render.js */
-function render(){if(!$('tour').hidden)return;
+function render(){if(!$('tour').hidden||studio?.entering)return;
 let w=c.clientWidth,h=c.clientHeight;if(!w||!h)return
 const illuminated=+$('power').value>0,plan=studio&&mode===1
 let fast=!!(drag||move||zooming||sliding),d=Math.min(1.65,devicePixelRatio,Math.sqrt((fast?240000:2310000)/(w*h)))
@@ -2280,6 +2425,7 @@ ctx.clearRect(0,0,W,H)
 let ca=Math.cos(a),sa=Math.sin(a),sp=Math.sin(p),cp=Math.cos(p),s=zoom*Math.min(W/(mode==1?15500:18600),H/(mode==1?12800:15700))
 function proj(x,y,z){x-=6900;y-=5150;z-=600;let r=x*sa+y*ca;return [W/2+dx*d+s*(x*ca-y*sa),H/2+dy*d-s*(r*sp+z*cp),z*sp-r*cp]}
 axonPick=studio&&mode!==1?studio.axon(ctx,W,H,s,d,ca,sa,cp,sp):null
+if(axonPick==='loading'){axonPick=null;return}
 if(plan)linePlan(proj,d,s)
 const overlay=plan||axonPick
 // Plan and GPU picking need no CPU raster buffers unless people are shown.
@@ -2586,12 +2732,13 @@ function requiredBundles(plan){
  if(plan.fineRoom&&(plan.visible.fur||plan.visible.fixtures&&plan.theme===0))keys.push('room')
  if(plan.visible.fur){
   if(plan.fineSet&&plan.items.some(o=>setTypes.includes(o.type)))keys.push('set')
-  if(plan.items.some(o=>kit.get(o.type)?.service))keys.push('services')
+  const appliances=plan.items.flatMap(o=>o.type==='定制橱柜'?cabinetSpec(o).bays:[])
+  if(appliances.includes('燃气灶')||plan.items.some(o=>kit.get(o.type)?.service))keys.push('services')
   if(plan.items.some(o=>o.type===piano||o.type===gaming))keys.push('products')
   if(plan.items.some(o=>Object.values(salonNames).includes(o.type)))keys.push('salon')
   for(const key of ['family','activeSet','fittings','recliners']){
    const types=Object.values(bundles[key].names)
-   if(plan.items.some(o=>types.includes(o.type)))keys.push(key)
+   if(plan.items.some(o=>types.includes(o.type))||appliances.some(name=>types.includes(inserts[name]?.[0])))keys.push(key)
   }
  }
  return keys
@@ -2647,9 +2794,9 @@ function sofaStatus(){
  if(active&&visible&&fineSofa&&sofaFailed)$('engine').textContent='沙发加载失败 · 已回退轻量版'
 }
 // Several packs can finish in the same frame on local storage.
-let furnitureFrame
+let furnitureFrame,walkPending
 function refreshFurniture(){
- if(furnitureFrame)return
+ if(furnitureFrame||walkPending)return
  furnitureFrame=requestAnimationFrame(()=>{
   furnitureFrame=0
   if(active)build()
@@ -2663,13 +2810,13 @@ function loadSofa(){
    return r.arrayBuffer()
   }).then(decodeFurniture).then(asset=>{
    sofaAsset=asset
-   if(active&&fineSofa)refreshFurniture()
+   if(active&&!entering&&fineSofa)refreshFurniture()
   },()=>{sofaFailed=true}).finally(sofaStatus)
  }
  return sofaRequest
 }
 function setStatus(){
- const required=requiredBundles(snapshot())
+ const required=requiredBundles(snapshot(true))
  for(const key of ['set','room']){
   const pack=bundles[key]
   $(key+'Info').textContent=!(key==='room'?fineRoom:fineSet)?'':pack.failed?'家具加载失败，已回退轻量版':
@@ -2688,7 +2835,7 @@ function loadBundle(key){
    return r.arrayBuffer()
   }).then(buffer=>decodeFurniture(buffer,pack.names)).then(asset=>{
    pack.asset=asset
-   if(active&&requiredBundles(snapshot()).includes(key))refreshFurniture()
+   if(active&&!entering&&requiredBundles(snapshot(true)).includes(key))refreshFurniture()
   },()=>{pack.failed=true}).finally(setStatus)
  }
  return pack.request
@@ -2713,7 +2860,7 @@ function loadIndirect(){
  return indirectRequest
 }
 // One diffuse image and one packed normal-XY / roughness image per finish.
-const textureCache=new Map(),pendingMaps=new Map()
+const textureCache=new Map(),pendingMaps=new Map(),unavailableMaps=new Set()
 let texturesReady,mapKey
 function finishIDs(materials){
  return patterns.map((row,i)=>row[1+Math.max(0,materials['pattern'+i]??0)][0])
@@ -2724,12 +2871,13 @@ function loadMap(id,detail){
  const image=new Image()
  image.src='assets/materials/'+key+'.webp'
  const request=image.decode().then(()=>{
+  unavailableMaps.delete(key)
   const tex=new THREE.Texture(image)
   tex.wrapS=tex.wrapT=THREE.MirroredRepeatWrapping
   tex.needsUpdate=true
   if(!textureCache.has(id))textureCache.set(id,{images:[]})
   textureCache.get(id).images[+detail]=tex
- }).catch(()=>pendingMaps.delete(key))
+ }).catch(()=>{unavailableMaps.add(key);pendingMaps.delete(key)})
  pendingMaps.set(key,request)
  return request
 }
@@ -2749,7 +2897,7 @@ async function stageMaps(ids,key){
  refreshTextures()
 }
 function requestMaps(){
- const ids=finishIDs(pref),key=ids.join('/')
+ const ids=finishIDs(pref),key=ids.join('/')+Boolean(gpu)
  if(mapKey===key)return
  mapKey=key
  $('textureStatus').textContent=''
@@ -2775,6 +2923,7 @@ function currentMaps(){
 }
 refreshTextures=()=>{
  requestMaps()
+ if(entering)return
  if(active){
   if(gpu)gpu.bind()
   else refreshLight()
@@ -3810,6 +3959,15 @@ function modelParts(models,colors,type,parts,o,decor,emit){
 // independently addressable procedural parts for that instance.
 const usesProxy=o=>o.decor&&Object.keys(o.decor).some(k=>/枕|被|毯/.test(k))
 
+// Embedded meshes share the cabinet's pick target. Rotate the original
+// north-south cooktop so its controls face the front edge of the counter.
+function embeddedPiece(b){
+ const {type,x,y,width,depth,height}=b.source.unit
+ const [dx,dy]=turnVec(x,y,b.owner.r),hob=type==='厨房灶具'
+ return {type,x:b.owner.x+dx,y:b.owner.y+dy,r:(b.owner.r+Number(hob))%4,mat:0,
+  size:hob?[depth,width,height]:[width,depth,height]}
+}
+
 ;
 /* src/render/preview.js */
 // Share one small offscreen renderer between the catalogue and property sheet.
@@ -4010,12 +4168,13 @@ function productPreview(el,o){
 ;
 /* src/render/axon.js */
 // Dedicated orthographic pass. Only the decoded assets are shared with the walkthrough.
-let plate,plateFailed=false
+let plate,plateFailed=false,waitingForPlate
 const detailedPlan=p=>({...p,fineRoom:true,fineSofa:true,fineSet:true})
+const displayPlan=p=>studio&&!p.modelChoice&&!p.fineRoom&&!p.fineSofa&&!p.fineSet?detailedPlan(p):p
 function plateAssets(plan){
  const jobs=requiredBundles(plan).map(loadBundle)
  for(const id of finishIDs(plan.materials))jobs.push(loadMap(id,false))
- if(plan.visible.fur&&plan.items.some(o=>o.type==='沙发'))jobs.push(loadSofa())
+ if(plan.fineSofa&&plan.visible.fur&&plan.items.some(o=>o.type==='沙发'))jobs.push(loadSofa())
  return Promise.all(jobs)
 }
 function axon(pen,w,h,s,d,ca,sa,cp,sp){
@@ -4024,8 +4183,6 @@ function axon(pen,w,h,s,d,ca,sa,cp,sp){
   if(!plateFailed&&!plate){
    const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{antialias:true,alpha:true})
    if(gl&&window.THREE){
-    // Start fetching the active plan before allocating the shadow map and renderer.
-    plateAssets(detailedPlan(snapshot()))
     plate=createPlate(canvas,gl)
    }
    else plateFailed=true
@@ -4109,7 +4266,7 @@ function createPlate(canvas,gl){
    #include <opaque_fragment>
   `)
  }
- let solid,picks,boxes,stamp,loading,revision=-1,assets=0,cutAngle
+ let solid,picks,boxes,stamp,revision=-1,cutAngle
  const clips=[]
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();draw()})
  canvas.addEventListener('webglcontextrestored',()=>{boxes=null;revision=-1;draw()})
@@ -4118,24 +4275,28 @@ function createPlate(canvas,gl){
   const packs=requiredBundles(plan)
   const sofa=plan.visible.fur&&items.some(o=>o.type==='沙发')
   const patterns=finishIDs(pref)
-  const request=[...packs,sofa,...patterns].join('/')
-  if(request!==loading){
-   loading=request
-   const missing=packs.some(k=>!bundles[k].asset)||sofa&&!sofaAsset||patterns.some(id=>!textureCache.get(id)?.images[0])
-   if(missing)plateAssets(plan).then(()=>{
-    if(request!==loading)return
-    assets++;if(!active&&mode!==1)draw()
-   })
+  const missing=packs.some(k=>!bundles[k].asset&&!bundles[k].failed)||sofa&&!sofaAsset&&!sofaFailed||
+    patterns.some(id=>!textureCache.get(id)?.images[0]&&!unavailableMaps.has(id))
+  if(missing){
+   if(!waitingForPlate){
+    viewLoad.show('正在加载精细模型')
+    waitingForPlate=plateAssets(plan).finally(()=>{
+     waitingForPlate=null
+     if(!active&&!entering&&mode!==1)draw()
+    })
+   }
+   return null
   }
   $('qualityNote').textContent=packs.some(k=>bundles[k].failed)||sofa&&sofaFailed?'部分模型使用简化外形':
-    packs.some(k=>!bundles[k].asset)||sofa&&!sofaAsset?'正在载入精细模型…':
     patterns.some(id=>!textureCache.get(id)?.images[0])?'部分纹理使用底色':''
   return furnitureModels(plan)
  }
  const motors=new Map(),loads=new Map()
  function rebuild(){
+  const models=prepare()
+  if(!models)return false
   motors.clear();loads.clear()
-  const models=prepare(),palette=M.P.map(rgb)
+  const palette=M.P.map(rgb)
   clips.length=0;cutAngle=null
   const xyz=[],norm=[],style=[],tints=[],indices=[],ranges=[]
   const maps=patterns.map((_,i)=>patternAt(i))
@@ -4172,22 +4333,25 @@ function createPlate(canvas,gl){
   }
   const ids=new Map(M.B.map((b,i)=>[b,i]))
   const modeled=new Set(),ornaments=new Set()
-  if($('fur').checked)for(const {o,boxes} of placed){
+  const nested=M.B.filter(b=>b.source?.unit&&models.has(b.source.unit.type))
+  const instances=nested.map(b=>({o:embeddedPiece(b),boxes:[b]}))
+  if($('fur').checked)for(const {o,boxes} of placed.concat(instances)){
    const parts=models.get(o.type)
    if(!parts||!boxes.length||usesProxy(o)||!boxes.some(visible))continue
    const id=ids.get(boxes.find(b=>!b.accessory)||boxes[0]),[sx,sy,sz]=scaleFactors(o)
+   const dz=boxes[0].source.unit?boxes[0][3]-kit.get(o.type).z:boxes[0].dz
    modelParts(models,palette,o.type,parts,o,false,(points,index,tint,mat,strip,part)=>{
     trackMotor(motors,o,part,xyz.length/3,boxes[0].dz)
     for(const v of points){
      ;[v[0],v[1]]=position(o,v[0],v[1])
-     v[2]=scaledZ(o,v[2],boxes[0].dz)
+     v[2]=scaledZ(o,v[2],dz)
      const [x,y,z]=v.normal
      v.normal=[...turnVec(x/sx,y/sy,o.r),z/sz]
     }
     batch(id,0,mat,tint,points,index)
    })
    modeled.add(o)
-   if(elevation(o)<320){
+   if(!boxes[0].source.unit&&elevation(o)<320){
     if(o.type===g513||products.get(o.type)?.rise){
      for(const b of boxes)if(b[3]<110)contact(outline(b))
     }else contact(outline(footprint(o)))
@@ -4198,6 +4362,7 @@ function createPlate(canvas,gl){
    let [name,,,z,,,top,m]=b
    const wall=name.startsWith('墙体/'),floor=b.patch||name.startsWith('地面/')
    if(!visible(b)||name.startsWith('房门/')&&!$('door').checked)return
+   if(b.source?.unit&&models.has(b.source.unit.type))return
    if(modeled.has(b.owner)&&(!b.accessory||/枕|被|毯/.test(b.accessory))&&!(b.owner.type==='茶几'&&b.source[3]>=410))return
    const value=b.customDecor&&accessories.get(b.accessory).value
    if(value&&!value.replica&&models.has(value.type)){
@@ -4289,8 +4454,11 @@ function createPlate(canvas,gl){
   if(first)return picks.find(r=>r.end>first.faceIndex)
  }
  function paint(pen,w,h,s,d,ca,sa,cp,sp){
-  const next=JSON.stringify([mode,assets,surfaces,patterns.map((_,i)=>patternAt(i)),pref.pattern0,pref.hideRug,tileSize(25),tileSize(26),tileSize(25,'Y'),tileSize(26,'Y'),M.P,$('fur').checked,$('fixtures').checked,$('door').checked])
-  if(boxes!==M.B||stamp!==next){rebuild();stamp=next}
+  const next=JSON.stringify([mode,surfaces,patterns.map((_,i)=>patternAt(i)),pref.pattern0,pref.hideRug,tileSize(25),tileSize(26),tileSize(25,'Y'),tileSize(26,'Y'),M.P,$('fur').checked,$('fixtures').checked,$('door').checked])
+  if(boxes!==M.B||stamp!==next){
+   if(rebuild()===false)return 'loading'
+   stamp=next
+  }
   section(ca,sa)
   if(revision!==lightRevision)relight()
   if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false)
@@ -4337,7 +4505,26 @@ function createPlate(canvas,gl){
 ;
 /* src/walk/geometry.js */
 const walkMotors=new Map()
+function initRenderer(){
+ if(!attempt){attempt=true;try{gpu=makeGPU()}catch(e){console.warn(e)}}
+}
 function build(){
+walkCache=null
+if(active&&studio){
+ const plan=snapshot(true)
+ if(requiredBundles(plan).some(k=>!bundles[k].asset&&!bundles[k].failed)||
+    plan.fineSofa&&plan.visible.fur&&!sofaAsset&&!sofaFailed&&plan.items.some(o=>o.type==='沙发')){
+  const pending=walkPending=plateAssets(plan)
+  viewLoad.show('加载漫游场景 · 精细模型')
+  pending.then(()=>{
+   if(walkPending!==pending)return
+   walkPending=null;build()
+   if(!free(X,Y)&&!warp(X,Y))go(0)
+  })
+  return
+ }
+ walkPending=null
+}
 if(furnitureFrame){cancelAnimationFrame(furnitureFrame);furnitureFrame=0}
 walkMotors.clear()
 if(jump.dataset.key!==zoneStamp){
@@ -4348,14 +4535,14 @@ if(jump.dataset.key!==zoneStamp){
 refreshShell()
 mapLayer=null
 const key=JSON.stringify([theme,sceneDress(),items.map(o=>o.decor),$('fur').checked,$('fixtures').checked,pref.hideRug,
- items.map(o=>[o.type,o.x,o.y,o.size,o.r,o.lift,o.rests,o.recline])])
+ items.map(o=>[o.type,o.x,o.y,o.size,o.r,o.lift,o.rests,o.recline,o.hang,o.cabinet])])
 const bake=key!==bakedLayout
 if(bake){
  movableCasters.length=0;tableContact.fill(0)
  occlusion??=new Float32Array(shellAO.length)
  occlusion.set(shellAO)
 }
-if(!attempt){attempt=true;try{gpu=makeGPU()}catch(e){console.warn(e)}}
+initRenderer()
 mesh=[];blocks=[]
 let styles=[]
 for(let b of M.B)if(b.owner&&b[7]>=29)styles[b[7]]=b.owner.mat
@@ -4503,7 +4690,7 @@ function detail(n,x,y,z,u,v,t,m){
  }
  return false
 }
-function localMesh(o,dz,emit){
+function localMesh(o,dz,emit,owner=o){
  let start=mesh.length,seen=new Set(),[sx,sy,sz]=scaleFactors(o)
  function normal(n){
   if(!o.size)return [...turnVec(n[0],n[1],o.r),n[2]]
@@ -4513,7 +4700,7 @@ function localMesh(o,dz,emit){
  emit()
  for(let i=start;i<mesh.length;i++){
   let face=mesh[i]
-  face[7]=o
+  face[7]=owner
   ;[face[2],face[3],face[4]]=normal(face.slice(2,5))
   for(let pt of face[0])if(!seen.has(pt)){
    seen.add(pt)
@@ -4634,7 +4821,7 @@ if($('fur').checked){
   ornament('搁板花器',null,()=>shape(10530,4000,1360,10720,4230,1640,12))
  }
 }
-const models=furnitureModels(snapshot())
+const models=furnitureModels(snapshot(true))
 function emitModel(type,parts,o,decor=false){
  modelParts(models,colors,type,parts,o,decor,(points,index,tint,mat,strip,part)=>{
   if(gpu&&!decor)trackMotor(walkMotors,o,part,points,o?elevation(o)-kit.get(o.type).z:0)
@@ -4691,7 +4878,10 @@ if(value&&!value.replica&&models.has(value.type)&&!(value.type==='吊灯'&&z>=va
 }else if(b.owner){
  let src=b.source.slice();src[7]=m
  if(m>=29&&!b.owner.mat)styles[m]=b.owner.type==="沙发"?3:[6,9,2].includes(b.source[7])?1:[8,11,13].includes(b.source[7])?2:0
- if(models.has(b.owner.type)&&b.owner.type.includes('床头柜')&&b.accessory){
+ if(b.source.unit&&models.has(b.source.unit.type)){
+  const unit=embeddedPiece(b)
+  localMesh(unit,z-kit.get(unit.type).z,()=>emitModel(unit.type,models.get(unit.type),unit),b.owner)
+ }else if(models.has(b.owner.type)&&b.owner.type.includes('床头柜')&&b.accessory){
   if(src[3]===480&&$('fixtures').checked)localMesh(b.owner,b.dz,()=>emitModel('床头灯',models.get('床头灯'),b.owner))
  }else if(!models.has(b.owner.type)||usesProxy(b.owner)||b.owner.type==='茶几'&&b.source[3]>=410)localMesh(b.owner,b.dz,()=>{if(!detail(...src))block(src)})
 }else if(!detail(...(b.original||b)))block(b.original||b,n.startsWith('地面/')?1:n.startsWith('墙体/')?3:0)
@@ -4746,6 +4936,7 @@ bakedLayout=key
 refreshLight()
 if(gpu)try{gpu.upload()}catch{gpu.discard();gpu=null}
 $('engine').textContent=gpu?'Three.js · GPU 加速':'兼容渲染'
+if(gpu)walkCache={boxes:M.B,state:JSON.stringify(snapshot(true))}
 setStatus();invalidate()
 }
 
@@ -4970,17 +5161,37 @@ let shifting=!!(l||f||rot||tilt||(pan&&dirty));if(shifting)settle=time+145;let m
 if(shifting&&quality&&dt>0){stats+=dt;if(++frames===24){let mean=stats/frames;frames=stats=0
 if(gpu){if(mean>.024)frameBudget=Math.max(200000,Math.round(frameBudget*.68));else if(mean<.0176)frameBudget=Math.min(1250000,Math.round(frameBudget*1.14))}
 else if(mean>.027)softBudget=Math.max(59000,Math.round(softBudget*.8));else if(mean<.018)softBudget=Math.min(145000,Math.round(softBudget*1.12))}}
-if(dirty||quality!==moving){paint(moving);dirty=false;quality=moving;viewLoad.painted()}
+if(!walkPending&&(dirty||quality!==moving)){paint(moving);dirty=false;quality=moving;viewLoad.painted()}
 tick=moving?requestAnimationFrame(loop):0
 }
 function release(){settle=0;keys.clear();pad=pan=null;stickX=stickY=0;$('stick').style.transform=''}
-function leave(){if(!active)return;viewLoad.overview(mode);$('finishes').hidden=true;active=false;release();cancelAnimationFrame(tick);tick=0;screen.hidden=true;$('opts').hidden=true;draw();$('enter').focus();studio?.left()}
+function leave(){if(!active)return;walkPending=null;viewLoad.overview(mode);$('finishes').hidden=true;active=false;release();cancelAnimationFrame(tick);tick=0;screen.hidden=true;$('opts').hidden=true;draw();$('enter').focus();studio?.left()}
 $('enter').onclick=()=>startTour(false)
-function startTour(resume){
+let entering,walkCache
+const nextPaint=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+async function startTour(resume){
+if(entering||active)return
 viewLoad.show('加载漫游场景')
+if(studio){
+ screen.hidden=false
+ const ticket=entering={}
+ // Allow the browser to composite the transition before GL setup and mesh assembly.
+ await nextPaint();await nextPaint()
+ if(entering!==ticket)return
+ initRenderer()
+ requestMaps()
+ await Promise.all([plateAssets(snapshot(true)),texturesReady])
+ if(entering!==ticket)return
+ viewLoad.show('加载漫游场景 · 准备光影')
+ await nextPaint()
+ if(entering!==ticket)return
+ entering=null
+}
 $('finishes').hidden=true;
 screen.hidden=false;active=true;release();$('ws').selectedIndex=theme;$('wl').selectedIndex=scene;$('wp').checked=$('persons').checked;$('wf').checked=$('fur').checked
-build();requestMaps()
+if(gpu&&walkCache?.boxes===M.B&&walkCache.state===JSON.stringify(snapshot(true)))invalidate()
+else build()
+requestMaps()
 if(resume&&free(X,Y))invalidate()
 else go(0)
 $('enter').blur();studio?.syncView()
@@ -5342,7 +5553,7 @@ function capture(side,label){
 }
 async function compareViews(models){
  const other=library?.plans[+$('planList').value],original=library
- const saved=snapshot()
+ const saved=snapshot(true),originalChoice=modelChoice
  if(models&&(!saved.visible.fur||!items.some(o=>o.type==='沙发')))return draftError('请先在当前方案中显示沙发，并将视角移到沙发前。')
  const valid=()=>$('draft').open&&library===original&&items===saved.items&&fineSofa===saved.fineSofa&&fineSet===saved.fineSet&&fineRoom===saved.fineRoom&&
   (models||other===library.plans[+$('planList').value])
@@ -5351,7 +5562,7 @@ async function compareViews(models){
   if(!valid())return
   if(!models)await stageMaps(finishIDs(other.data.materials))
   if(!valid())return
-  const keys=new Set([...requiredBundles(saved),...(models?[]:requiredBundles(other.data))])
+  const keys=new Set([...requiredBundles(saved),...(models?[]:requiredBundles(displayPlan(other.data)))])
   await Promise.all([...keys].map(loadBundle))
   if(!valid())return
   if([...keys].some(key=>!bundles[key].asset))return draftError('家具模型无法加载，请检查本地 GLB 文件。')
@@ -5361,7 +5572,7 @@ async function compareViews(models){
   if(!valid())return
  }
  const needsAsset=plan=>plan.fineSofa&&plan.visible.fur&&plan.items.some(o=>o.type==='沙发')
- if(active&&(models||needsAsset(saved)||needsAsset(other.data))&&!sofaAsset){
+ if(active&&(models||needsAsset(saved)||needsAsset(displayPlan(other.data)))&&!sofaAsset){
   $('comparePlan').disabled=$('compareSofa').disabled=true
   await loadSofa()
   $('comparePlan').disabled=$('compareSofa').disabled=false
@@ -5380,13 +5591,14 @@ async function compareViews(models){
  }catch{draftError('对比画面生成失败，已恢复当前方案。')}
  finally{
   if(models)fineSofa=saved.fineSofa
-  else restorePlan(saved)
+  else{restorePlan(saved);modelChoice=originalChoice}
   if(active)build()
  }
 }
 $('compareSofa').onclick=()=>compareViews(true)
 $('comparePlan').onclick=()=>compareViews(false)
 for(const key of ['set','room'])$(key+'Mode').onchange=e=>{
+ modelChoice=true
  const enabled=!!e.target.selectedIndex
  if(key==='set')fineSet=enabled
  else fineRoom=enabled
@@ -5396,6 +5608,7 @@ for(const key of ['set','room'])$(key+'Mode').onchange=e=>{
  if(active)build()
 }
 $('sofaMode').onchange=e=>{
+ modelChoice=true
  fineSofa=!!e.target.selectedIndex;savePlan()
  if(sofaFailed)sofaRequest=null
  sofaStatus()
@@ -5488,7 +5701,7 @@ function loadProperty(){
  $('propError').textContent=$('propResult').textContent=''
  showProductSpec('propProduct',piece?o.type:null)
  stripControls($('propStrip'),o)
- if(!piece)productControls(null)
+ if(!piece){productControls(null);builtInControls(null)}
  $('pieceFields').hidden=!piece;$('propDegrees').disabled=!piece
  for(let k of 'XYZ')$('size'+k).disabled=!piece
  $('faceField').hidden=piece||surfaceCatalog.get(picked).id!==0
@@ -5601,14 +5814,15 @@ $('propForm').onsubmit=e=>{
   const size=Array.from('XYZ',k=>+$('size'+k).value)
   const same=(a,b)=>a.every((n,i)=>Math.abs(n-b[i])<.0001)
   const before=copyState()
-  if(picked.group&&(Math.abs(wrapAngle(+$('propDegrees').value)/90-picked.r)>1e-8||+$('propRoom').value!==roomOf(picked))){
+  const setup=builtInDraft(picked)
+  if(picked.group&&(setup?.face||Math.abs(wrapAngle(+$('propDegrees').value)/90-picked.r)>1e-8||+$('propRoom').value!==roomOf(picked))){
    $('propError').textContent='此家具在组 '+picked.group+' 中，请在多选组合内整体移动或旋转。';return
   }
   if(!validSize(size)){$('propError').textContent='请核对家具尺寸。';return}
   const rests=picked.type===g513?pendingRests:undefined
   const changed=picked.type===g513&&JSON.stringify(pendingPose)!==JSON.stringify(picked.recline)
-  if(changed||rests!==picked.rests||!same(size,dimensions(picked))||Math.abs(wrapAngle(+$('propDegrees').value)/90-picked.r)>1e-8||+$('propRoom').value!==roomOf(picked)){
-   const {candidate,error}=placeCandidate(picked,'prop',size,null,rests,pendingPose)
+  if(setup||changed||rests!==picked.rests||!same(size,dimensions(picked))||Math.abs(wrapAngle(+$('propDegrees').value)/90-picked.r)>1e-8||+$('propRoom').value!==roomOf(picked)){
+   const {candidate,error}=placeCandidate(picked,'prop',size,null,rests,pendingPose,setup)
    if(error){$('propError').textContent=error;return}
    if((changed||rests!==picked.rests||products.get(picked.type)?.rise&&size[2]!==dimensions(picked)[2])&&
      candidate.r===picked.r&&roomOf(picked)===roomOf(candidate)){
@@ -5704,9 +5918,11 @@ function updateSample(recall=false){
   field.options[0].text=solo?size[0]+' mm · '+(footrests(o)===1?'左':'右')+'脚托 '+Math.max(...sofaPose(o).slice(0,2))+'%':'自定规格'
   field.value=i<0||solo?'':String(i)
  }
+ if(cabinetTypes[o.type])drawCabinet()
  motorPreview(o,recall===true)
 }
 function productControls(o){
+ builtInControls(o)
  cancelMotor()
  memoryControls(o)
  pendingPose=o?.recline?.slice()
@@ -5758,6 +5974,115 @@ for(const id of ['sizeX','sizeY','sizeZ','propColor','propMaterial']){
  })
 }
 
+
+;
+/* src/ui/cabinet.js */
+const builtInTypes=[...Object.keys(cabinetTypes),wallTV,wallHood,fittingNames.Heater]
+$('builtInType').replaceChildren(...builtInTypes.map(t=>new Option(t===fittingNames.Heater?'壁挂热水器':t,t)))
+const caseWidth=$('caseWidth')
+$('builtInType').onchange=()=>{
+ const def=cabinetTypes[$('builtInType').value]
+ caseWidth.disabled=caseWidth.hidden=$('widthUnit').hidden=!def
+ if(def)caseWidth.value=def.size[0]
+}
+$('builtInType').onchange()
+$('addBuiltIn').onclick=()=>{
+ const count=items.length,type=$('builtInType').value
+ const def=cabinetTypes[type]
+ let initial
+ if(def){
+  if(!caseWidth.reportValidity())return
+  const width=+caseWidth.value
+  const bays=def.bays.slice(0,width<1100?1:width<1450?2:def.bays.length)
+  initial={size:[width,...def.size.slice(1)],cabinet:{bays,shelves:def.shelves}}
+ }
+ addPiece(type,null,initial)
+ if(items.length>count&&focusPiece?.type===type)inspect(focusPiece)
+}
+for(let n=0;n<=10;n++){
+ if(n&&n<=8)$('bayCount').add(new Option(n,n))
+ $('shelfCount').add(new Option(n,n))
+}
+function builtInControls(o){
+ const wall=wallAppliance(o?.type),cabinet=cabinetTypes[o?.type]
+ $('cabinetTools').hidden=!cabinet
+ $('mountTools').hidden=$('hangHeight').disabled=!wall
+ if(wall){
+  $('hangHeight').value=o.hang??products.get(o.type).bottom
+  availableWalls()
+ }
+ if(cabinet){
+  $('fillKitchen').hidden=o.type!=='定制橱柜'
+  const {bays,shelves}=cabinetSpec(o)
+  $('bayCount').value=bays.length
+  $('shelfCount').value=shelves
+  editBays(bays)
+ }
+}
+function availableWalls(){
+ if($('mountTools').hidden)return
+ const room=+$('propRoom').value,width=+$('sizeX').value,depth=+$('sizeY').value
+ const field=$('hangWall')
+ field.replaceChildren(new Option(room===roomOf(picked)?mountLabel(picked.mount):'自动寻找墙面',''))
+ for(const [host] of currentWalls)for(let side=0;side<4;side++){
+  const f=edgeFrame(host,side)
+  if(!f||f.len<width)continue
+  const along=[width/2,f.len/2,f.len-width/2]
+  if(along.some(u=>roomOf({x:f.x+u*f.tx+depth*f.ty/2,y:f.y+u*f.ty-depth*f.tx/2})===room))
+   field.add(new Option(host.slice(3)+' · '+Math.round(f.len)+' mm · '+Math.round(f.angle)+'°',host+':'+side))
+ }
+}
+$('propRoom').addEventListener('change',availableWalls)
+for(const id of ['sizeX','sizeY'])$(id).addEventListener('change',availableWalls)
+function builtInDraft(o){
+ if(wallAppliance(o.type))return {hang:+$('hangHeight').value,face:$('hangWall').value}
+ if(cabinetTypes[o.type])return {cabinet:{bays:Array.from($('bayFields').querySelectorAll('select'),s=>s.value),shelves:+$('shelfCount').value}}
+}
+function editBays(bays){
+ const options=cabinetOptions(picked.type)
+ $('bayFields').replaceChildren(...Array.from({length:+$('bayCount').value},(_,i)=>{
+  const label=document.createElement('label'),field=document.createElement('select')
+  field.replaceChildren(...options.map(n=>new Option(n,n)))
+  field.value=bays[i]||'层板'
+  label.append('第 '+(i+1)+' 格',field)
+  return label
+ }))
+ drawCabinet()
+}
+$('fillKitchen').onclick=()=>{
+ $('bayCount').value=4
+ $('sizeX').value=Math.max(3100,+$('sizeX').value)
+ $('sizeY').value=Math.max(620,+$('sizeY').value)
+ $('sizeZ').value=Math.max(900,+$('sizeZ').value)
+ editBays(['洗碗机','水槽 780','烤箱','燃气灶'])
+ $('sizeX').dispatchEvent(new window.Event('input',{bubbles:true}))
+}
+$('bayCount').onchange=()=>editBays(builtInDraft(picked).cabinet.bays)
+$('shelfCount').onchange=$('bayFields').onchange=drawCabinet
+function drawCabinet(){
+ const size=Array.from('XYZ',k=>+$('size'+k).value)
+ const o={...picked,...builtInDraft(picked),size,tint:customTint}
+ const canvas=$('caseDrawing'),pen=canvas.getContext('2d')
+ pen.clearRect(0,0,canvas.width,canvas.height)
+ const {issue,widths}=cabinetLayout(o)
+ $('caseIssue').textContent=issue||'各格净宽 · '+widths.map(x=>Math.round(x)).join(' / ')+' mm'
+ canvas.hidden=!!issue
+ if(issue)return
+ const [w,,h]=size,[sx,,sz]=scaleFactors(o)
+ const extra=Math.max(...o.cabinet.bays.map(n=>n.startsWith('水槽')?385:n==='燃气灶'?37:0))
+ const s=Math.min(532/w,226/(h+extra))
+ pen.lineWidth=1.6;pen.strokeStyle='#524739'
+ for(const b of cabinetParts(o).sort((a,b)=>b[2]-a[2])){
+  const [,x,,z,u,,t,m]=b
+  const rect=[280+x*s*sx,241-t*s*sz,(u-x)*s*sx,(t-z)*s*sz]
+  pen.fillStyle=m===10?baseColor(o):basePalette[m]
+  pen.fillRect(...rect);pen.strokeRect(...rect)
+  if(b.unit){
+   pen.fillStyle='#fff';pen.textAlign='center';pen.font='bold 17px system-ui'
+   if(rect[3]>24)pen.fillText(b.unit.type.split(' ').at(-1),rect[0]+rect[2]/2,rect[1]+rect[3]/2+6,rect[2]-4)
+  }
+ }
+}
 
 ;
 /* src/ui/motor.js */
@@ -6588,9 +6913,16 @@ function followRoom(o){
  if(editRoom>=0){editRoom=roomOf(o);$('zone').value=String(editRoom)}
 }
 // Search target room inside-out. Keep the original item untouched until validation succeeds.
-function placeCandidate(o,prefix,size,anchor,rests,recline){
+function placeCandidate(o,prefix,size,anchor,rests,recline,setup){
  const target=prefix?+$(prefix+'Room').value:roomOf(o),r=prefix?wrapAngle(+$(prefix+'Degrees').value)/90:o.r
  const candidate={...o,...anchor,size,r}
+ if(setup?.cabinet)candidate.cabinet=setup.cabinet
+ if(setup?.hang!=null)candidate.hang=setup.hang
+ if(cabinetTypes[o.type]){
+  const {issue}=cabinetLayout(candidate)
+  if(issue)return {error:issue}
+ }
+ if(wallAppliance(o.type)&&!validCabinet(candidate))return {error:'请核对设备底高和层高'}
  if(rests!=null){
   candidate.rests=rests
   if(recline)candidate.recline=recline.slice()
@@ -6600,6 +6932,11 @@ function placeCandidate(o,prefix,size,anchor,rests,recline){
   candidate.x+=dx;candidate.y+=dy
  }
  const obs=obstacleList(o)
+ if(setup?.face){
+  candidate.r=0
+  if(!placeOnWall(candidate,target,obs,setup.face))return {error:'该墙面放不下设备，请换墙或调整尺寸。'}
+  return {candidate}
+ }
  if(target!==roomOf(o)){
   candidate.lift=0;delete candidate.mount
   if(products.get(o.type)?.wall)return placeOnWall(candidate,target,obs)?{candidate}:{error:'该朝向没有合适墙面，请换方向或腾出空间。'}
@@ -6909,7 +7246,7 @@ function furnitureSeat(o,x,y,snap,obs){
  delete candidate.lift;delete candidate.mount
  let label=''
  const box=footprint(candidate)
- const seat=!rug(o)&&!products.get(o.type)?.wall&&snap&&tableSeat(box,o)
+ const seat=!rug(o)&&!cabinetTypes[o.type]&&!products.get(o.type)?.wall&&snap&&tableSeat(box,o)
  if(seat){
   candidate.x+=seat.dx;candidate.y+=seat.dy;candidate.lift=seat.z
   candidate.mount=tableLink(candidate,seat)
@@ -7430,7 +7767,7 @@ function info(){
  }
  $('wallGaps').textContent=o?gapSummary(o):''
  $('fitNotice').textContent=fitWarning(o)||(dress.utilities?.length?'未发现安装干涉':'未录入管线，点击上方设置')
- $('editStatus').textContent=hoverMsg||(o?'中心坐标 '+Math.round(o.x)+' / '+Math.round(o.y)+' mm · '+(o.lift?'台面 '+mm(o.lift)+' mm':elevation(o)?'地毯上':'落地'):'从下方目录添加家具')
+ $('editStatus').textContent=hoverMsg||(o?'中心坐标 '+Math.round(o.x)+' / '+Math.round(o.y)+' mm · '+(o.lift?'台面 '+mm(o.lift)+' mm':wallAppliance(o.type)?'底高 '+mm(elevation(o))+' mm':elevation(o)?'地毯上':'落地'):'从下方目录添加家具')
 }
 function refresh(msg='',moved=false){
  if(studio&&directNet){applyPieces();return}
@@ -7438,6 +7775,7 @@ function refresh(msg='',moved=false){
  applyPieces()
  let o=focusPiece
  syncItemMount(o)
+ $('resizePiece').textContent=cabinetTypes[o?.type]?'设计分格与尺寸':wallAppliance(o?.type)?'调整墙面与高度':'编辑尺寸与材质'
  stripControls($('boardStrip'),o)
  $('undoPiece').disabled=!undo.length;$('redoPiece').disabled=!redo.length
  if(moved){
@@ -7550,7 +7888,7 @@ function serviceTurn(type){
  if(/坐便器|西橱柜|公卫洗手台/.test(type))return 1
  return type==='南橱柜'||type==='洗衣机'?2:0
 }
-const serviceProducts=[smartmi,fridge,vanity,...Object.values(fittingNames)]
+const serviceProducts=[smartmi,fridge,vanity,...Object.values(fittingNames),wallHood]
 function isService(o){return o&&(kit.get(o.type)?.service||serviceProducts.includes(o.type))}
 const catalog=$('serviceCatalog')
 catalog.replaceChildren(...[...serviceProducts,...serviceKits().map(k=>k.type)].map(type=>new Option(type,type)))
@@ -7652,9 +7990,10 @@ function pickZone(j){
  focusPiece=items.find(o=>roomOf(o)===j&&!rug(o))||(j===-1?items.find(o=>!rug(o)):null)
  refresh()
 }
-function placeOnWall(o,room,obs){
+function placeOnWall(o,room,obs,face){
  const [w,d,h]=dimensions(o),base=elevation(o),requested=o.r
  for(const [host] of currentWalls)for(let side=0;side<4;side++){
+  if(face&&face!==host+':'+side)continue
   const f=edgeFrame(host,side)
   if(!f||f.len<w||f.h<base+h)continue
   const r=wrapAngle(f.angle)/90
@@ -7671,13 +8010,16 @@ function placeOnWall(o,room,obs){
  o.r=requested
  return false
 }
-function addPiece(type,src){
+function addPiece(type,src,initial){
  if(!src&&serviceHosts[type])return placeService(type,false)
  if(kit.get(type)?.service&&!enableServices())return
  if(items.length>=200)return refresh('当前方案最多容纳 200 件家具')
  if(!src&&!$('addAngle').reportValidity())return
  let o={type,x:0,y:0,r:src?.r??wrapAngle(+$('addAngle').value)/90,mat:src?.mat||0,tint:src?.tint||null,...(src?.size?{size:src.size.slice()}:{})}
- if(!src)Object.assign(o,catalogOptions(type))
+ if(!src)Object.assign(o,catalogOptions(type),initial)
+ if(!src&&cabinetTypes[type])o.mat=1
+ if(src?.cabinet)o.cabinet=structuredClone(src.cabinet)
+ if(src?.hang!=null)o.hang=src.hang
  if(src?.rests!=null)o.rests=src.rests
  if(src?.recline)o.recline=src.recline.slice()
  if(src?.presets?.some(p=>!p.linked))o.presets=structuredClone(src.presets.filter(p=>!p.linked))
@@ -7697,8 +8039,8 @@ function addPiece(type,src){
  let order=editRoom<0?[...new Set([src?roomOf(src):10,10,9,7,11,0,2,8,12,5,4,1,3,6,13,14])]:[editRoom]
  const list=destinations()
  if(zoneMode()&&editRoom<0)order=[...new Set([src?roomOf(src):roomOf({x:X,y:Y}),...list.keys()])]
- if(editRoom<0&&!src&&Object.values(fittingNames).includes(type)){
-  const preferred=type===fittingNames.Rain?/卫/:/厨房/
+ if(editRoom<0&&!src&&(Object.values(fittingNames).includes(type)||wallAppliance(type)||cabinetTypes[type])){
+  const preferred=type===fittingNames.Rain?/卫/:type===wallTV?/客厅/:type==='定制衣柜'?/卧/:type==='定制书柜'?/工作室|书房/:/厨房/
   order.sort((a,b)=>+preferred.test(list[b][0])-+preferred.test(list[a][0]))
  }
  outer:for(let j of order){
@@ -12820,7 +13162,7 @@ function createWorkspace(){
  const heightButton=$('wallPane').querySelector('[data-command=full]')
  $('returnCut').onclick=heightView
  function syncView(){
-  const current=active?'enter':mode===1?'plan':'iso'
+  const current=active||entering?'enter':mode===1?'plan':'iso'
   $('qualityNote').hidden=mode===1||active
   const full=!active&&mode===2
   const label=full?(originView?.walk?'返回漫游':originView?.mode===1?'返回平面图':'返回剖切视图'):'查看完整墙高'
@@ -12931,6 +13273,10 @@ function createWorkspace(){
   else $(id).click()
  })
  function switchView(id){
+  if(entering&&id!=='enter'){
+   entering=null;screen.hidden=true
+   viewLoad.overview(id==='plan'?1:0)
+  }
   if(id==='enter'){
    if(!active){body.classList.remove('wide','overlay');$(id).click()}
   }else{
@@ -13037,10 +13383,11 @@ function createWorkspace(){
  }).observe($('read'),{childList:true})
  if(savedText===null)$('tag').checked=true
  current=JSON.stringify(snapshot())
+ if(!modelChoice)fineSofa=fineSet=fineRoom=true
  refreshPanel()
  const saved=document.querySelector('[data-storage]')
  status(saved.textContent,saved.classList.contains('warning'))
- return {axon,drawMotorGap,record,status,title,labels,hitLabel,showProperty,canLeave,clearDirty(){dirty=false},syncView,
+ return {get entering(){return entering},axon,drawMotorGap,record,status,title,labels,hitLabel,showProperty,canLeave,clearDirty(){dirty=false},syncView,
   resetting(){if(!replaying)resetHistory()},
   left(){body.classList.remove('overlay');body.classList.toggle('panelOff',compact.matches);refreshPanel()},
   selection(){return zone},

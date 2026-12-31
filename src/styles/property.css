@@ -80,3 +80,12 @@
 #property #sceneTiming input{box-sizing:border-box;min-width:0;padding:4px;font-variant-numeric:tabular-nums}
 #property #saveTiming{width:100%;color:#aeefdf}
 #property :is(#saveTiming,#sceneSettings)[hidden]{display:none}
+#caseDrawing{position:static;width:100%;height:auto;background:#f3eee6;border-radius:9px}
+#property #bayFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
+#property #bayFields label{margin:4px 0}
+#property #cabinetTools .row label{flex:1}
+#property #cabinetTools,#property #mountTools{margin:12px 0}
+#layoutEdit #builtInType{min-width:0;flex:1}
+#layoutEdit #caseWidth{width:74px;flex:none}
+#property #caseDrawing{box-shadow:none;filter:none;display:block;margin:10px 0}
+#property #caseDrawing[hidden]{display:none}

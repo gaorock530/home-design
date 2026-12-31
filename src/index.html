@@ -8,7 +8,9 @@ body{margin:0;background:#151a21}
 @keyframes loadLine{from{transform:translateX(-30%)}to{transform:translateX(138%)}}
 #viewLoad:not([aria-busy=true]){visibility:hidden;opacity:0;transition:opacity var(--fade),visibility 0s var(--fade)}
 #viewLoad:not([aria-busy=true]) i:after{animation-play-state:paused}
-.studio #viewLoad.switching{top:var(--top);background:#151a21e8}
+.studio #viewLoad.switching{top:var(--top)}
+.studio #viewLoad[aria-busy=true]{pointer-events:auto}
+#viewLoad[aria-busy=true] i:after{will-change:transform}
 @media(prefers-reduced-motion:reduce){#viewLoad{--fade:0s}#viewLoad i:after{animation:none;width:100%}}
 </style>
 <link rel="stylesheet" href="app/workspace.css">

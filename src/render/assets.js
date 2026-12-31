@@ -36,12 +36,13 @@ function requiredBundles(plan){
  if(plan.fineRoom&&(plan.visible.fur||plan.visible.fixtures&&plan.theme===0))keys.push('room')
  if(plan.visible.fur){
   if(plan.fineSet&&plan.items.some(o=>setTypes.includes(o.type)))keys.push('set')
-  if(plan.items.some(o=>kit.get(o.type)?.service))keys.push('services')
+  const appliances=plan.items.flatMap(o=>o.type==='定制橱柜'?cabinetSpec(o).bays:[])
+  if(appliances.includes('燃气灶')||plan.items.some(o=>kit.get(o.type)?.service))keys.push('services')
   if(plan.items.some(o=>o.type===piano||o.type===gaming))keys.push('products')
   if(plan.items.some(o=>Object.values(salonNames).includes(o.type)))keys.push('salon')
   for(const key of ['family','activeSet','fittings','recliners']){
    const types=Object.values(bundles[key].names)
-   if(plan.items.some(o=>types.includes(o.type)))keys.push(key)
+   if(plan.items.some(o=>types.includes(o.type))||appliances.some(name=>types.includes(inserts[name]?.[0])))keys.push(key)
   }
  }
  return keys
@@ -97,9 +98,9 @@ function sofaStatus(){
  if(active&&visible&&fineSofa&&sofaFailed)$('engine').textContent='沙发加载失败 · 已回退轻量版'
 }
 // Several packs can finish in the same frame on local storage.
-let furnitureFrame
+let furnitureFrame,walkPending
 function refreshFurniture(){
- if(furnitureFrame)return
+ if(furnitureFrame||walkPending)return
  furnitureFrame=requestAnimationFrame(()=>{
   furnitureFrame=0
   if(active)build()
@@ -113,13 +114,13 @@ function loadSofa(){
    return r.arrayBuffer()
   }).then(decodeFurniture).then(asset=>{
    sofaAsset=asset
-   if(active&&fineSofa)refreshFurniture()
+   if(active&&!entering&&fineSofa)refreshFurniture()
   },()=>{sofaFailed=true}).finally(sofaStatus)
  }
  return sofaRequest
 }
 function setStatus(){
- const required=requiredBundles(snapshot())
+ const required=requiredBundles(snapshot(true))
  for(const key of ['set','room']){
   const pack=bundles[key]
   $(key+'Info').textContent=!(key==='room'?fineRoom:fineSet)?'':pack.failed?'家具加载失败，已回退轻量版':
@@ -138,7 +139,7 @@ function loadBundle(key){
    return r.arrayBuffer()
   }).then(buffer=>decodeFurniture(buffer,pack.names)).then(asset=>{
    pack.asset=asset
-   if(active&&requiredBundles(snapshot()).includes(key))refreshFurniture()
+   if(active&&!entering&&requiredBundles(snapshot(true)).includes(key))refreshFurniture()
   },()=>{pack.failed=true}).finally(setStatus)
  }
  return pack.request
@@ -163,7 +164,7 @@ function loadIndirect(){
  return indirectRequest
 }
 // One diffuse image and one packed normal-XY / roughness image per finish.
-const textureCache=new Map(),pendingMaps=new Map()
+const textureCache=new Map(),pendingMaps=new Map(),unavailableMaps=new Set()
 let texturesReady,mapKey
 function finishIDs(materials){
  return patterns.map((row,i)=>row[1+Math.max(0,materials['pattern'+i]??0)][0])
@@ -174,12 +175,13 @@ function loadMap(id,detail){
  const image=new Image()
  image.src='assets/materials/'+key+'.webp'
  const request=image.decode().then(()=>{
+  unavailableMaps.delete(key)
   const tex=new THREE.Texture(image)
   tex.wrapS=tex.wrapT=THREE.MirroredRepeatWrapping
   tex.needsUpdate=true
   if(!textureCache.has(id))textureCache.set(id,{images:[]})
   textureCache.get(id).images[+detail]=tex
- }).catch(()=>pendingMaps.delete(key))
+ }).catch(()=>{unavailableMaps.add(key);pendingMaps.delete(key)})
  pendingMaps.set(key,request)
  return request
 }
@@ -199,7 +201,7 @@ async function stageMaps(ids,key){
  refreshTextures()
 }
 function requestMaps(){
- const ids=finishIDs(pref),key=ids.join('/')
+ const ids=finishIDs(pref),key=ids.join('/')+Boolean(gpu)
  if(mapKey===key)return
  mapKey=key
  $('textureStatus').textContent=''
@@ -225,6 +227,7 @@ function currentMaps(){
 }
 refreshTextures=()=>{
  requestMaps()
+ if(entering)return
  if(active){
   if(gpu)gpu.bind()
   else refreshLight()

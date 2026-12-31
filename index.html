@@ -8,17 +8,19 @@ body{margin:0;background:#151a21}
 @keyframes loadLine{from{transform:translateX(-30%)}to{transform:translateX(138%)}}
 #viewLoad:not([aria-busy=true]){visibility:hidden;opacity:0;transition:opacity var(--fade),visibility 0s var(--fade)}
 #viewLoad:not([aria-busy=true]) i:after{animation-play-state:paused}
-.studio #viewLoad.switching{top:var(--top);background:#151a21e8}
+.studio #viewLoad.switching{top:var(--top)}
+.studio #viewLoad[aria-busy=true]{pointer-events:auto}
+#viewLoad[aria-busy=true] i:after{will-change:transform}
 @media(prefers-reduced-motion:reduce){#viewLoad{--fade:0s}#viewLoad i:after{animation:none;width:100%}}
 </style>
-<link rel="stylesheet" href="app/workspace.css?v=933050746020293e">
+<link rel="stylesheet" href="app/workspace.css?v=09459e47d57954ed">
 <link rel="stylesheet" href="app/ui/controls.css?v=ca4bade04be4daa6">
 <script defer src="app/vendor/three.min.js?v=9f506fdbafaf0029"></script>
 <script defer src="app/house.js?v=a0c1ae76381a702c"></script>
 <script defer src="app/geometry.js?v=7a0b36ab53175b3b"></script>
 <script defer src="app/ui/controls.js?v=a0a93ab427d73c3f"></script>
 <script defer src="app/render/interior.js?v=0352671acbf50355"></script>
-<script defer src="app/studio.js?v=4e698f18a5ba6646"></script>
+<script defer src="app/studio.js?v=daaea11eb80e6ee3"></script>
 </head>
 <body>
 <div id="viewLoad" role="status" aria-busy="true">
@@ -164,6 +166,17 @@ body{margin:0;background:#151a21}
 </div>
 <small>宽深按原始方向填写。换房时自动寻找空位。</small>
 <div class="row"><label>朝向<select id="propAngle"></select></label><label>角度 °<input id="propDegrees" type="number" min="-360" max="360" step="any" required></label><label>放置房间<select id="propRoom"></select></label></div>
+<section id="cabinetTools" hidden>
+<b>柜体分格</b><small>从左到右 · 净宽自动分配</small>
+<button id="fillKitchen" type="button" hidden>填入厨电四件套 · 柜宽至少 3100 mm</button>
+<div class="row"><label>分格数<select id="bayCount"></select></label><label>每格层板数<select id="shelfCount"></select></label></div>
+<canvas id="caseDrawing" width="560" height="256" role="img" aria-label="柜体正立面预览"></canvas>
+<div id="bayFields"></div><small id="caseIssue" role="status"></small>
+</section>
+<div id="mountTools" hidden>
+<label>设备底边离地 · mm<input type="number" id="hangHeight" min="0" max="2800" required disabled></label>
+<label>安装墙面<select id="hangWall"></select></label>
+</div>
 <div id="propGaps"></div>
 </div>
 <label id="faceField">墙面朝向<select id="faceSide"></select></label>
@@ -262,7 +275,9 @@ body{margin:0;background:#151a21}
 <header><b>家具布置</b><select id="zone" aria-label="查看房间"></select><button id="batchRoom">多选组合</button><button id="snapBoard"></button><button id="undoPiece">撤销</button><button id="redoPiece">重做</button><button class="primary" id="finishEdit">完成</button></header>
 <div class="editBody"><div class="sheet"><canvas id="floorEdit"></canvas><small id="editTip">拖动家具 · 碰墙自动停下 · 方向键微调</small></div>
 <div class="tools">
-<div id="editShortcuts"></div><div class="measures" data-view="Board"></div><b>家具与厨卫配套</b><select id="serviceList" aria-label="选择厨卫配套"></select>
+<div id="editShortcuts"></div><div class="measures" data-view="Board"></div><b>全屋定制与壁挂</b>
+<div class="editRow"><select id="builtInType" aria-label="定制柜与壁挂设备"></select><input id="caseWidth" aria-label="新柜体宽度，单位毫米" type="number" required min="236" max="14045" title="柜宽（毫米）"><span id="widthUnit">mm</span><button id="addBuiltIn">添加</button></div>
+<b>家具与厨卫配套</b><select id="serviceList" aria-label="选择厨卫配套"></select>
 <div class="editRow"><select id="serviceCatalog" aria-label="厨卫型号"></select><button id="addService">新增</button><button id="replaceService">替换</button></div>
 <button id="openUtilities">管线与安装检查</button><small id="fitNotice" role="status"></small>
 <select id="pieceList"  aria-label="选择家具"></select>
@@ -563,7 +578,7 @@ body{margin:0;background:#151a21}
   <button data-command="full" aria-pressed="false">查看完整墙高</button><button id="workSnap"></button><div id="doorTools"></div>
  </div><small>选中墙面可直接改色。进入结构编辑可绘制墙体、批量拆改和调整门窗。</small></div>
  <div id="furniturePane">
-  <div class="stack"><button data-command="arrangePlan" class="primary">添加与布置家具</button><div class="pair"><button data-command="decorPlan">饰品与灯光</button><button data-command="batchPlan">组合与模型库</button></div><button data-command="kidPlan">儿童房布局</button><div id="furTools"></div></div>
+  <div class="stack"><button data-command="arrangePlan" class="primary">添加家具 · 全屋定制</button><div class="pair"><button data-command="decorPlan">饰品与灯光</button><button data-command="batchPlan">组合与模型库</button></div><button data-command="kidPlan">儿童房布局</button><div id="furTools"></div></div>
   <input type="search" id="findFurniture" placeholder="搜索家具或房间 · 尺寸 mm" aria-label="搜索家具或房间" style="width:100%"><div class="list" id="workPieces"></div>
  </div>
  <div id="matPane"><div class="stack" id="finishStyle"></div><details><summary>自定义全屋颜色</summary><div id="customColors"></div></details></div>

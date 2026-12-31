@@ -1,10 +1,11 @@
 // Dedicated orthographic pass. Only the decoded assets are shared with the walkthrough.
-let plate,plateFailed=false
+let plate,plateFailed=false,waitingForPlate
 const detailedPlan=p=>({...p,fineRoom:true,fineSofa:true,fineSet:true})
+const displayPlan=p=>studio&&!p.modelChoice&&!p.fineRoom&&!p.fineSofa&&!p.fineSet?detailedPlan(p):p
 function plateAssets(plan){
  const jobs=requiredBundles(plan).map(loadBundle)
  for(const id of finishIDs(plan.materials))jobs.push(loadMap(id,false))
- if(plan.visible.fur&&plan.items.some(o=>o.type==='沙发'))jobs.push(loadSofa())
+ if(plan.fineSofa&&plan.visible.fur&&plan.items.some(o=>o.type==='沙发'))jobs.push(loadSofa())
  return Promise.all(jobs)
 }
 function axon(pen,w,h,s,d,ca,sa,cp,sp){
@@ -13,8 +14,6 @@ function axon(pen,w,h,s,d,ca,sa,cp,sp){
   if(!plateFailed&&!plate){
    const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{antialias:true,alpha:true})
    if(gl&&window.THREE){
-    // Start fetching the active plan before allocating the shadow map and renderer.
-    plateAssets(detailedPlan(snapshot()))
     plate=createPlate(canvas,gl)
    }
    else plateFailed=true
@@ -98,7 +97,7 @@ function createPlate(canvas,gl){
    #include <opaque_fragment>
   `)
  }
- let solid,picks,boxes,stamp,loading,revision=-1,assets=0,cutAngle
+ let solid,picks,boxes,stamp,revision=-1,cutAngle
  const clips=[]
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();draw()})
  canvas.addEventListener('webglcontextrestored',()=>{boxes=null;revision=-1;draw()})
@@ -107,24 +106,28 @@ function createPlate(canvas,gl){
   const packs=requiredBundles(plan)
   const sofa=plan.visible.fur&&items.some(o=>o.type==='沙发')
   const patterns=finishIDs(pref)
-  const request=[...packs,sofa,...patterns].join('/')
-  if(request!==loading){
-   loading=request
-   const missing=packs.some(k=>!bundles[k].asset)||sofa&&!sofaAsset||patterns.some(id=>!textureCache.get(id)?.images[0])
-   if(missing)plateAssets(plan).then(()=>{
-    if(request!==loading)return
-    assets++;if(!active&&mode!==1)draw()
-   })
+  const missing=packs.some(k=>!bundles[k].asset&&!bundles[k].failed)||sofa&&!sofaAsset&&!sofaFailed||
+    patterns.some(id=>!textureCache.get(id)?.images[0]&&!unavailableMaps.has(id))
+  if(missing){
+   if(!waitingForPlate){
+    viewLoad.show('正在加载精细模型')
+    waitingForPlate=plateAssets(plan).finally(()=>{
+     waitingForPlate=null
+     if(!active&&!entering&&mode!==1)draw()
+    })
+   }
+   return null
   }
   $('qualityNote').textContent=packs.some(k=>bundles[k].failed)||sofa&&sofaFailed?'部分模型使用简化外形':
-    packs.some(k=>!bundles[k].asset)||sofa&&!sofaAsset?'正在载入精细模型…':
     patterns.some(id=>!textureCache.get(id)?.images[0])?'部分纹理使用底色':''
   return furnitureModels(plan)
  }
  const motors=new Map(),loads=new Map()
  function rebuild(){
+  const models=prepare()
+  if(!models)return false
   motors.clear();loads.clear()
-  const models=prepare(),palette=M.P.map(rgb)
+  const palette=M.P.map(rgb)
   clips.length=0;cutAngle=null
   const xyz=[],norm=[],style=[],tints=[],indices=[],ranges=[]
   const maps=patterns.map((_,i)=>patternAt(i))
@@ -161,22 +164,25 @@ function createPlate(canvas,gl){
   }
   const ids=new Map(M.B.map((b,i)=>[b,i]))
   const modeled=new Set(),ornaments=new Set()
-  if($('fur').checked)for(const {o,boxes} of placed){
+  const nested=M.B.filter(b=>b.source?.unit&&models.has(b.source.unit.type))
+  const instances=nested.map(b=>({o:embeddedPiece(b),boxes:[b]}))
+  if($('fur').checked)for(const {o,boxes} of placed.concat(instances)){
    const parts=models.get(o.type)
    if(!parts||!boxes.length||usesProxy(o)||!boxes.some(visible))continue
    const id=ids.get(boxes.find(b=>!b.accessory)||boxes[0]),[sx,sy,sz]=scaleFactors(o)
+   const dz=boxes[0].source.unit?boxes[0][3]-kit.get(o.type).z:boxes[0].dz
    modelParts(models,palette,o.type,parts,o,false,(points,index,tint,mat,strip,part)=>{
     trackMotor(motors,o,part,xyz.length/3,boxes[0].dz)
     for(const v of points){
      ;[v[0],v[1]]=position(o,v[0],v[1])
-     v[2]=scaledZ(o,v[2],boxes[0].dz)
+     v[2]=scaledZ(o,v[2],dz)
      const [x,y,z]=v.normal
      v.normal=[...turnVec(x/sx,y/sy,o.r),z/sz]
     }
     batch(id,0,mat,tint,points,index)
    })
    modeled.add(o)
-   if(elevation(o)<320){
+   if(!boxes[0].source.unit&&elevation(o)<320){
     if(o.type===g513||products.get(o.type)?.rise){
      for(const b of boxes)if(b[3]<110)contact(outline(b))
     }else contact(outline(footprint(o)))
@@ -187,6 +193,7 @@ function createPlate(canvas,gl){
    let [name,,,z,,,top,m]=b
    const wall=name.startsWith('墙体/'),floor=b.patch||name.startsWith('地面/')
    if(!visible(b)||name.startsWith('房门/')&&!$('door').checked)return
+   if(b.source?.unit&&models.has(b.source.unit.type))return
    if(modeled.has(b.owner)&&(!b.accessory||/枕|被|毯/.test(b.accessory))&&!(b.owner.type==='茶几'&&b.source[3]>=410))return
    const value=b.customDecor&&accessories.get(b.accessory).value
    if(value&&!value.replica&&models.has(value.type)){
@@ -278,8 +285,11 @@ function createPlate(canvas,gl){
   if(first)return picks.find(r=>r.end>first.faceIndex)
  }
  function paint(pen,w,h,s,d,ca,sa,cp,sp){
-  const next=JSON.stringify([mode,assets,surfaces,patterns.map((_,i)=>patternAt(i)),pref.pattern0,pref.hideRug,tileSize(25),tileSize(26),tileSize(25,'Y'),tileSize(26,'Y'),M.P,$('fur').checked,$('fixtures').checked,$('door').checked])
-  if(boxes!==M.B||stamp!==next){rebuild();stamp=next}
+  const next=JSON.stringify([mode,surfaces,patterns.map((_,i)=>patternAt(i)),pref.pattern0,pref.hideRug,tileSize(25),tileSize(26),tileSize(25,'Y'),tileSize(26,'Y'),M.P,$('fur').checked,$('fixtures').checked,$('door').checked])
+  if(boxes!==M.B||stamp!==next){
+   if(rebuild()===false)return 'loading'
+   stamp=next
+  }
   section(ca,sa)
   if(revision!==lightRevision)relight()
   if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false)

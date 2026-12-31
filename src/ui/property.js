@@ -81,7 +81,7 @@ function loadProperty(){
  $('propError').textContent=$('propResult').textContent=''
  showProductSpec('propProduct',piece?o.type:null)
  stripControls($('propStrip'),o)
- if(!piece)productControls(null)
+ if(!piece){productControls(null);builtInControls(null)}
  $('pieceFields').hidden=!piece;$('propDegrees').disabled=!piece
  for(let k of 'XYZ')$('size'+k).disabled=!piece
  $('faceField').hidden=piece||surfaceCatalog.get(picked).id!==0
@@ -194,14 +194,15 @@ $('propForm').onsubmit=e=>{
   const size=Array.from('XYZ',k=>+$('size'+k).value)
   const same=(a,b)=>a.every((n,i)=>Math.abs(n-b[i])<.0001)
   const before=copyState()
-  if(picked.group&&(Math.abs(wrapAngle(+$('propDegrees').value)/90-picked.r)>1e-8||+$('propRoom').value!==roomOf(picked))){
+  const setup=builtInDraft(picked)
+  if(picked.group&&(setup?.face||Math.abs(wrapAngle(+$('propDegrees').value)/90-picked.r)>1e-8||+$('propRoom').value!==roomOf(picked))){
    $('propError').textContent='此家具在组 '+picked.group+' 中，请在多选组合内整体移动或旋转。';return
   }
   if(!validSize(size)){$('propError').textContent='请核对家具尺寸。';return}
   const rests=picked.type===g513?pendingRests:undefined
   const changed=picked.type===g513&&JSON.stringify(pendingPose)!==JSON.stringify(picked.recline)
-  if(changed||rests!==picked.rests||!same(size,dimensions(picked))||Math.abs(wrapAngle(+$('propDegrees').value)/90-picked.r)>1e-8||+$('propRoom').value!==roomOf(picked)){
-   const {candidate,error}=placeCandidate(picked,'prop',size,null,rests,pendingPose)
+  if(setup||changed||rests!==picked.rests||!same(size,dimensions(picked))||Math.abs(wrapAngle(+$('propDegrees').value)/90-picked.r)>1e-8||+$('propRoom').value!==roomOf(picked)){
+   const {candidate,error}=placeCandidate(picked,'prop',size,null,rests,pendingPose,setup)
    if(error){$('propError').textContent=error;return}
    if((changed||rests!==picked.rests||products.get(picked.type)?.rise&&size[2]!==dimensions(picked)[2])&&
      candidate.r===picked.r&&roomOf(picked)===roomOf(candidate)){

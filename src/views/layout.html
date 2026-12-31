@@ -2,7 +2,9 @@
 <header><b>家具布置</b><select id="zone" aria-label="查看房间"></select><button id="batchRoom">多选组合</button><button id="snapBoard"></button><button id="undoPiece">撤销</button><button id="redoPiece">重做</button><button class="primary" id="finishEdit">完成</button></header>
 <div class="editBody"><div class="sheet"><canvas id="floorEdit"></canvas><small id="editTip">拖动家具 · 碰墙自动停下 · 方向键微调</small></div>
 <div class="tools">
-<div id="editShortcuts"></div><div class="measures" data-view="Board"></div><b>家具与厨卫配套</b><select id="serviceList" aria-label="选择厨卫配套"></select>
+<div id="editShortcuts"></div><div class="measures" data-view="Board"></div><b>全屋定制与壁挂</b>
+<div class="editRow"><select id="builtInType" aria-label="定制柜与壁挂设备"></select><input id="caseWidth" aria-label="新柜体宽度，单位毫米" type="number" required min="236" max="14045" title="柜宽（毫米）"><span id="widthUnit">mm</span><button id="addBuiltIn">添加</button></div>
+<b>家具与厨卫配套</b><select id="serviceList" aria-label="选择厨卫配套"></select>
 <div class="editRow"><select id="serviceCatalog" aria-label="厨卫型号"></select><button id="addService">新增</button><button id="replaceService">替换</button></div>
 <button id="openUtilities">管线与安装检查</button><small id="fitNotice" role="status"></small>
 <select id="pieceList"  aria-label="选择家具"></select>

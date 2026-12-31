@@ -87,7 +87,7 @@ function createWorkspace(){
  const heightButton=$('wallPane').querySelector('[data-command=full]')
  $('returnCut').onclick=heightView
  function syncView(){
-  const current=active?'enter':mode===1?'plan':'iso'
+  const current=active||entering?'enter':mode===1?'plan':'iso'
   $('qualityNote').hidden=mode===1||active
   const full=!active&&mode===2
   const label=full?(originView?.walk?'返回漫游':originView?.mode===1?'返回平面图':'返回剖切视图'):'查看完整墙高'
@@ -198,6 +198,10 @@ function createWorkspace(){
   else $(id).click()
  })
  function switchView(id){
+  if(entering&&id!=='enter'){
+   entering=null;screen.hidden=true
+   viewLoad.overview(id==='plan'?1:0)
+  }
   if(id==='enter'){
    if(!active){body.classList.remove('wide','overlay');$(id).click()}
   }else{
@@ -304,10 +308,11 @@ function createWorkspace(){
  }).observe($('read'),{childList:true})
  if(savedText===null)$('tag').checked=true
  current=JSON.stringify(snapshot())
+ if(!modelChoice)fineSofa=fineSet=fineRoom=true
  refreshPanel()
  const saved=document.querySelector('[data-storage]')
  status(saved.textContent,saved.classList.contains('warning'))
- return {axon,drawMotorGap,record,status,title,labels,hitLabel,showProperty,canLeave,clearDirty(){dirty=false},syncView,
+ return {get entering(){return entering},axon,drawMotorGap,record,status,title,labels,hitLabel,showProperty,canLeave,clearDirty(){dirty=false},syncView,
   resetting(){if(!replaying)resetHistory()},
   left(){body.classList.remove('overlay');body.classList.toggle('panelOff',compact.matches);refreshPanel()},
   selection(){return zone},

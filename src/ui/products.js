@@ -49,9 +49,11 @@ function updateSample(recall=false){
   field.options[0].text=solo?size[0]+' mm · '+(footrests(o)===1?'左':'右')+'脚托 '+Math.max(...sofaPose(o).slice(0,2))+'%':'自定规格'
   field.value=i<0||solo?'':String(i)
  }
+ if(cabinetTypes[o.type])drawCabinet()
  motorPreview(o,recall===true)
 }
 function productControls(o){
+ builtInControls(o)
  cancelMotor()
  memoryControls(o)
  pendingPose=o?.recline?.slice()

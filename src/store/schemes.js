@@ -119,7 +119,7 @@ function capture(side,label){
 }
 async function compareViews(models){
  const other=library?.plans[+$('planList').value],original=library
- const saved=snapshot()
+ const saved=snapshot(true),originalChoice=modelChoice
  if(models&&(!saved.visible.fur||!items.some(o=>o.type==='沙发')))return draftError('请先在当前方案中显示沙发，并将视角移到沙发前。')
  const valid=()=>$('draft').open&&library===original&&items===saved.items&&fineSofa===saved.fineSofa&&fineSet===saved.fineSet&&fineRoom===saved.fineRoom&&
   (models||other===library.plans[+$('planList').value])
@@ -128,7 +128,7 @@ async function compareViews(models){
   if(!valid())return
   if(!models)await stageMaps(finishIDs(other.data.materials))
   if(!valid())return
-  const keys=new Set([...requiredBundles(saved),...(models?[]:requiredBundles(other.data))])
+  const keys=new Set([...requiredBundles(saved),...(models?[]:requiredBundles(displayPlan(other.data)))])
   await Promise.all([...keys].map(loadBundle))
   if(!valid())return
   if([...keys].some(key=>!bundles[key].asset))return draftError('家具模型无法加载，请检查本地 GLB 文件。')
@@ -138,7 +138,7 @@ async function compareViews(models){
   if(!valid())return
  }
  const needsAsset=plan=>plan.fineSofa&&plan.visible.fur&&plan.items.some(o=>o.type==='沙发')
- if(active&&(models||needsAsset(saved)||needsAsset(other.data))&&!sofaAsset){
+ if(active&&(models||needsAsset(saved)||needsAsset(displayPlan(other.data)))&&!sofaAsset){
   $('comparePlan').disabled=$('compareSofa').disabled=true
   await loadSofa()
   $('comparePlan').disabled=$('compareSofa').disabled=false
@@ -157,13 +157,14 @@ async function compareViews(models){
  }catch{draftError('对比画面生成失败，已恢复当前方案。')}
  finally{
   if(models)fineSofa=saved.fineSofa
-  else restorePlan(saved)
+  else{restorePlan(saved);modelChoice=originalChoice}
   if(active)build()
  }
 }
 $('compareSofa').onclick=()=>compareViews(true)
 $('comparePlan').onclick=()=>compareViews(false)
 for(const key of ['set','room'])$(key+'Mode').onchange=e=>{
+ modelChoice=true
  const enabled=!!e.target.selectedIndex
  if(key==='set')fineSet=enabled
  else fineRoom=enabled
@@ -173,6 +174,7 @@ for(const key of ['set','room'])$(key+'Mode').onchange=e=>{
  if(active)build()
 }
 $('sofaMode').onchange=e=>{
+ modelChoice=true
  fineSofa=!!e.target.selectedIndex;savePlan()
  if(sofaFailed)sofaRequest=null
  sofaStatus()

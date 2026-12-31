@@ -1,5 +1,24 @@
 const walkMotors=new Map()
+function initRenderer(){
+ if(!attempt){attempt=true;try{gpu=makeGPU()}catch(e){console.warn(e)}}
+}
 function build(){
+walkCache=null
+if(active&&studio){
+ const plan=snapshot(true)
+ if(requiredBundles(plan).some(k=>!bundles[k].asset&&!bundles[k].failed)||
+    plan.fineSofa&&plan.visible.fur&&!sofaAsset&&!sofaFailed&&plan.items.some(o=>o.type==='沙发')){
+  const pending=walkPending=plateAssets(plan)
+  viewLoad.show('加载漫游场景 · 精细模型')
+  pending.then(()=>{
+   if(walkPending!==pending)return
+   walkPending=null;build()
+   if(!free(X,Y)&&!warp(X,Y))go(0)
+  })
+  return
+ }
+ walkPending=null
+}
 if(furnitureFrame){cancelAnimationFrame(furnitureFrame);furnitureFrame=0}
 walkMotors.clear()
 if(jump.dataset.key!==zoneStamp){
@@ -10,14 +29,14 @@ if(jump.dataset.key!==zoneStamp){
 refreshShell()
 mapLayer=null
 const key=JSON.stringify([theme,sceneDress(),items.map(o=>o.decor),$('fur').checked,$('fixtures').checked,pref.hideRug,
- items.map(o=>[o.type,o.x,o.y,o.size,o.r,o.lift,o.rests,o.recline])])
+ items.map(o=>[o.type,o.x,o.y,o.size,o.r,o.lift,o.rests,o.recline,o.hang,o.cabinet])])
 const bake=key!==bakedLayout
 if(bake){
  movableCasters.length=0;tableContact.fill(0)
  occlusion??=new Float32Array(shellAO.length)
  occlusion.set(shellAO)
 }
-if(!attempt){attempt=true;try{gpu=makeGPU()}catch(e){console.warn(e)}}
+initRenderer()
 mesh=[];blocks=[]
 let styles=[]
 for(let b of M.B)if(b.owner&&b[7]>=29)styles[b[7]]=b.owner.mat
@@ -165,7 +184,7 @@ function detail(n,x,y,z,u,v,t,m){
  }
  return false
 }
-function localMesh(o,dz,emit){
+function localMesh(o,dz,emit,owner=o){
  let start=mesh.length,seen=new Set(),[sx,sy,sz]=scaleFactors(o)
  function normal(n){
   if(!o.size)return [...turnVec(n[0],n[1],o.r),n[2]]
@@ -175,7 +194,7 @@ function localMesh(o,dz,emit){
  emit()
  for(let i=start;i<mesh.length;i++){
   let face=mesh[i]
-  face[7]=o
+  face[7]=owner
   ;[face[2],face[3],face[4]]=normal(face.slice(2,5))
   for(let pt of face[0])if(!seen.has(pt)){
    seen.add(pt)
@@ -296,7 +315,7 @@ if($('fur').checked){
   ornament('搁板花器',null,()=>shape(10530,4000,1360,10720,4230,1640,12))
  }
 }
-const models=furnitureModels(snapshot())
+const models=furnitureModels(snapshot(true))
 function emitModel(type,parts,o,decor=false){
  modelParts(models,colors,type,parts,o,decor,(points,index,tint,mat,strip,part)=>{
   if(gpu&&!decor)trackMotor(walkMotors,o,part,points,o?elevation(o)-kit.get(o.type).z:0)
@@ -353,7 +372,10 @@ if(value&&!value.replica&&models.has(value.type)&&!(value.type==='吊灯'&&z>=va
 }else if(b.owner){
  let src=b.source.slice();src[7]=m
  if(m>=29&&!b.owner.mat)styles[m]=b.owner.type==="沙发"?3:[6,9,2].includes(b.source[7])?1:[8,11,13].includes(b.source[7])?2:0
- if(models.has(b.owner.type)&&b.owner.type.includes('床头柜')&&b.accessory){
+ if(b.source.unit&&models.has(b.source.unit.type)){
+  const unit=embeddedPiece(b)
+  localMesh(unit,z-kit.get(unit.type).z,()=>emitModel(unit.type,models.get(unit.type),unit),b.owner)
+ }else if(models.has(b.owner.type)&&b.owner.type.includes('床头柜')&&b.accessory){
   if(src[3]===480&&$('fixtures').checked)localMesh(b.owner,b.dz,()=>emitModel('床头灯',models.get('床头灯'),b.owner))
  }else if(!models.has(b.owner.type)||usesProxy(b.owner)||b.owner.type==='茶几'&&b.source[3]>=410)localMesh(b.owner,b.dz,()=>{if(!detail(...src))block(src)})
 }else if(!detail(...(b.original||b)))block(b.original||b,n.startsWith('地面/')?1:n.startsWith('墙体/')?3:0)
@@ -408,5 +430,6 @@ bakedLayout=key
 refreshLight()
 if(gpu)try{gpu.upload()}catch{gpu.discard();gpu=null}
 $('engine').textContent=gpu?'Three.js · GPU 加速':'兼容渲染'
+if(gpu)walkCache={boxes:M.B,state:JSON.stringify(snapshot(true))}
 setStatus();invalidate()
 }

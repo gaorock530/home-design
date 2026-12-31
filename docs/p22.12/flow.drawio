@@ -1,0 +1,37 @@
+<mxfile host="app.diagrams.net">
+<diagram id="scene-0" name="视图切换">
+<mxGraphModel grid="1" pageWidth="850" pageHeight="1100"><root>
+<mxCell id="0"/><mxCell id="1" parent="0"/>
+<mxCell id="2" value="点击漫游或轴测" style="rounded=1;whiteSpace=wrap;fontSize=15;fillColor=#d5e8d4;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="85" y="55" width="280" height="65" as="geometry"/></mxCell>
+<mxCell id="3" value="显示加载层，先让浏览器绘制" style="rounded=1;whiteSpace=wrap;fontSize=15;fillColor=#d5e8d4;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="85" y="165" width="280" height="65" as="geometry"/></mxCell>
+<mxCell id="4" value="解码当前方案所需的模型和贴图" style="rounded=1;whiteSpace=wrap;fontSize=15;fillColor=#d5e8d4;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="85" y="275" width="280" height="65" as="geometry"/></mxCell>
+<mxCell id="5" value="仍是当前请求？" style="rounded=1;whiteSpace=wrap;fontSize=15;fillColor=#d5e8d4;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="85" y="385" width="280" height="65" as="geometry"/></mxCell>
+<mxCell id="6" value="已取消，保留新视图" style="rounded=1;whiteSpace=wrap;fontSize=15;fillColor=#fff2cc;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="465" y="385" width="280" height="65" as="geometry"/></mxCell>
+<mxCell id="7" value="构建或复用场景" style="rounded=1;whiteSpace=wrap;fontSize=15;fillColor=#d5e8d4;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="85" y="495" width="280" height="65" as="geometry"/></mxCell>
+<mxCell id="8" value="绘制首帧，再淡出加载层" style="rounded=1;whiteSpace=wrap;fontSize=15;fillColor=#d5e8d4;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="85" y="605" width="280" height="65" as="geometry"/></mxCell>
+<mxCell id="a0" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;fontSize=14" edge="1" source="2" target="3" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="a1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;fontSize=14" edge="1" source="3" target="4" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="a2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;fontSize=14" edge="1" source="4" target="5" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="a3" value="否" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;fontSize=14" edge="1" source="5" target="6" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="a4" value="是" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;fontSize=14" edge="1" source="5" target="7" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="a5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;fontSize=14" edge="1" source="7" target="8" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+</root></mxGraphModel></diagram>
+<diagram id="scene-1" name="全屋定制">
+<mxGraphModel grid="1" pageWidth="850" pageHeight="1100"><root>
+<mxCell id="0"/><mxCell id="1" parent="0"/>
+<mxCell id="2" value="选择房间与柜体，填写柜宽" style="rounded=1;whiteSpace=wrap;fontSize=15;fillColor=#d5e8d4;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="85" y="55" width="280" height="65" as="geometry"/></mxCell>
+<mxCell id="3" value="调整分格、用途和层板" style="rounded=1;whiteSpace=wrap;fontSize=15;fillColor=#d5e8d4;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="85" y="165" width="280" height="65" as="geometry"/></mxCell>
+<mxCell id="4" value="计算设备净宽与台面开孔" style="rounded=1;whiteSpace=wrap;fontSize=15;fillColor=#d5e8d4;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="85" y="275" width="280" height="65" as="geometry"/></mxCell>
+<mxCell id="5" value="尺寸和位置可用？" style="rounded=1;whiteSpace=wrap;fontSize=15;fillColor=#d5e8d4;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="85" y="385" width="280" height="65" as="geometry"/></mxCell>
+<mxCell id="6" value="提示原因，保留已存方案" style="rounded=1;whiteSpace=wrap;fontSize=15;fillColor=#fff2cc;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="465" y="385" width="280" height="65" as="geometry"/></mxCell>
+<mxCell id="7" value="更新板件、设备与选取范围" style="rounded=1;whiteSpace=wrap;fontSize=15;fillColor=#d5e8d4;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="85" y="495" width="280" height="65" as="geometry"/></mxCell>
+<mxCell id="8" value="记录撤销快照，保存到本机" style="rounded=1;whiteSpace=wrap;fontSize=15;fillColor=#d5e8d4;strokeColor=#588271" parent="1" vertex="1"><mxGeometry x="85" y="605" width="280" height="65" as="geometry"/></mxCell>
+<mxCell id="a0" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;fontSize=14" edge="1" source="2" target="3" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="a1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;fontSize=14" edge="1" source="3" target="4" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="a2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;fontSize=14" edge="1" source="4" target="5" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="a3" value="否" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;fontSize=14" edge="1" source="5" target="6" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="a4" value="是" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;fontSize=14" edge="1" source="5" target="7" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="a5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;fontSize=14" edge="1" source="7" target="8" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="a6" value="修改" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;fontSize=14" edge="1" source="6" target="3" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+</root></mxGraphModel></diagram>
+</mxfile>

@@ -81,7 +81,7 @@ function info(){
  }
  $('wallGaps').textContent=o?gapSummary(o):''
  $('fitNotice').textContent=fitWarning(o)||(dress.utilities?.length?'未发现安装干涉':'未录入管线，点击上方设置')
- $('editStatus').textContent=hoverMsg||(o?'中心坐标 '+Math.round(o.x)+' / '+Math.round(o.y)+' mm · '+(o.lift?'台面 '+mm(o.lift)+' mm':elevation(o)?'地毯上':'落地'):'从下方目录添加家具')
+ $('editStatus').textContent=hoverMsg||(o?'中心坐标 '+Math.round(o.x)+' / '+Math.round(o.y)+' mm · '+(o.lift?'台面 '+mm(o.lift)+' mm':wallAppliance(o.type)?'底高 '+mm(elevation(o))+' mm':elevation(o)?'地毯上':'落地'):'从下方目录添加家具')
 }
 function refresh(msg='',moved=false){
  if(studio&&directNet){applyPieces();return}
@@ -89,6 +89,7 @@ function refresh(msg='',moved=false){
  applyPieces()
  let o=focusPiece
  syncItemMount(o)
+ $('resizePiece').textContent=cabinetTypes[o?.type]?'设计分格与尺寸':wallAppliance(o?.type)?'调整墙面与高度':'编辑尺寸与材质'
  stripControls($('boardStrip'),o)
  $('undoPiece').disabled=!undo.length;$('redoPiece').disabled=!redo.length
  if(moved){

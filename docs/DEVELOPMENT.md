@@ -2,6 +2,14 @@
 
 更新于 2026-12-31
 
+## P22.12 全屋定制与首帧验证
+
+✅ [两页流程图](p22.12/flow.drawio) · [回归记录](p22.12/regression.txt) · [GPU 验证](p22.12/gpu.json) · [加载画面](p22.12/loader.png) · [测试房间橱柜](p22.12/case.png)
+
+- 浏览器用例共 210 项。原 206 项分三批运行，首轮 197 项通过。超时和失败用例经修复和复测后通过。新增 4 项覆盖柜体预览和回退、复制与重载、五种嵌入规格和旋转、壁挂选墙及底高、窄柜和四件套。记录按用例名合并，保留通过时的耗时。漫游用例在过渡层消失后再操作场景。
+- 使用本地 Chrome 和 Intel UHD Graphics 630 的 ANGLE Metal 后端，拦住沙发 GLB 请求，切换漫游、取消至平面、再进入漫游。间隔 230 ms 的进度条位置不同，等待期间没有漫游绘制，首次绘制时沙发、家具包和贴图就绪。测试场景中 3260 × 620 × 900 mm 橱柜和四件厨电共 36420 个网格面，返回轴测正常，无页面异常。该测试检查画面切换顺序，不测帧率。截图使用隔离房间和测试机位。
+- 在 Node 可加载 Playwright 的环境中运行 `node tools/build.cjs --check` 和 `node --test tests/home.cjs`。另启动本地 8186 预览，使用具备 Metal 的 Mac 和 Chrome 运行 `node tests/cabinet-gpu.cjs`。可选环境变量 `CAPTURE` 指定已存在的截图目录。
+
 ## P22.11 时序、避让和实测
 
 ✅ [场景设置](p22.11/scene.png) · [可编辑流程图](p22.11/sequence.drawio) · [规划细节](technical-architecture.md) · [同机位效果对比](http://127.0.0.1:8186/docs/p22.11/index.html)

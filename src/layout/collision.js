@@ -47,7 +47,7 @@ function furnitureSeat(o,x,y,snap,obs){
  delete candidate.lift;delete candidate.mount
  let label=''
  const box=footprint(candidate)
- const seat=!rug(o)&&!products.get(o.type)?.wall&&snap&&tableSeat(box,o)
+ const seat=!rug(o)&&!cabinetTypes[o.type]&&!products.get(o.type)?.wall&&snap&&tableSeat(box,o)
  if(seat){
   candidate.x+=seat.dx;candidate.y+=seat.dy;candidate.lift=seat.z
   candidate.mount=tableLink(candidate,seat)

@@ -17,9 +17,16 @@ function followRoom(o){
  if(editRoom>=0){editRoom=roomOf(o);$('zone').value=String(editRoom)}
 }
 // Search target room inside-out. Keep the original item untouched until validation succeeds.
-function placeCandidate(o,prefix,size,anchor,rests,recline){
+function placeCandidate(o,prefix,size,anchor,rests,recline,setup){
  const target=prefix?+$(prefix+'Room').value:roomOf(o),r=prefix?wrapAngle(+$(prefix+'Degrees').value)/90:o.r
  const candidate={...o,...anchor,size,r}
+ if(setup?.cabinet)candidate.cabinet=setup.cabinet
+ if(setup?.hang!=null)candidate.hang=setup.hang
+ if(cabinetTypes[o.type]){
+  const {issue}=cabinetLayout(candidate)
+  if(issue)return {error:issue}
+ }
+ if(wallAppliance(o.type)&&!validCabinet(candidate))return {error:'请核对设备底高和层高'}
  if(rests!=null){
   candidate.rests=rests
   if(recline)candidate.recline=recline.slice()
@@ -29,6 +36,11 @@ function placeCandidate(o,prefix,size,anchor,rests,recline){
   candidate.x+=dx;candidate.y+=dy
  }
  const obs=obstacleList(o)
+ if(setup?.face){
+  candidate.r=0
+  if(!placeOnWall(candidate,target,obs,setup.face))return {error:'该墙面放不下设备，请换墙或调整尺寸。'}
+  return {candidate}
+ }
  if(target!==roomOf(o)){
   candidate.lift=0;delete candidate.mount
   if(products.get(o.type)?.wall)return placeOnWall(candidate,target,obs)?{candidate}:{error:'该朝向没有合适墙面，请换方向或腾出空间。'}

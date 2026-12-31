@@ -60,6 +60,7 @@ function overlap(a,b){return a[0]<b[2]-.01&&a[2]>b[0]+.01&&a[1]<b[3]-.01&&a[3]>b
 function topFirst(a,b){return (b.lift||0)-(a.lift||0)||+rug(a)-+rug(b)}
 function rug(o){return o.type==='客厅地毯'}
 function elevation(o){
+ if(o.hang!=null)return o.hang
  if(o.lift)return o.lift
  const bottom=products.get(o.type)?.bottom
  if(bottom)return bottom

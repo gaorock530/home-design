@@ -63,6 +63,7 @@ function sofaShift(o,candidate){
  return from.offset*dimensions(o)[1]/from.depth-to.offset*dimensions(candidate)[1]/to.depth
 }
 function pieceParts(o,k){
+ if(cabinetTypes[o.type])return cabinetParts(o)
  if(o.type!==g513)return k.list
  const p=sofaPose(o)
  if(!p.some(Boolean))return k.list

@@ -12,17 +12,37 @@ let shifting=!!(l||f||rot||tilt||(pan&&dirty));if(shifting)settle=time+145;let m
 if(shifting&&quality&&dt>0){stats+=dt;if(++frames===24){let mean=stats/frames;frames=stats=0
 if(gpu){if(mean>.024)frameBudget=Math.max(200000,Math.round(frameBudget*.68));else if(mean<.0176)frameBudget=Math.min(1250000,Math.round(frameBudget*1.14))}
 else if(mean>.027)softBudget=Math.max(59000,Math.round(softBudget*.8));else if(mean<.018)softBudget=Math.min(145000,Math.round(softBudget*1.12))}}
-if(dirty||quality!==moving){paint(moving);dirty=false;quality=moving;viewLoad.painted()}
+if(!walkPending&&(dirty||quality!==moving)){paint(moving);dirty=false;quality=moving;viewLoad.painted()}
 tick=moving?requestAnimationFrame(loop):0
 }
 function release(){settle=0;keys.clear();pad=pan=null;stickX=stickY=0;$('stick').style.transform=''}
-function leave(){if(!active)return;viewLoad.overview(mode);$('finishes').hidden=true;active=false;release();cancelAnimationFrame(tick);tick=0;screen.hidden=true;$('opts').hidden=true;draw();$('enter').focus();studio?.left()}
+function leave(){if(!active)return;walkPending=null;viewLoad.overview(mode);$('finishes').hidden=true;active=false;release();cancelAnimationFrame(tick);tick=0;screen.hidden=true;$('opts').hidden=true;draw();$('enter').focus();studio?.left()}
 $('enter').onclick=()=>startTour(false)
-function startTour(resume){
+let entering,walkCache
+const nextPaint=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+async function startTour(resume){
+if(entering||active)return
 viewLoad.show('加载漫游场景')
+if(studio){
+ screen.hidden=false
+ const ticket=entering={}
+ // Allow the browser to composite the transition before GL setup and mesh assembly.
+ await nextPaint();await nextPaint()
+ if(entering!==ticket)return
+ initRenderer()
+ requestMaps()
+ await Promise.all([plateAssets(snapshot(true)),texturesReady])
+ if(entering!==ticket)return
+ viewLoad.show('加载漫游场景 · 准备光影')
+ await nextPaint()
+ if(entering!==ticket)return
+ entering=null
+}
 $('finishes').hidden=true;
 screen.hidden=false;active=true;release();$('ws').selectedIndex=theme;$('wl').selectedIndex=scene;$('wp').checked=$('persons').checked;$('wf').checked=$('fur').checked
-build();requestMaps()
+if(gpu&&walkCache?.boxes===M.B&&walkCache.state===JSON.stringify(snapshot(true)))invalidate()
+else build()
+requestMaps()
 if(resume&&free(X,Y))invalidate()
 else go(0)
 $('enter').blur();studio?.syncView()
