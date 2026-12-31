@@ -85,6 +85,7 @@ const measure=async (view,count,enabled)=>{
 }
 const pct=(v,n)=>v.length?+v.slice().sort((a,b)=>a-b)[Math.ceil(v.length*n)-1].toFixed(2):null
 async function main(){
+ fs.mkdirSync(dir,{recursive:true})
  const browser=await chromium.launch({channel:'chrome',args:['--enable-gpu','--use-angle=metal']})
  const rows=[],errors=[],viewport={width:1440,height:900}
  try{

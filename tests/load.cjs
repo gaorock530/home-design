@@ -3,7 +3,7 @@
 const {chromium}=require('playwright')
 const {spawn}=require('node:child_process')
 const {once}=require('node:events')
-const {writeFileSync}=require('node:fs')
+const {mkdirSync,writeFileSync}=require('node:fs')
 const assert=require('node:assert/strict')
 
 // Optional first argument is a built P22.10 archive for the same-policy comparison.
@@ -78,7 +78,9 @@ async function main(){
    assert.deepEqual(errors,[])
    await page.close()
   }
-  writeFileSync(process.argv[3]||(baseline?'docs/p22.11/load.json':'docs/p22.4/load.json'),JSON.stringify({chrome:browser.version(),viewport,samples},null,2)+'\n')
+  const out=process.argv[3]||(baseline?'docs/p22.11/load.json':'docs/p22.4/load.json')
+  mkdirSync(require('node:path').dirname(out),{recursive:true})
+  writeFileSync(out,JSON.stringify({chrome:browser.version(),viewport,samples},null,2)+'\n')
   console.table(samples)
  }finally{
   server.stdin.end()

@@ -471,6 +471,7 @@ window.bench=async (mode,count)=>{
 `
 const percentile=(list,p)=>+list.slice().sort((a,b)=>a-b)[Math.ceil(list.length*p)-1].toFixed(2)
 async function main(){
+ fs.mkdirSync(dir,{recursive:true})
  const browser=await chromium.launch({channel:'chrome',args:['--enable-gpu','--use-angle=metal']})
  const errors=[],pages=[],results=[],n=Number(process.env.FRAMES||120),runs=Number(process.env.RUNS||4)
  try{

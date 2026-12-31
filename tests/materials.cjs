@@ -79,6 +79,7 @@ async function run(){
    const {rows}=records[k]
    records[k].medianMs=['build','moving','still'].map((_,i)=>median(rows.map(r=>r[i])))
    if(process.argv.includes('--images')){
+    fs.mkdirSync('docs/materials',{recursive:true})
     for(const angle of [255,209]){
      const png=await pages[k].evaluate(a=>captureTest.image(a),angle)
      fs.writeFileSync('docs/materials/'+(k?'p3':'p2')+'-'+angle+'.png',Buffer.from(png,'base64'))
